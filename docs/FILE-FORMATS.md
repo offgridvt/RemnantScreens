@@ -157,14 +157,14 @@ How the slides look. Every field is optional; a missing file or field uses the d
 - Backgrounds may be pictures (JPEG, PNG, WebP, GIF) or videos (MP4, M4V, MOV, WebM; played muted and looped). A missing background is black.
 - Transition `kind` is `cut`, `fade` or `fadeThroughBlack`; `millis` is its length.
 - `creditPlacement` (`first`, `last` or `off`) says which slide of a song carries the CCLI credit line.
-- `defaultSlide.color` is the colour of the default slide's words (`#rrggbb`, white when left out). `defaultSlide.layout`, when present, places each part on the 1920 × 1080 stage instead of centring them: `{"logo": {"x": 610, "y": 110, "width": 700, "height": 340}, "heading": {"x": 120, "y": 500, "width": 1680, "size": 100, "align": "center"}, "wording": {"x": 120, "y": 650, "width": 1680, "size": 56, "align": "left"}}`. Positions and sizes are in stage pixels; the app keeps every part on the stage and every text size between 16 and 200 px (12 to 150 pt); the studio warns about a size under 30 pt.
+- `defaultSlide.color` is the color of the default slide's words (`#rrggbb`, white when left out). `defaultSlide.layout`, when present, places each part on the 1920 × 1080 stage instead of centering them: `{"logo": {"x": 610, "y": 110, "width": 700, "height": 340}, "heading": {"x": 120, "y": 500, "width": 1680, "size": 100, "align": "center"}, "wording": {"x": 120, "y": 650, "width": 1680, "size": 56, "align": "left"}}`. Positions and sizes are in stage pixels; the app keeps every part on the stage and every text size between 16 and 200 px (12 to 150 pt); the studio warns about a size under 30 pt.
 - `textStyles` has one look of the words each for `songs`, `bible` and `announcements`: `{"font": {"kind": "standard" | "serif"} or {"kind": "file", "path": "settings/fonts/Church.otf"}, "color": "#ffffff", "bold": true, "italic": false, "align": "left" | "center" | "right", "vertical": "top" | "middle" | "bottom", "shadow": true, "maxSize": 96, "size": 64}`. Without `size`, the words get the largest size that fits, up to `maxSize`; with `size`, they are always that size, and a slide that doesn't fit is split. Sizes are stage pixels. `maxSize` is kept between 40 (30 pt) and 200; a fixed `size` may go down to 16 (12 pt), and the studio warns while it is under 40.
 - `songTitle` (`true` when left out) puts a hymn's or song's name at the top of its first slide. `hymnNumber` (`topRight`, `topLeft`, `bottomLeft`, `bottomRight` or `off`) says where a hymn's number goes.
 - `bibleReference` and `writingReference` say where a Bible passage's and a reading's reference goes: `topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomCenter` (the default) or `bottomRight`.
-- `redLetters`, written only when it isn't the default: `{"on": true, "color": "#ff5c5c"}` shows the words of Jesus in Bible passages in that colour (marks from `content/kjv/kjv-red.tsv`). Off by default.
+- `redLetters`, written only when it isn't the default: `{"on": true, "color": "#ff5c5c"}` shows the words of Jesus in Bible passages in that color (marks from `content/kjv/kjv-red.tsv`). Off by default.
 - `defaultSlide.shadow`, written only when it isn't the usual soft black shadow: `{"kind": "soft" | "strong" | "outline" | "glow" | "none", "color": "#000000"}`.
 - `backgrounds`, `transitions` and `textStyles` also take `writings`, for readings (a 0.5 s fade by default).
-- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
+- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Look of the slides → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
 
 ### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
 
@@ -275,7 +275,7 @@ A set of slides the operator laid out by hand. The file name is the set's handle
   - `picture`: `path`, relative to the library. Pictures picked in the editor are copied into `freeform/pictures/`.
   - `shape`: `shape` (`rectangle`, `rounded`, `ellipse`, `line`) and `color`.
   - `youtube`: `url`, the link as pasted. The app works out the video and start time when the page is shown; a link it can't read is left out.
-- **Rich text** in a text layer is plain text with a few marks, so older files show the same: `**bold**`, `*italic*`, `\*` for a real star and `\\` for a real backslash; a line starting with `• ` is a bullet point, and `\• ` at the start of a line is a real bullet; an empty line is a gap between paragraphs. The layer's own `bold` and `italic` apply to all of its words.
+- **Rich text** in a text layer is plain text with a few marks, so older files show the same: `**bold**`, `*italic*`, `__underline__` (since 0.3.0), `\*` for a real star, `\_` for a real underscore and `\\` for a real backslash; a single `_` is also a real underscore; a line starting with `• ` is a bullet point, and `\• ` at the start of a line is a real bullet; an empty line is a gap between paragraphs. The layer's own `bold` and `italic` apply to all of its words.
 - The app fills in a missing `id`, drops a picture that can't be found and falls back to the standard font when a font file is missing. It writes the file atomically after every change.
 
 ### Readings (`writings/*.rsegw`)
@@ -314,13 +314,13 @@ Kept on each computer, not in the library, because each computer has different s
 }
 ```
 
-`computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
+`computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → During the service → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
 
 `sanctuaryDisplay` records the display's name, position and size in physical pixels. When the app starts, it looks for a connected display matching name, position and size; then name and size; then name; then position and size. The first unique match wins.
 
 ## App log (`remnantscreens.log`)
 
-The app's own messages, one line each (`2026-12-19 09:02:11 warning: ...`): start-up with the version and system, warnings and crashes. No song words, schedules or names. Kept in the system's log folder (macOS: `~/Library/Logs/org.remnantscreens.app/`; Windows: `%LOCALAPPDATA%\org.remnantscreens.app\logs\`; Linux: `~/.local/share/org.remnantscreens.app/logs/`). Past about 1 MB it is renamed `remnantscreens.old.log` and a new one starts. Settings → Save problem report copies both into the report.
+The app's own messages, one line each (`2026-12-19 09:02:11 warning: ...`): start-up with the version and system, warnings and crashes. No song words, schedules or names. Kept in the system's log folder (macOS: `~/Library/Logs/org.remnantscreens.app/`; Windows: `%LOCALAPPDATA%\org.remnantscreens.app\logs\`; Linux: `~/.local/share/org.remnantscreens.app/logs/`). Past about 1 MB it is renamed `remnantscreens.old.log` and a new one starts. Settings → Help and updates → Save problem report copies both into the report.
 
 ## Built-in KJV (`content/kjv/kjv.tsv`)
 

@@ -10,6 +10,29 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 Nothing yet. What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
+## 0.3.0 - 2026-12-13
+
+### Added
+
+- Media: each picture, video, set of PDF slides and YouTube link has a Delete button. It asks first and names any schedules or templates that use it; those parts stay, with nothing in them. Something on the sanctuary screen can't be deleted until something else is shown.
+- Text boxes in freeform slides and announcements: Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make the chosen words bold, italic or underlined. Underline is new, with its own U button and the mark `__underline__` in files (see FILE-FORMATS.md). A single `_` is still a plain underscore; older text with `__` in it now shows underlined.
+- The status bar at the bottom of the window shows the remote control's address and PIN whenever the remote is on.
+- Settings → Library → Back up library… saves the whole library folder as one zip file, named with the day's date, wherever you choose. Unzipping it gives a library folder the app can open. Hidden files and the markers for schedules open on a computer are left out, and any file that can't be read (such as one still in the cloud) is named.
+- A Download link at the top of the README leads to the newest GitHub Release, where anyone can download the Mac and Windows apps without a GitHub account. The Release workflow writes the release notes from this changelog, with which file to download and how to open an unsigned app the first time.
+- Settings → Library says that a library in a cloud folder must keep all of its files on the computer (in Google Drive, Available offline), and to check that every folder came across after copying a library into a cloud folder.
+
+### Changed
+
+- Settings is in five pages, with a menu down the left: Library (the library folder, church name and CCLI number, the hymnal), Sanctuary screen (which display, the test picture), Look of the slides (words, default slide, backgrounds, fonts, song credits, transitions), During the service (the Readings look-up page, the CCLI usage report, the remote control) and Help and updates (updates, crash reports, reporting a problem). Settings reopens on the page last used while the app is open.
+- The schedule panel keeps the templates at the bottom; the schedules, newest date first, scroll above them.
+- Dates show as MM/DD/YYYY in the schedule panel, in delete warnings and in the CCLI report (on screen and in the spreadsheet). Files and file names still use YYYY-MM-DD.
+- American English spelling throughout the app and its documents (color, center, license).
+- Settings no longer suggests iCloud for the library folder: it can be a local folder or a cloud folder.
+
+### Fixed
+
+- A color box now shows the chosen color. Before, the box's padding hid the color on a Mac, so it looked white whatever was chosen.
+
 ## 0.2.0 - 2026-12-13
 
 ### Added
@@ -57,7 +80,7 @@ The first release.
 - Hymn search by number or title. A hymn's name shows at the top of its first slide in its own smaller size, and its number in a corner of every slide (top right, top left, bottom left, bottom right or off).
 - Songs tab: songs that are not in the hymnal are kept in the library's `songs/` folder, one plain text file per song in the hymn file format. Search, type a new song, change one, or bring in song files. Songs get the same fitting, credit line and CCLI usage log as hymns.
 - KJV Bible built in (31,102 verses from the CrossWire KJV module, with LORD, GOD, JEHOVAH and JAH in capitals), looked up by reference such as `John 3:16-18`, `Ps 23`, `1 Cor 13:4-7`, `Gen 1:31-2:3` or `Jude 24`, with plain error messages. Verse numbers are small and raised, as in a printed Bible. The reference can go in any of six places.
-- Red letters, as an option in Settings → Look of the words: the words of Jesus in Bible passages in red or another colour, from CrossWire's KJV (see `content/kjv/SOURCE.md`).
+- Red letters, as an option in Settings → Look of the words: the words of Jesus in Bible passages in red or another color, from CrossWire's KJV (see `content/kjv/SOURCE.md`).
 - Readings tab: paste a passage from a book. Reference codes at the end of each paragraph, like `{AA 9.1}`, give each paragraph its book, page and paragraph; without them, choose the book, page and first paragraph. Each slide shows its reference. Readings have their own background, look of the words, transition and reference spot. Passages are kept in the library's `writings/` folder.
 
 #### Song credits and CCLI
@@ -74,14 +97,14 @@ The first release.
 
 #### The look of the slides
 
-- Default slide: the season's photo with the church's logo, name (or another heading) and wording on top, in the church's own font if one is chosen, with a choice of shadow (soft, strong, outline, glow or none, in any colour). Press D or the Default slide button to send it at any time. Its layout can be the standard centred one or the church's own, with the logo, heading and wording moved and sized by dragging on a preview, with centring and snapping to the middle.
-- Look of the words, for each kind of slide: font, colour, bold, italic, shadow, line-up, up-and-down placement, and the size, either fitted to the screen up to a largest size or one fixed size. A schedule part and an announcement page can have their own look. A size the operator fixes may go down to 12 pt, with a warning under 30 pt.
+- Default slide: the season's photo with the church's logo, name (or another heading) and wording on top, in the church's own font if one is chosen, with a choice of shadow (soft, strong, outline, glow or none, in any color). Press D or the Default slide button to send it at any time. Its layout can be the standard centered one or the church's own, with the logo, heading and wording moved and sized by dragging on a preview, with centering and snapping to the middle.
+- Look of the words, for each kind of slide: font, color, bold, italic, shadow, line-up, up-and-down placement, and the size, either fitted to the screen up to a largest size or one fixed size. A schedule part and an announcement page can have their own look. A size the operator fixes may go down to 12 pt, with a warning under 30 pt.
 - Fonts, in Settings → Fonts: font files are copied into the library's `settings/fonts/` folder and offered in every font list, alongside the standard and serif fonts. The computer's own fonts are not listed, so both computers offer the same ones.
 - One background (picture or video) and one transition (cut, fade or fade through black, with its length) for each kind of slide, saved in the library so both computers match.
 
 #### Freeform slides, announcements and media
 
-- Freeform tab: make your own slides. Each set has pages; each page has a background (a colour, picture or video) and layers stacked front to back: text boxes, pictures, shapes and YouTube videos. Drag to move and resize, with centring and snapping, and set how see-through a layer is. Pictures may be up to four screens wide and high, with Fill the screen and Fit on the screen. Sets are saved in the library's `freeform/` folder and can be copied, renamed and deleted.
+- Freeform tab: make your own slides. Each set has pages; each page has a background (a color, picture or video) and layers stacked front to back: text boxes, pictures, shapes and YouTube videos. Drag to move and resize, with centering and snapping, and set how see-through a layer is. Pictures may be up to four screens wide and high, with Fill the screen and Fit on the screen. Sets are saved in the library's `freeform/` folder and can be copied, renamed and deleted.
 - Rich text in text boxes: some words bold or italic and others not, bullet points and paragraphs.
 - PowerPoint files: Freeform → Bring in PowerPoint… makes a new freeform set from a `.pptx` that can be changed. Text, pictures, filled shapes, lines and the slide background come across; tables, charts, diagrams, videos and other picture formats are left out, and the app says how many.
 - Announcements tab: one small freeform page per announcement, made in the same editor, with the announcements background from Settings or a page's own.

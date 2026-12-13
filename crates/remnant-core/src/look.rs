@@ -43,11 +43,11 @@ pub struct DefaultSlideLook {
     /// relative to the library.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
-    /// Colour of the heading and wording, `#rrggbb`. Empty is white.
+    /// Color of the heading and wording, `#rrggbb`. Empty is white.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub color: String,
     /// Where the logo, heading and wording go and how big they are. `None`
-    /// is the standard layout: everything centred in a column.
+    /// is the standard layout: everything centered in a column.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layout: Option<DefaultLayout>,
     /// The shadow behind the heading and wording.
@@ -72,12 +72,12 @@ pub enum ShadowKind {
     None,
 }
 
-/// The shadow behind the default slide's words: its kind and colour.
+/// The shadow behind the default slide's words: its kind and color.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TextShadow {
     pub kind: ShadowKind,
-    /// `#rrggbb`; black when missing or not a colour.
+    /// `#rrggbb`; black when missing or not a color.
     pub color: String,
 }
 
@@ -95,7 +95,7 @@ impl TextShadow {
         *self == TextShadow::default()
     }
 
-    /// The same shadow with its colour checked (black if it isn't one).
+    /// The same shadow with its color checked (black if it isn't one).
     pub fn checked(&self) -> TextShadow {
         let hex = self.color.strip_prefix('#').unwrap_or("");
         let ok = hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit());
@@ -304,7 +304,7 @@ impl FontChoice {
     }
 }
 
-/// Left, centre or right.
+/// Left, center or right.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Align {
@@ -333,7 +333,7 @@ pub const MIN_CHOSEN_SIZE: u32 = crate::fit::SMALLEST_CHOSEN_SIZE;
 /// The largest size the settings allow, in px.
 pub const MAX_TEXT_SIZE: u32 = 200;
 
-/// How the words of one kind of slide look (font, colour,
+/// How the words of one kind of slide look (font, color,
 /// alignment and so on). Every field has a default, so a partial file reads.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -396,7 +396,7 @@ impl TextStyle {
         }
     }
 
-    /// The colour if it is a valid `#rrggbb`, else white.
+    /// The color if it is a valid `#rrggbb`, else white.
     pub fn safe_color(&self) -> String {
         safe_color(&self.color)
     }
@@ -502,7 +502,7 @@ fn yes() -> bool {
     true
 }
 
-/// The red letters option: show the words of Jesus in a colour, in Bible
+/// The red letters option: show the words of Jesus in a color, in Bible
 /// passages from the built-in KJV.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -512,7 +512,7 @@ pub struct RedLetters {
     pub color: String,
 }
 
-/// The colour red letter Bibles use, made a little lighter to read on a
+/// The color red letter Bibles use, made a little lighter to read on a
 /// dark background.
 pub const RED_LETTERS_COLOR: &str = "#ff5c5c";
 
@@ -526,7 +526,7 @@ impl Default for RedLetters {
 }
 
 impl RedLetters {
-    /// The colour, or the usual red if the one saved isn't a colour.
+    /// The color, or the usual red if the one saved isn't a color.
     pub fn safe_color(&self) -> String {
         let hex = self.color.strip_prefix('#').unwrap_or("");
         if (hex.len() == 6 || hex.len() == 3) && hex.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -633,7 +633,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn red_letters_are_off_until_turned_on_and_keep_a_safe_colour() {
+    fn red_letters_are_off_until_turned_on_and_keep_a_safe_color() {
         let look = Look::default();
         assert!(!look.red_letters.on);
         // Left out of the file while unchanged.
@@ -789,7 +789,7 @@ mod tests {
     }
 
     #[test]
-    fn bad_colours_become_white() {
+    fn bad_colors_become_white() {
         assert_eq!(safe_color("#00ff00"), "#00ff00");
         assert_eq!(safe_color("#abc"), "#abc");
         assert_eq!(safe_color("red; background: url(x)"), "#ffffff");
@@ -833,7 +833,7 @@ mod tests {
         assert_eq!(
             old.bible_reference,
             Spot::BottomCenter,
-            "older files keep the reference centred at the bottom"
+            "older files keep the reference centered at the bottom"
         );
         assert_eq!(old.hymn_number.spot(), Some(Spot::TopLeft));
         let new: Look =
@@ -853,7 +853,7 @@ mod tests {
         assert!(!raw.contains("shadow"), "the usual shadow isn't written");
         let chosen = TextShadow {
             kind: ShadowKind::Outline,
-            color: "not a colour".into(),
+            color: "not a color".into(),
         };
         assert_eq!(chosen.checked().color, "#000000");
         assert_eq!(chosen.checked().kind, ShadowKind::Outline);

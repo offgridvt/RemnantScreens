@@ -12,7 +12,7 @@ let loadedFor: string | null = null;
 const hint = h(
   "p",
   { class: "hint" },
-  "Each page is one announcement. Make words bold or italic, start a bulleted list, or add a picture beside the words. The pages show in this order, on the announcements background unless a page has its own.",
+  "Each page is one announcement. Make words bold, italic or underlined, start a bulleted list, or add a picture beside the words. The pages show in this order, on the announcements background unless a page has its own.",
 );
 const host = h("div", { class: "detail-host announcements-host" });
 const view = h("div", { class: "split editing" }, h("div", { class: "pane" }), host);

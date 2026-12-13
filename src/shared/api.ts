@@ -29,7 +29,7 @@ export type OutputContent =
       font?: string;
       /** #rrggbb */
       color?: string;
-      /** The church's own layout; missing for the standard centred column. */
+      /** The church's own layout; missing for the standard centered column. */
       layout?: DefaultLayout;
       shadow?: TextShadow;
       style: SlideStyle;
@@ -385,7 +385,7 @@ export interface EntryOptions {
   transition?: Transition;
   background?: string;
   hideCredit?: boolean;
-  /** Its own font, colour, alignment and size. */
+  /** Its own font, color, alignment and size. */
   textStyle?: TextStyle;
 }
 
@@ -506,6 +506,14 @@ export interface CcliReportRow {
 }
 
 export type FilePurpose = "background" | "logo" | "font" | "picture";
+
+/** What a library backup holds (Settings → Library → Back up library). */
+export interface BackupReport {
+  files: number;
+  bytes: number;
+  /** Library files that could not be read, so are not in the backup. */
+  skipped: string[];
+}
 
 export interface ImportReport {
   added: number;
@@ -631,6 +639,7 @@ export const api = {
   openUpdatePage: () => invoke<void>("open_update_page"),
   /** Saves a sample hymn file, to show the hymn file format. */
   saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
+  backupLibrary: (path: string) => invoke<BackupReport>("backup_library", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),
   searchSongs: (query: string) => invoke<SongSummary[]>("search_songs", { query }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),
@@ -640,6 +649,8 @@ export const api = {
   getAnnouncements: () => invoke<FreeformSet>("get_announcements"),
   saveAnnouncements: (pages: FreeformSet) => invoke<void>("save_announcements", { pages }),
   listMedia: () => invoke<MediaEntry[]>("list_media"),
+  /** Deletes a picture, video, YouTube link or slides, and takes it out of schedules and templates. */
+  deleteMedia: (path: string) => invoke<void>("delete_media", { path }),
   listFreeform: () => invoke<FreeformSummary[]>("list_freeform"),
   getFreeform: (file: string) => invoke<FreeformSet>("get_freeform", { file }),
   saveFreeform: (file: string, set: FreeformSet) => invoke<void>("save_freeform", { file, set }),

@@ -201,7 +201,7 @@ pub fn parse_heading(line: &str) -> Option<(SectionKind, Option<u32>)> {
     SectionKind::from_word(word).map(|kind| (kind, number))
 }
 
-/// Recognised credit lines right after the title. Returns the field name and value.
+/// Recognized credit lines right after the title. Returns the field name and value.
 fn parse_credit_line(line: &str) -> Option<(&'static str, String)> {
     let (key, value) = line.split_once(':')?;
     let key = key.trim().to_ascii_lowercase().replace(['#', '.'], "");
@@ -220,7 +220,7 @@ fn parse_credit_line(line: &str) -> Option<(&'static str, String)> {
     Some((field, value))
 }
 
-fn normalise_for_compare(s: &str) -> String {
+fn normalize_for_compare(s: &str) -> String {
     s.chars()
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
@@ -330,7 +330,7 @@ pub fn parse_song(text: &str, file_name: Option<&str>) -> Result<Song, SongError
         let parsed = parse_file_name(name);
         number = parsed.number;
         if !parsed.title.is_empty()
-            && normalise_for_compare(&parsed.title) != normalise_for_compare(&title)
+            && normalize_for_compare(&parsed.title) != normalize_for_compare(&title)
         {
             warnings.push(format!(
                 "the title in the file (\"{title}\") is different from the file name (\"{}\")",
@@ -400,7 +400,7 @@ mod tests {
     }
 
     #[test]
-    fn headings_are_recognised_loosely() {
+    fn headings_are_recognized_loosely() {
         assert_eq!(
             parse_heading("Verse 3"),
             Some((SectionKind::Verse, Some(3)))

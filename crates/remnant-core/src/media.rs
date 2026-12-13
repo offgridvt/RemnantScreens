@@ -331,7 +331,7 @@ fn import_dir(media_dir: &Path, folder: &str) -> Result<PathBuf, String> {
     }
     let dir = media_dir.join(folder);
     if !dir.is_dir() {
-        return Err("The slide import was cancelled.".into());
+        return Err("The slide import was canceled.".into());
     }
     Ok(dir)
 }
@@ -369,7 +369,30 @@ pub fn finish_deck(media_dir: &Path, folder: &str, name: &str) -> Result<String,
     Ok(format!("media/{final_name}"))
 }
 
-/// Throws away a deck import that failed or was cancelled.
+/// Deletes a picture, video, YouTube link or guest slide deck from
+/// `media_dir`. `path` is its library path as `list_media` gives it
+/// (`media/Baptism.mp4`); only something the Media tab lists can be deleted,
+/// so nothing outside `media/`, and no other file in it, can go this way.
+pub fn delete_media(media_dir: &Path, path: &str) -> Result<(), String> {
+    let entry = list_media(media_dir)
+        .into_iter()
+        .find(|e| e.path == path)
+        .ok_or_else(|| format!("\"{path}\" is no longer in the library's media folder."))?;
+    let name = entry
+        .path
+        .strip_prefix("media/")
+        .filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && !n.starts_with('.'))
+        .ok_or_else(|| format!("\"{path}\" is not in the media folder."))?;
+    let full = media_dir.join(name);
+    let result = if entry.kind == MediaKind::Deck {
+        fs::remove_dir_all(&full)
+    } else {
+        fs::remove_file(&full)
+    };
+    result.map_err(|e| format!("{}: {e}", full.display()))
+}
+
+/// Throws away a deck import that failed or was canceled.
 pub fn cancel_deck(media_dir: &Path, folder: &str) -> Result<(), String> {
     let dir = import_dir(media_dir, folder)?;
     fs::remove_dir_all(&dir).map_err(|e| e.to_string())
@@ -380,6 +403,32 @@ mod tests {
     use super::*;
 
     const PNG: &[u8] = b"\x89PNG\r\n\x1a\nnot really a picture";
+
+    #[test]
+    fn only_listed_media_can_be_deleted() {
+        let tmp = tempfile::tempdir().unwrap();
+        let media = tmp.path().join("media");
+        fs::create_dir_all(media.join("Guest talk")).unwrap();
+        fs::write(media.join("Guest talk").join("page-001.png"), PNG).unwrap();
+        fs::write(media.join("Baptism.mp4"), b"").unwrap();
+        fs::write(media.join("notes.txt"), b"").unwrap();
+        fs::write(tmp.path().join("library.json"), b"{}").unwrap();
+
+        delete_media(&media, "media/Baptism.mp4").unwrap();
+        assert!(!media.join("Baptism.mp4").exists());
+        delete_media(&media, "media/Guest talk").unwrap();
+        assert!(!media.join("Guest talk").exists());
+        for bad in [
+            "media/notes.txt",
+            "media/../library.json",
+            "library.json",
+            "media/Baptism.mp4",
+        ] {
+            assert!(delete_media(&media, bad).is_err(), "{bad}");
+        }
+        assert!(media.join("notes.txt").exists());
+        assert!(tmp.path().join("library.json").exists());
+    }
 
     #[test]
     fn lists_pictures_videos_and_decks_by_name() {

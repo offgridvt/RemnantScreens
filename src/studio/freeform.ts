@@ -2,7 +2,7 @@
 // and layers.
 //
 // A freeform set is kept in the library's freeform/ folder and has pages.
-// Each page has a background (a colour, or a picture or video) and layers:
+// Each page has a background (a color, or a picture or video) and layers:
 // text boxes, pictures, shapes and YouTube videos, each a box on the
 // 1920 × 1080 screen that can be dragged, resized, made see-through and
 // moved forward or back. A set goes in the order of service like a hymn
@@ -28,7 +28,7 @@ import { fileUrl, Stage, STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
 import { plainRich } from "../shared/rich";
 import { ctx } from "./context";
 import { h } from "./dom";
-import { centred, snapToMiddle } from "./default-layout";
+import { centered, snapToMiddle } from "./default-layout";
 import { draggable } from "./drag";
 import { fontSelect } from "./fonts";
 import { richEditor } from "./rich-editor";
@@ -746,8 +746,8 @@ function drawProps() {
     numberField("Width", l.width, (v) => ((l.width = v), keepOnStage(l))),
     numberField("Height", l.height, (v) => ((l.height = v), keepOnStage(l))),
     numberField("See-through", 100 - l.opacity, (v) => (l.opacity = 100 - clamp(v, 0, 100)), " %", 0, 100),
-    placeButton("Centre across", "Put the middle of this layer at the middle of the screen, left to right", () => (l.x = centred(l.width, STAGE_WIDTH))),
-    placeButton("Centre up and down", "Put the middle of this layer at the middle of the screen, top to bottom", () => (l.y = centred(l.height, STAGE_HEIGHT))),
+    placeButton("Center across", "Put the middle of this layer at the middle of the screen, left to right", () => (l.x = centered(l.width, STAGE_WIDTH))),
+    placeButton("Center up and down", "Put the middle of this layer at the middle of the screen, top to bottom", () => (l.y = centered(l.height, STAGE_HEIGHT))),
   );
   const fields = kindFields(l).filter((x): x is HTMLElement => x !== null);
   propsHost.replaceChildren(h("h4", {}, layerName(l)), ...fields, place);
@@ -788,7 +788,7 @@ function pictureSize(path: string): Promise<{ width: number; height: number } | 
  * Sizes a picture's box to the picture's own shape. "fill" covers the whole
  * screen (the parts that hang over the edges don't show), "fit" shows the
  * whole picture as large as the screen allows, and "shape" keeps the width
- * and fixes the height. Fill and fit also centre it.
+ * and fixes the height. Fill and fit also center it.
  */
 async function sizePicture(l: Extract<Layer, { kind: "picture" }>, how: "fill" | "fit" | "shape") {
   const size = await pictureSize(l.path);
@@ -810,8 +810,8 @@ async function sizePicture(l: Extract<Layer, { kind: "picture" }>, how: "fill" |
       l.width = STAGE_WIDTH;
       l.height = Math.round(STAGE_WIDTH / ratio);
     }
-    l.x = centred(l.width, STAGE_WIDTH);
-    l.y = centred(l.height, STAGE_HEIGHT);
+    l.x = centered(l.width, STAGE_WIDTH);
+    l.y = centered(l.height, STAGE_HEIGHT);
   }
   keepOnStage(l);
   changed(true);
@@ -825,7 +825,7 @@ function backgroundFields(p: FreeformPage): HTMLElement[] {
       "Background",
       [
         ...(editingAnnouncements || bg.kind === "usual" ? ([["usual", "The announcements background"]] as [PageBackground["kind"], string][]) : []),
-        ["color", "One colour"],
+        ["color", "One color"],
         ["file", "Picture or video"],
       ],
       bg.kind,
@@ -839,7 +839,7 @@ function backgroundFields(p: FreeformPage): HTMLElement[] {
   if (bg.kind === "usual") {
     fields.push(h("p", { class: "hint" }, "The background chosen for announcements in Settings → Look of the slides, or the schedule part's own."));
   } else if (bg.kind === "color") {
-    fields.push(colorField("Colour", bg.color, (v) => (p.background = { kind: "color", color: v })));
+    fields.push(colorField("Color", bg.color, (v) => (p.background = { kind: "color", color: v })));
   } else {
     fields.push(
       h(
@@ -893,7 +893,7 @@ function kindFields(l: Layer): (HTMLElement | null)[] {
         h(
           "div",
           { class: "row wrap" },
-          colorField("Colour", l.color, (v) => (l.color = v)),
+          colorField("Color", l.color, (v) => (l.color = v)),
           checkField("Bold", l.bold, (v) => (l.bold = v)),
           checkField("Italic", l.italic, (v) => (l.italic = v)),
           checkField("Shadow", l.shadow, (v) => (l.shadow = v)),
@@ -901,7 +901,7 @@ function kindFields(l: Layer): (HTMLElement | null)[] {
         h(
           "div",
           { class: "row wrap" },
-          selectField<Align>("Line up", [["left", "Left"], ["center", "Centre"], ["right", "Right"]], l.align, (v) => (l.align = v)),
+          selectField<Align>("Line up", [["left", "Left"], ["center", "Center"], ["right", "Right"]], l.align, (v) => (l.align = v)),
           selectField<Vertical>("Up and down", [["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], l.vertical, (v) => (l.vertical = v)),
         ),
         h("p", { class: "hint" }, "Words that don't fit in the box are cut off: make the box bigger or the size smaller."),
@@ -951,7 +951,7 @@ function kindFields(l: Layer): (HTMLElement | null)[] {
               if (v === "line" && l.height > 40) l.height = 12;
             },
           ),
-          colorField("Colour", l.color, (v) => (l.color = v)),
+          colorField("Color", l.color, (v) => (l.color = v)),
         ),
       ];
     case "youtube": {

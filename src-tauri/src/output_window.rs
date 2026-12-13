@@ -111,11 +111,11 @@ fn place_and_show(
         window.set_position(tauri::PhysicalPosition::new(display.x, display.y))?;
         window.set_size(tauri::PhysicalSize::new(display.width, display.height))?;
         window.show()?;
-        let centre = tauri::PhysicalPosition::new(
+        let center = tauri::PhysicalPosition::new(
             display.x as f64 + display.width as f64 / 2.0,
             display.y as f64 + display.height as f64 / 2.0,
         );
-        window.set_fullscreen_on_monitor(centre)?;
+        window.set_fullscreen_on_monitor(center)?;
     }
     // Keep the keyboard with the operator.
     if let Some(studio) = app.get_webview_window(STUDIO) {

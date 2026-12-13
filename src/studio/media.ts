@@ -7,7 +7,7 @@
 // folder of its own in media/. Nothing from the PDF runs: no scripts, no
 // links, no forms.
 
-import { open } from "@tauri-apps/plugin-dialog";
+import { ask, open } from "@tauri-apps/plugin-dialog";
 import { api, type ItemRef, type MediaEntry } from "../shared/api";
 import { STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
 import { ctx } from "./context";
@@ -162,6 +162,40 @@ async function importPdf() {
   }
 }
 
+async function deleteEntry(entry: MediaEntry) {
+  const item = itemOf(entry);
+  let uses: string[] = [];
+  try {
+    uses = await api.itemUses(item);
+  } catch (e) {
+    ctx.fail(e);
+    return;
+  }
+  const where = uses.map((u) => `"${u}"`).join(", ");
+  const what = { picture: "picture", video: "video", deck: "slides", youtube: "YouTube link" }[entry.kind];
+  const inUse =
+    uses.length > 0
+      ? `\n\nIt is in ${where}. Deleting it also takes it out of ${uses.length === 1 ? "that schedule" : "those schedules"}; the part stays, with nothing in it.`
+      : "";
+  const sure = await ask(`Delete the ${what} "${entry.name}" from the library? This can't be undone.${inUse}`, {
+    title: uses.length > 0 ? "This is in a schedule" : "Delete from the library",
+    kind: "warning",
+    okLabel: "Delete",
+    cancelLabel: "Keep it",
+  });
+  if (!sure) return;
+  try {
+    await api.deleteMedia(entry.path);
+    const sel = ctx.selection?.item;
+    if (sel && (sel.kind === "media" || sel.kind === "deck") && sel.path === entry.path) ctx.selection = null;
+    ctx.say(uses.length > 0 ? `Deleted ${entry.name} and took it out of ${where}.` : `Deleted ${entry.name}.`, "ok");
+    await reloadMedia();
+    if (uses.length > 0) await ctx.reloadSchedule();
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
 const list = h("ul", { class: "list" });
 const detail = h("div", { class: "detail-host" });
 const buttons = h(
@@ -215,8 +249,21 @@ export function mediaTab(): HTMLElement {
             onclick: () => void ctx.select(itemOf(entry)),
             ondblclick: () => void ctx.goLive(itemOf(entry), 0),
           },
-          h("span", {}, entry.name),
+          h("span", { class: "grow" }, entry.name),
           h("span", { class: "muted media-kind" }, kindText(entry)),
+          h(
+            "button",
+            {
+              class: "btn small",
+              title: "Delete from the library",
+              onclick: (e: Event) => {
+                e.stopPropagation();
+                void deleteEntry(entry);
+              },
+              ondblclick: (e: Event) => e.stopPropagation(),
+            },
+            "Delete",
+          ),
         ),
         () => ({ kind: "item", item: itemOf(entry), label: entry.name }),
       ),

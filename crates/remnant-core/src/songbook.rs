@@ -10,7 +10,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::hymnal::{normalise_words, text_files, FileProblem};
+use crate::hymnal::{normalize_words, text_files, FileProblem};
 use crate::library::{safe_file_name, write_atomic, LibraryError};
 use crate::schedule::unused_path;
 use crate::song::{decode_text, parse_song, Song, SongError};
@@ -104,7 +104,7 @@ impl Songbook {
     /// of `query` (ignoring case and punctuation). Titles that start with
     /// the first word come first.
     pub fn search(&self, query: &str, limit: usize) -> Vec<SongSummary> {
-        let words = normalise_words(query);
+        let words = normalize_words(query);
         if words.is_empty() {
             return self.list().into_iter().take(limit).collect();
         }
@@ -112,10 +112,10 @@ impl Songbook {
             .songs
             .iter()
             .filter_map(|(file, song)| {
-                let title = normalise_words(&song.title);
+                let title = normalize_words(&song.title);
                 let mut searchable = title.clone();
                 if let Some(first) = song.sections.first().and_then(|s| s.lines.first()) {
-                    searchable.extend(normalise_words(first));
+                    searchable.extend(normalize_words(first));
                 }
                 let all = words
                     .iter()

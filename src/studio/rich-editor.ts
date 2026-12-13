@@ -1,4 +1,5 @@
-// A small editor for rich text (bold, italic, bullet points, paragraphs),
+// A small editor for rich text (bold, italic, underline, bullet points,
+// paragraphs),
 // used for freeform text boxes and announcements. What it shows is what the
 // slide shows; it saves the plain marked text described in shared/rich.ts.
 
@@ -17,6 +18,7 @@ export function richToHtml(text: string): string {
     const inner = line.runs
       .map((r) => {
         let t = escapeHtml(r.text);
+        if (r.underline) t = `<u>${t}</u>`;
         if (r.italic) t = `<i>${t}</i>`;
         if (r.bold) t = `<b>${t}</b>`;
         return t;
@@ -47,12 +49,12 @@ export function htmlToRich(root: HTMLElement): string {
     else newLine(bullet);
     afterBlock = false;
   };
-  const walk = (node: Node, bold: boolean, italic: boolean, bullet: boolean) => {
+  const walk = (node: Node, bold: boolean, italic: boolean, underline: boolean, bullet: boolean) => {
     if (node.nodeType === Node.TEXT_NODE) {
       const text = (node.textContent ?? "").replace(/\n/g, " ").replace(/ /g, " ");
       if (!text) return;
       if (afterBlock) newLine(false);
-      current().runs.push({ text, bold, italic });
+      current().runs.push({ text, bold, italic, underline });
       return;
     }
     if (!(node instanceof HTMLElement)) return;
@@ -67,20 +69,23 @@ export function htmlToRich(root: HTMLElement): string {
     const weight = node.style.fontWeight;
     const b = bold || tag === "B" || tag === "STRONG" || weight === "bold" || Number(weight) >= 600;
     const i = italic || tag === "I" || tag === "EM" || node.style.fontStyle === "italic";
+    const decoration = `${node.style.textDecoration} ${node.style.textDecorationLine}`;
+    const u = underline || tag === "U" || tag === "INS" || decoration.includes("underline");
     const isBlock = BLOCKS.has(tag);
     const li = tag === "LI";
     if (isBlock) startBlock(li || (bullet && tag !== "DIV"));
-    for (const child of Array.from(node.childNodes)) walk(child, b, i, li || bullet);
+    for (const child of Array.from(node.childNodes)) walk(child, b, i, u, li || bullet);
     if (isBlock || tag === "UL" || tag === "OL") afterBlock = true;
   };
-  for (const child of Array.from(root.childNodes)) walk(child, false, false, false);
+  for (const child of Array.from(root.childNodes)) walk(child, false, false, false, false);
   // Drop the trailing empty line a browser leaves after a list or block.
   while (lines.length > 1 && (lines[lines.length - 1] as RichLine).runs.length === 0 && !(lines[lines.length - 1] as RichLine).bullet) lines.pop();
   return writeRich(lines);
 }
 
 /**
- * The editor: B, I and bullet buttons over an editable box. `change` gets
+ * The editor: B, I, U and bullet buttons over an editable box, and the
+ * usual keys (Ctrl or ⌘ with B, I or U). `change` gets
  * the marked text after every edit; `done` when the box loses focus.
  */
 export function richEditor(text: string, change: (text: string) => void, done?: () => void): HTMLElement {
@@ -89,7 +94,7 @@ export function richEditor(text: string, change: (text: string) => void, done?: 
   const changed = () => change(htmlToRich(box));
   box.addEventListener("input", changed);
   box.addEventListener("blur", () => done?.());
-  // Pasted words come in plain, so another program's fonts and colours don't.
+  // Pasted words come in plain, so another program's fonts and colors don't.
   box.addEventListener("paste", (e) => {
     e.preventDefault();
     const plain = e.clipboardData?.getData("text/plain") ?? "";
@@ -101,6 +106,18 @@ export function richEditor(text: string, change: (text: string) => void, done?: 
     document.execCommand(name);
     changed();
   };
+  // Ctrl or ⌘ with B, I or U. The box handles these itself so they work
+  // the same in every system's web view, and don't reach the studio's keys.
+  const keys: Record<string, string> = { b: "bold", i: "italic", u: "underline" };
+  box.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    const name = keys[e.key.toLowerCase()];
+    if (!name) return;
+    e.preventDefault();
+    e.stopPropagation();
+    document.execCommand(name);
+    changed();
+  });
   const button = (label: string, title: string, name: string, cls = "") =>
     h("button", { class: `btn small ${cls}`, title, onmousedown: command(name) }, label);
   return h(
@@ -111,6 +128,7 @@ export function richEditor(text: string, change: (text: string) => void, done?: 
       { class: "row rich-tools" },
       button("B", "Bold the chosen words (Ctrl or ⌘ + B)", "bold", "rich-b"),
       button("I", "Italic for the chosen words (Ctrl or ⌘ + I)", "italic", "rich-i"),
+      button("U", "Underline the chosen words (Ctrl or ⌘ + U)", "underline", "rich-u"),
       button(`${BULLET.trim()} List`, "Make the chosen lines bullet points, or plain lines again", "insertUnorderedList"),
     ),
     box,

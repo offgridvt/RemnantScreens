@@ -37,7 +37,7 @@ pub struct AnnouncementSlide {
     /// The words, one line per line; a blank line separates announcements.
     #[serde(default)]
     pub text: String,
-    /// Its own font, colour, alignment and size instead of the
+    /// Its own font, color, alignment and size instead of the
     /// announcements style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<TextStyle>,
@@ -316,7 +316,7 @@ pub fn pages_from_typed(typed: &Announcements, style: &TextStyle) -> FreeformSet
     set
 }
 
-/// The slides for the announcement pages: one per page, labelled
+/// The slides for the announcement pages: one per page, labeled
 /// "Announcement 1" and so on. `usual` is the announcements background
 /// from Settings, for pages that use it.
 pub fn page_slides(
@@ -426,6 +426,14 @@ mod tests {
         assert_eq!(rich, "Bring 2\\*3 dishes \\\\ more\n\\• not a bullet");
         assert_eq!(rich_to_plain(&rich), plain);
         assert_eq!(rich_to_plain("**Potluck** *today*"), "Potluck today");
+        let underscores = "snake_case and __two__";
+        let rich = plain_to_rich(underscores);
+        assert_eq!(rich, "snake\\_case and \\_\\_two\\_\\_");
+        assert_eq!(rich_to_plain(&rich), underscores);
+        assert_eq!(
+            rich_to_plain("__Underlined__ and a_b"),
+            "Underlined and a_b"
+        );
     }
 
     #[test]

@@ -36,7 +36,7 @@ pub enum OutputContent {
         heading: Option<SlideHeading>,
         #[serde(default)]
         style: SlideStyle,
-        /// Font, colour, alignment and so on.
+        /// Font, color, alignment and so on.
         #[serde(default)]
         text_look: TextLook,
     },
@@ -54,13 +54,13 @@ pub enum OutputContent {
         /// Full path of the church's font file on this computer.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         font: Option<String>,
-        /// Colour of the words, `#rrggbb` (already checked).
+        /// Color of the words, `#rrggbb` (already checked).
         #[serde(default = "white")]
         color: String,
-        /// The church's own layout; `None` is the standard centred column.
+        /// The church's own layout; `None` is the standard centered column.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         layout: Option<DefaultLayout>,
-        /// The shadow behind the words (colour already checked).
+        /// The shadow behind the words (color already checked).
         #[serde(default)]
         shadow: crate::look::TextShadow,
         #[serde(default)]
@@ -221,7 +221,7 @@ impl Default for TextLook {
 /// Put in front of each word of a verse that Jesus spoke, when the red
 /// letters option is on. It is a private-use character: it takes no room
 /// when the words are fitted (see [`crate::fit::char_width`]), the screen
-/// draws the word in the red letters colour and leaves the mark out, and it
+/// draws the word in the red letters color and leaves the mark out, and it
 /// stays with its word when a verse is split across slides.
 pub const RED_MARK: char = '\u{E000}';
 
@@ -280,7 +280,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn serialises_with_kind_tag() {
+    fn serializes_with_kind_tag() {
         let json = serde_json::to_string(&OutputContent::Black).unwrap();
         assert_eq!(json, r#"{"kind":"black"}"#);
     }

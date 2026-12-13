@@ -58,9 +58,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
 function testPattern(): HTMLElement {
   const wrap = el("div", "slide-test");
   const bars = el("div", "slide-test-bars");
-  for (const colour of ["#fff", "#ff0", "#0ff", "#0f0", "#f0f", "#f00", "#00f", "#000"]) {
+  for (const color of ["#fff", "#ff0", "#0ff", "#0f0", "#f0f", "#f00", "#00f", "#000"]) {
     const bar = el("div", "slide-test-bar");
-    bar.style.background = colour;
+    bar.style.background = color;
     bars.append(bar);
   }
   wrap.append(bars, el("div", "slide-test-circle"), el("div", "slide-test-label", "RemnantScreens test picture · 16:9"));
@@ -145,7 +145,7 @@ function familyOf(look: TextLook | undefined): string {
 
 /**
  * Adds a line's words to `node`. Words marked with RED_MARK (the words of
- * Jesus) go in a span of `redColor`, without the mark; with no colour they
+ * Jesus) go in a span of `redColor`, without the mark; with no color they
  * are shown plain.
  */
 export function appendWords(node: HTMLElement, text: string, redColor?: string) {
@@ -153,7 +153,7 @@ export function appendWords(node: HTMLElement, text: string, redColor?: string) 
     node.append(text);
     return;
   }
-  const colour = redColor && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(redColor) ? redColor : undefined;
+  const color = redColor && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(redColor) ? redColor : undefined;
   // Runs of red and plain words; the space between two red words is red.
   const runs: { red: boolean; text: string }[] = [];
   const add = (red: boolean, piece: string) => {
@@ -169,9 +169,9 @@ export function appendWords(node: HTMLElement, text: string, redColor?: string) 
     before = red;
   });
   for (const run of runs) {
-    if (run.red && colour) {
+    if (run.red && color) {
       const span = el("span", "slide-red-letters", run.text);
-      span.style.color = colour;
+      span.style.color = color;
       node.append(span);
     } else node.append(run.text);
   }
@@ -182,7 +182,7 @@ export function plainText(text: string): string {
   return text.split(RED_MARK).join("");
 }
 
-/** Applies font, colour and alignment to a text layer. */
+/** Applies font, color and alignment to a text layer. */
 function applyTextLook(layer: HTMLElement, body: HTMLElement | null, look: TextLook | undefined) {
   if (!look) return;
   layer.style.fontFamily = familyOf(look);
@@ -248,7 +248,7 @@ export function fontFamily(path: string): string {
   return family;
 }
 
-/** A freeform page's background: one colour, or a picture or video. */
+/** A freeform page's background: one color, or a picture or video. */
 function pageBackground(bg: PageBackground, preview: boolean): HTMLElement {
   if (bg.kind === "file") return background(bg.path, preview);
   const layer = background(undefined, preview);

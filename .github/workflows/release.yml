@@ -3,10 +3,12 @@
 # Started by hand only ("Run workflow" on the Actions page), when a version
 # is ready. It builds the Mac, Windows and Linux apps from main and makes a
 # *draft* release named after the version in src-tauri/tauri.conf.json
-# (tag v0.2.0 and so on), with the installers attached. A draft is seen
+# (tag v0.3.0 and so on), with the installers attached and notes made from
+# the version's part of CHANGELOG.md. A draft is seen
 # only by the repository's owners; the maintainer reads it over and presses
 # Publish. Only then does the app's update check (src-tauri/src/updates.rs)
-# offer it. These builds are not code-signed; see docs/TESTING-ON-MAC.md.
+# offer it, and the README's Download link (releases/latest) lead to it.
+# These builds are not code-signed; see docs/TESTING-ON-MAC.md.
 
 name: Release
 
@@ -99,6 +101,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: installers
@@ -110,9 +114,29 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           ls -l installers
+          # The notes: which file to download, how to open an unsigned
+          # app the first time, then this version's part of CHANGELOG.md.
+          {
+            echo "## Download"
+            echo
+            echo "- **Mac** (Apple silicon or Intel): the \`.dmg\` file. Open it and drag RemnantScreens into Applications."
+            echo "- **Windows**: the \`-setup.exe\` file (the \`.msi\` installs the same app)."
+            echo "- **Linux**: the \`.deb\` file."
+            echo
+            echo "The apps are not code-signed yet. The first time on a Mac, open System Settings → Privacy & Security and click Open Anyway next to the RemnantScreens message. On Windows, if \"Windows protected your PC\" shows, click More info, then Run anyway."
+            echo
+            echo "## What's new"
+            echo
+            awk -v v="$VERSION" '
+              index($0, "## " v " ") == 1 { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md
+          } > notes.md
+          cat notes.md
           gh release create "v$VERSION" installers/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "RemnantScreens $VERSION" \
-            --notes "See CHANGELOG.md for what is new in $VERSION. Mac: open the .dmg. Windows: run the -setup.exe (or the .msi). Linux: install the .deb. These builds are not code-signed; see docs/TESTING-ON-MAC.md for opening the Mac app the first time." \
+            --notes-file notes.md \
             --draft

@@ -21,7 +21,7 @@ import {
 } from "../shared/api";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { ctx } from "./context";
-import { h } from "./dom";
+import { h, showDate } from "./dom";
 import { entryLookPanel, hasOwnLook } from "./entry-look";
 import { draggable, dropTarget, type DragPayload, type DropHalf } from "./drag";
 
@@ -126,9 +126,11 @@ function chooser(): HTMLElement {
     value: newDate,
     onchange: (e: Event) => (newDate = (e.target as HTMLInputElement).value),
   });
+  // The templates stay at the bottom of the panel; the schedules, newest
+  // date first, scroll above them.
   return h(
     "div",
-    { class: "column" },
+    { class: "column chooser" },
     h(
       "div",
       { class: "new-schedule" },
@@ -151,22 +153,25 @@ function chooser(): HTMLElement {
       ),
     ),
     list.schedules.length > 0 && h("h3", {}, "Schedules"),
-    ...list.schedules.map((s) =>
-      h(
-        "div",
-        { class: "template-row" },
+    h(
+      "div",
+      { class: "schedule-scroll" },
+      ...list.schedules.map((s) =>
         h(
-          "button",
-          { class: "list-item grow", onclick: () => void open(s.file, false) },
-          h("strong", {}, s.date || "No date"),
-          " ",
-          s.title,
+          "div",
+          { class: "template-row" },
+          h(
+            "button",
+            { class: "list-item grow", onclick: () => void open(s.file, false) },
+            h("strong", {}, s.date ? showDate(s.date) : "No date"),
+            " ",
+            s.title,
+          ),
+          h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
         ),
-        h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
       ),
     ),
-    h("h3", {}, "Templates"),
-    ...list.templates.map(templateRow),
+    h("div", { class: "template-pin" }, h("h3", {}, "Templates"), ...list.templates.map(templateRow)),
   );
 }
 
@@ -257,7 +262,7 @@ async function deleteTemplate(t: ScheduleSummary) {
 }
 
 async function deleteSchedule(s: ScheduleSummary) {
-  const name = `${s.date ? s.date + " " : ""}${s.title}`;
+  const name = `${s.date ? showDate(s.date) + " " : ""}${s.title}`;
   const sure = await ask(`Delete the schedule "${name}"? This can't be undone.`, {
     title: "Delete schedule",
     kind: "warning",
@@ -478,7 +483,7 @@ function openSchedule(): HTMLElement {
   const view = ctx.schedule!;
   const s = view.schedule;
   const sel = selectedItem();
-  const heading = view.template ? `Template: ${s.title}` : `${s.date ? s.date + " · " : ""}${s.title}`;
+  const heading = view.template ? `Template: ${s.title}` : `${s.date ? showDate(s.date) + " · " : ""}${s.title}`;
   return h(
     "div",
     { class: "column" },

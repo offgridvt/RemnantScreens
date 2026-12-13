@@ -5,13 +5,16 @@
 use std::path::PathBuf;
 
 use remnant_core::hymnal::FileProblem;
+use remnant_core::items::ItemRef;
 use remnant_core::library::Library;
 use remnant_core::media::{self, MediaEntry};
 use remnant_core::output::OutputContent;
+use remnant_core::schedule;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Emitter, State};
 
+use crate::live::refresh_studio;
 use crate::output_window::{MEDIA_CONTROL, SANCTUARY, STUDIO};
 use crate::state::{AppState, Inner};
 
@@ -30,6 +33,41 @@ fn library(inner: &Inner) -> Result<&Library, String> {
 pub async fn list_media(state: State<'_, AppState>) -> Result<Vec<MediaEntry>, String> {
     let inner = state.lock();
     Ok(media::list_media(&library(&inner)?.media_dir()))
+}
+
+/// Deletes a picture, video, YouTube link or slide deck from `media/`, and
+/// takes it out of every schedule and template that uses it. Refused while
+/// it is on the sanctuary screen.
+#[tauri::command]
+pub async fn delete_media(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<(), String> {
+    let mut inner = state.lock();
+    let library = library(&inner)?.clone();
+    let item = if library
+        .media_dir()
+        .join(path.trim_start_matches("media/"))
+        .is_dir()
+    {
+        ItemRef::Deck { path: path.clone() }
+    } else {
+        ItemRef::Media { path: path.clone() }
+    };
+    if inner.live.item.as_ref().is_some_and(|l| l.item == item) {
+        return Err(
+            "It is on the sanctuary screen now. Show something else first, then delete it.".into(),
+        );
+    }
+    media::delete_media(&library.media_dir(), &path)?;
+    schedule::clear_item_everywhere(&library.schedules_dir(), &library.templates_dir(), &item)
+        .map_err(|e| e.to_string())?;
+    if let Some(open) = inner.schedule.as_mut() {
+        schedule::clear_item(&mut open.schedule, &item);
+    }
+    refresh_studio(&app, &inner);
+    Ok(())
 }
 
 /// What happened when files were brought in.
@@ -155,7 +193,7 @@ pub async fn finish_deck(
     media::finish_deck(&library(&inner)?.media_dir(), &folder, &name)
 }
 
-/// Throws away a deck import that failed or was cancelled.
+/// Throws away a deck import that failed or was canceled.
 #[tauri::command]
 pub async fn cancel_deck(state: State<'_, AppState>, folder: String) -> Result<(), String> {
     let inner = state.lock();

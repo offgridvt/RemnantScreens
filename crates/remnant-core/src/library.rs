@@ -385,7 +385,7 @@ impl Library {
             format_version: FORMAT_VERSION,
             created_with: format!("RemnantScreens {app_version}"),
         };
-        let json = serde_json::to_string_pretty(&manifest).expect("manifest serialises");
+        let json = serde_json::to_string_pretty(&manifest).expect("manifest serializes");
         write_atomic(&dir.join(LIBRARY_FILE), format!("{json}\n").as_bytes())?;
         let library = Library {
             root: dir.to_path_buf(),
@@ -455,7 +455,7 @@ impl Library {
 
     /// Saves `settings/church.json`.
     pub fn save_church_settings(&self, settings: &ChurchSettings) -> Result<(), LibraryError> {
-        let json = serde_json::to_string_pretty(settings).expect("settings serialise");
+        let json = serde_json::to_string_pretty(settings).expect("settings serialize");
         write_atomic(&self.church_settings_path(), format!("{json}\n").as_bytes())
     }
 }

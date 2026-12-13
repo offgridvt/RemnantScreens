@@ -63,7 +63,7 @@ impl Presentation {
         }
     }
 
-    /// Gives every text slide the same font, colour and alignment.
+    /// Gives every text slide the same font, color and alignment.
     pub fn set_text_look(&mut self, look: &TextLook) {
         for slide in &mut self.slides {
             if let OutputContent::Text { text_look, .. } = &mut slide.content {
@@ -130,7 +130,7 @@ pub fn default_slide(
     default_slide_laid_out(heading, wording, logo, font, "", None, &Default::default())
 }
 
-/// The default slide with a colour for its words and, optionally, the
+/// The default slide with a color for its words and, optionally, the
 /// church's own layout (kept on the stage and at least 30 pt).
 pub fn default_slide_laid_out(
     heading: &str,

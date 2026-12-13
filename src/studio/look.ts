@@ -151,11 +151,11 @@ const SHADOW_NAMES: [ShadowKind, string][] = [
 ];
 
 const SPOT_NAMES: [Spot, string][] = [
-  ["bottomCenter", "Bottom centre"],
+  ["bottomCenter", "Bottom center"],
   ["bottomLeft", "Bottom left"],
   ["bottomRight", "Bottom right"],
   ["topLeft", "Top left"],
-  ["topCenter", "Top centre"],
+  ["topCenter", "Top center"],
   ["topRight", "Top right"],
 ];
 
@@ -178,7 +178,7 @@ function wordsSection(): HTMLElement {
     h(
       "p",
       { class: "hint" },
-      "The font, colour, lining up and size of the words for hymns, songs, Bible passages and readings. One part of a schedule can have its own. Announcements have their own look on each page, set in the Announcements tab.",
+      "The font, color, lining up and size of the words for hymns, songs, Bible passages and readings. One part of a schedule can have its own. Announcements have their own look on each page, set in the Announcements tab.",
     ),
     ...STYLE_KINDS.map(([kind, name]) => {
       const details = h(
@@ -239,7 +239,7 @@ function wordsSection(): HTMLElement {
   );
 }
 
-/** The red letters option for Bible passages: on or off, and its colour. */
+/** The red letters option for Bible passages: on or off, and its color. */
 function redLettersRow(red: RedLetters): HTMLElement {
   const set = (change: (r: RedLetters) => void) =>
     save((x) => {
@@ -267,10 +267,10 @@ function redLettersRow(red: RedLetters): HTMLElement {
         type: "color",
         value: red.color,
         disabled: !red.on,
-        title: "The colour for the words of Jesus",
+        title: "The color for the words of Jesus",
         onchange: (e: Event) => void set((r) => (r.color = (e.target as HTMLInputElement).value)),
       }),
-      " Colour",
+      " Color",
     ),
   );
 }
@@ -361,7 +361,7 @@ function render() {
         h(
           "label",
           { class: "inline" },
-          "Colour of the words ",
+          "Color of the words ",
           h("input", {
             type: "color",
             value: d.color && /^#[0-9a-fA-F]{6}$/.test(d.color) ? d.color : "#ffffff",
@@ -387,7 +387,7 @@ function render() {
           h(
             "label",
             { class: "inline" },
-            "Shadow colour ",
+            "Shadow color ",
             h("input", {
               type: "color",
               value: (d.shadow ?? DEFAULT_SHADOW).color,
@@ -412,7 +412,7 @@ function render() {
                 });
               },
             },
-            h("option", { value: "standard", selected: !d.layout }, "Standard (everything centred)"),
+            h("option", { value: "standard", selected: !d.layout }, "Standard (everything centered)"),
             h("option", { value: "own", selected: !!d.layout }, "My own (move and size each part)"),
           ),
         ),

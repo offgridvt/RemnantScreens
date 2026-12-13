@@ -126,7 +126,38 @@ body,
 .schedule {
   border-right: 1px solid var(--line);
   padding: 12px;
+  overflow: hidden;
+}
+.schedule-body {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+/* No schedule open: the list of schedules scrolls, and the templates stay
+   at the bottom of the panel. */
+.chooser {
+  flex: 1;
+  min-height: 0;
+}
+.schedule-scroll {
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.template-pin {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .library {
@@ -225,11 +256,33 @@ body,
   padding: 12px;
 }
 
-.message {
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-height: 28px;
-  padding: 5px 12px;
   border-top: 1px solid var(--line);
   background: var(--panel);
+}
+.message {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 12px;
+}
+.remote-badge {
+  flex: none;
+  padding: 5px 12px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.remote-badge .pin {
+  margin-left: 12px;
+}
+.remote-badge strong {
+  color: var(--text);
+}
+.remote-badge.error {
+  color: var(--error);
 }
 .message.error {
   color: var(--error);
@@ -504,6 +557,55 @@ input.rename {
 }
 
 /* Settings: look of the slides */
+.settings {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+}
+.settings-menu {
+  flex: none;
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+}
+.settings-link {
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.settings-link:hover {
+  background: var(--hover, rgba(127, 127, 127, 0.12));
+}
+.settings-link.selected {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.settings-menu .version {
+  margin-top: auto;
+  padding: 0 10px;
+}
+.settings-page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.warn-note {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
+.settings-title {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
 .settings-group {
   font-size: 15px;
   margin: 8px 0 12px;
@@ -739,10 +841,30 @@ textarea.song-text {
   align-items: center;
   gap: 4px;
 }
-.text-style input[type="color"] {
-  width: 40px;
-  height: 26px;
-  padding: 0 2px;
+/* A color box shows the chosen color. Without a fixed size and a small
+   padding, the box's padding (above) squeezes out the color swatch on a
+   Mac, leaving a plain white box whatever color is chosen. */
+input[type="color"],
+.setup label input[type="color"],
+.setup label.check input[type="color"] {
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 28px;
+  padding: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 4px;
+}
+input[type="color"]:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 input.points {
   width: 64px;
@@ -1028,6 +1150,9 @@ details > summary {
 }
 .rich-tools .rich-i {
   font-style: italic;
+}
+.rich-tools .rich-u {
+  text-decoration: underline;
 }
 .rich-edit {
   min-height: 96px;

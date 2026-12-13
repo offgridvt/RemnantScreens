@@ -256,12 +256,12 @@ impl Hymnal {
                 .map(|n| self.summary(n))
                 .collect();
         }
-        let words: Vec<String> = normalise_words(query);
+        let words: Vec<String> = normalize_words(query);
         let mut found: Vec<(bool, u32)> = self
             .hymns
             .iter()
             .filter_map(|(&n, song)| {
-                let title_words = normalise_words(&song.title);
+                let title_words = normalize_words(&song.title);
                 let all = words
                     .iter()
                     .all(|w| title_words.iter().any(|t| t.starts_with(w.as_str())));
@@ -284,7 +284,7 @@ impl Hymnal {
     }
 }
 
-pub(crate) fn normalise_words(s: &str) -> Vec<String> {
+pub(crate) fn normalize_words(s: &str) -> Vec<String> {
     s.split(|c: char| !c.is_alphanumeric() && c != '\'' && c != '’')
         .map(|w| w.replace(['\'', '’'], "").to_lowercase())
         .filter(|w| !w.is_empty())

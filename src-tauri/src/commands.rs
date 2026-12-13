@@ -232,6 +232,26 @@ pub async fn save_sample_hymn(path: PathBuf) -> Result<(), String> {
     remnant_core::library::write_atomic(&path, SAMPLE_HYMN.as_bytes()).map_err(|e| e.to_string())
 }
 
+/// Saves the whole library folder as one `.zip` file at `path` (Settings →
+/// Library → Back up library…). It runs off the main thread, since a
+/// library with videos can take a while.
+#[tauri::command]
+pub async fn backup_library(
+    state: State<'_, AppState>,
+    path: PathBuf,
+) -> Result<remnant_core::backup::BackupReport, String> {
+    let root = state
+        .lock()
+        .library
+        .as_ref()
+        .ok_or("Choose a library folder first.")?
+        .root()
+        .to_path_buf();
+    tauri::async_runtime::spawn_blocking(move || remnant_core::backup::backup_library(&root, &path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Imports (or re-imports) a folder of hymn files into the library.
 #[tauri::command]
 pub async fn import_hymnal(
