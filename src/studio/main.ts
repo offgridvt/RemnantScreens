@@ -31,6 +31,7 @@ import { mediaTab, reloadMedia } from "./media";
 import { videoControls } from "./video-controls";
 import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
+import { remoteBadge, startRemoteBadge } from "./remote-settings";
 import "./studio.css";
 
 type Tab = "hymns" | "songs" | "bible" | "writings" | "announcements" | "media" | "freeform" | "settings";
@@ -130,7 +131,7 @@ app.append(
       nextCaption,
     ),
   ),
-  message,
+  h("footer", { class: "status-bar" }, message, remoteBadge),
   h("div", { class: "asks" }, crashAsk, updateAsk),
 );
 
@@ -333,5 +334,6 @@ void ctx.refresh().then(async () => {
   if (ctx.overview?.library) await searchHymns("");
 });
 checkSoon();
+startRemoteBadge();
 void listen("displays-changed", () => void ctx.refresh());
 void listen<LiveView>("live-changed", (e) => ctx.liveChanged(e.payload));

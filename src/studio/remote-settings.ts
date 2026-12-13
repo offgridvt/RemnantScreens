@@ -1,6 +1,8 @@
 // Settings, Remote control: turns on the page a phone or tablet on the
 // church's Wi-Fi uses to move through the service (see src/remote and
 // src-tauri/src/remote.rs). It belongs to this computer, not the library.
+// While it is on, the status bar at the bottom of the window shows its
+// address and PIN (remoteBadge).
 
 import { ask, save } from "@tauri-apps/plugin-dialog";
 import { api, type RemoteInfo } from "../shared/api";
@@ -12,6 +14,24 @@ let info: RemoteInfo | null = null;
 let qr: string | null = null;
 const section = h("section", {});
 
+/** The remote's address and PIN for the status bar; empty while it is off. */
+export const remoteBadge = h("div", { class: "remote-badge", hidden: true });
+
+function drawBadge() {
+  const r = info;
+  remoteBadge.hidden = !r?.on;
+  if (!r?.on) {
+    remoteBadge.replaceChildren();
+    return;
+  }
+  remoteBadge.classList.toggle("error", !(r.running && r.address));
+  remoteBadge.replaceChildren(
+    ...(r.running && r.address
+      ? ["Remote: ", h("strong", {}, r.address), "  PIN: ", h("strong", {}, r.pin)]
+      : ["Remote: not running (see Settings)"]),
+  );
+}
+
 async function load() {
   try {
     info = await api.getRemote();
@@ -19,6 +39,26 @@ async function load() {
     ctx.fail(e);
   }
   draw();
+}
+
+/** Looks again for the status bar only, so typing in Settings isn't lost. */
+async function loadBadge() {
+  try {
+    info = await api.getRemote();
+  } catch {
+    // The next look tries again; Settings shows the error.
+  }
+  drawBadge();
+}
+
+/**
+ * Fills the status bar's remote badge when the studio starts, and looks
+ * again now and then, since the computer's address can change when it
+ * joins another network.
+ */
+export function startRemoteBadge() {
+  void loadBadge();
+  window.setInterval(() => void loadBadge(), 30_000);
 }
 
 async function set(on: boolean, port: number) {
@@ -80,6 +120,7 @@ async function newPin() {
 }
 
 function draw() {
+  drawBadge();
   const r = info;
   const port = h("input", { type: "number", min: 1024, max: 65535, value: String(r?.port ?? 8484), class: "narrow" });
   section.replaceChildren(
