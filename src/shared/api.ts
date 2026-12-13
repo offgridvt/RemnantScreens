@@ -640,6 +640,8 @@ export const api = {
   getAnnouncements: () => invoke<FreeformSet>("get_announcements"),
   saveAnnouncements: (pages: FreeformSet) => invoke<void>("save_announcements", { pages }),
   listMedia: () => invoke<MediaEntry[]>("list_media"),
+  /** Deletes a picture, video, YouTube link or slides, and takes it out of schedules and templates. */
+  deleteMedia: (path: string) => invoke<void>("delete_media", { path }),
   listFreeform: () => invoke<FreeformSummary[]>("list_freeform"),
   getFreeform: (file: string) => invoke<FreeformSet>("get_freeform", { file }),
   saveFreeform: (file: string, set: FreeformSet) => invoke<void>("save_freeform", { file, set }),

@@ -151,6 +151,7 @@ pub fn run() {
             updates::check_for_update,
             updates::open_update_page,
             media::list_media,
+            media::delete_media,
             media::add_media_files,
             media::add_youtube_link,
             media::read_pdf,
