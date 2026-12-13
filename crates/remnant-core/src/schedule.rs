@@ -133,6 +133,23 @@ pub enum ScheduleError {
     },
 }
 
+/// A date as people read it, MM/DD/YYYY. Dates are kept as YYYY-MM-DD in
+/// files and file names; anything else is returned as it is.
+pub fn show_date(iso: &str) -> String {
+    let parts: Vec<&str> = iso.split('-').collect();
+    match parts.as_slice() {
+        [y, m, d]
+            if y.len() == 4
+                && m.len() == 2
+                && d.len() == 2
+                && iso.chars().all(|c| c.is_ascii_digit() || c == '-') =>
+        {
+            format!("{m}/{d}/{y}")
+        }
+        _ => iso.to_string(),
+    }
+}
+
 /// A new entry id, unique enough for one library.
 pub fn new_id() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -303,7 +320,7 @@ pub fn uses_of(schedules_dir: &Path, templates_dir: &Path, item: &ItemRef) -> Ve
                 } else if s.date.is_empty() {
                     s.title
                 } else {
-                    format!("{} {}", s.date, s.title)
+                    format!("{} {}", show_date(&s.date), s.title)
                 });
             }
         }
@@ -503,6 +520,14 @@ mod tests {
             }),
         ));
         s
+    }
+
+    #[test]
+    fn dates_show_as_month_day_year() {
+        assert_eq!(show_date("2026-12-19"), "12/19/2026");
+        assert_eq!(show_date(""), "");
+        assert_eq!(show_date("Christmas"), "Christmas");
+        assert_eq!(show_date("2026-1-9"), "2026-1-9");
     }
 
     #[test]
@@ -715,7 +740,7 @@ mod tests {
 
         assert_eq!(
             uses_of(&schedules, &templates, &slides),
-            ["2026-12-19 Sabbath", "the Baptism service template"]
+            ["12/19/2026 Sabbath", "the Baptism service template"]
         );
         assert_eq!(
             clear_item_everywhere(&schedules, &templates, &slides).unwrap(),

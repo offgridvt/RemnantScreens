@@ -14,6 +14,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::library::{read_json, write_json, LibraryError};
+use crate::schedule::show_date;
 use crate::song::SongCredits;
 
 const FORMAT_NAME: &str = "remnantscreens-ccli-usage";
@@ -203,7 +204,13 @@ pub fn report_csv(rows: &[ReportRow]) -> String {
             csv_field(&r.ccli_song_number),
             r.hymn_number.map(|n| n.to_string()).unwrap_or_default(),
             r.times_used,
-            csv_field(&r.dates.join(" ")),
+            csv_field(
+                &r.dates
+                    .iter()
+                    .map(|d| show_date(d))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
         ));
     }
     out
@@ -305,7 +312,7 @@ mod tests {
         let csv = report_csv(&rows);
         assert!(csv.starts_with("Title,CCLI Song Number,Hymn Number,Times Used,Dates\r\n"));
         assert!(
-            csv.contains("A Song,123,,2,2026-12-19 2026-12-26\r\n"),
+            csv.contains("A Song,123,,2,12/19/2026 12/26/2026\r\n"),
             "{csv}"
         );
     }
@@ -319,7 +326,7 @@ mod tests {
             times_used: 1,
             dates: vec!["2026-12-19".into()],
         }];
-        assert!(report_csv(&rows).contains("\"Holy, Holy, Holy\",1,73,1,2026-12-19"));
+        assert!(report_csv(&rows).contains("\"Holy, Holy, Holy\",1,73,1,12/19/2026"));
     }
 
     #[test]
