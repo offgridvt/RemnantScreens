@@ -126,7 +126,38 @@ body,
 .schedule {
   border-right: 1px solid var(--line);
   padding: 12px;
+  overflow: hidden;
+}
+.schedule-body {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+/* No schedule open: the list of schedules scrolls, and the templates stay
+   at the bottom of the panel. */
+.chooser {
+  flex: 1;
+  min-height: 0;
+}
+.schedule-scroll {
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.template-pin {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .library {

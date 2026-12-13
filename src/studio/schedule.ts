@@ -126,9 +126,11 @@ function chooser(): HTMLElement {
     value: newDate,
     onchange: (e: Event) => (newDate = (e.target as HTMLInputElement).value),
   });
+  // The templates stay at the bottom of the panel; the schedules, newest
+  // date first, scroll above them.
   return h(
     "div",
-    { class: "column" },
+    { class: "column chooser" },
     h(
       "div",
       { class: "new-schedule" },
@@ -151,7 +153,10 @@ function chooser(): HTMLElement {
       ),
     ),
     list.schedules.length > 0 && h("h3", {}, "Schedules"),
-    ...list.schedules.map((s) =>
+    h(
+      "div",
+      { class: "schedule-scroll" },
+      ...list.schedules.map((s) =>
       h(
         "div",
         { class: "template-row" },
@@ -164,9 +169,9 @@ function chooser(): HTMLElement {
         ),
         h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
       ),
+      ),
     ),
-    h("h3", {}, "Templates"),
-    ...list.templates.map(templateRow),
+    h("div", { class: "template-pin" }, h("h3", {}, "Templates"), ...list.templates.map(templateRow)),
   );
 }
 
