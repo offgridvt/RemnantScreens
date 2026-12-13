@@ -5,16 +5,10 @@
 import { save } from "@tauri-apps/plugin-dialog";
 import { api, type CcliReportRow } from "../shared/api";
 import { ctx } from "./context";
-import { h, showDate } from "./dom";
+import { h, isoDate, showDate } from "./dom";
 
 const host = h("section", {});
 let rows: CcliReportRow[] | null = null;
-
-/** A local date as YYYY-MM-DD. */
-function isoDate(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 // CCLI reports usually cover the last six months.
 const today = new Date();

@@ -44,3 +44,9 @@ export function showDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return m ? `${m[2]}/${m[3]}/${m[1]}` : iso;
 }
+
+/** A local date as YYYY-MM-DD, as dates are kept in files and file names. */
+export function isoDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}

@@ -16,8 +16,10 @@
 //! - [`slides`]: turning hymns, songs and passages into fitted slides.
 //! - [`look`]: backgrounds, the default slide and transitions.
 //! - [`writings`]: readings, passages pasted from books.
+//! - [`backup`]: the whole library as one `.zip` file.
 
 pub mod announcements;
+pub mod backup;
 pub mod bible;
 pub mod ccli;
 pub mod displays;

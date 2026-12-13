@@ -10,7 +10,7 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api, type DisplayView, type ImportReport } from "../shared/api";
 import { ctx } from "./context";
-import { h } from "./dom";
+import { h, isoDate } from "./dom";
 import { searchHymns } from "./hymns";
 import { ccliSection } from "./ccli";
 import { lookSection } from "./look";
@@ -60,6 +60,40 @@ async function saveSampleHymn() {
   } catch (e) {
     ctx.fail(e);
   }
+}
+
+let backingUp = false;
+
+/** Saves the whole library as one dated .zip file where the operator chooses. */
+async function backupLibrary(button: HTMLButtonElement) {
+  if (backingUp) return;
+  const path = await save({
+    title: "Back up the library",
+    defaultPath: `RemnantScreens library backup ${isoDate(new Date())}.zip`,
+    filters: [{ name: "Zip file", extensions: ["zip"] }],
+  });
+  if (!path) return;
+  backingUp = true;
+  button.disabled = true;
+  button.textContent = "Backing up…";
+  ctx.say("Backing up the library. A library with videos can take a few minutes.");
+  try {
+    const r = await api.backupLibrary(path);
+    const size = r.bytes >= 1_000_000_000 ? `${(r.bytes / 1_000_000_000).toFixed(1)} GB` : `${Math.max(1, Math.round(r.bytes / 1_000_000))} MB`;
+    if (r.skipped.length > 0) {
+      ctx.say(`Backed up ${r.files} files (${size}), but ${r.skipped.length} could not be read and were left out: ${r.skipped.slice(0, 5).join(", ")}${r.skipped.length > 5 ? "…" : ""}. If they are still in the cloud, download them and back up again.`, "error");
+    } else {
+      ctx.say(`Backed up the library: ${r.files} files (${size}) in one zip file.`, "ok");
+    }
+  } catch (e) {
+    ctx.fail(e);
+  } finally {
+    backingUp = false;
+    button.disabled = false;
+    button.textContent = "Back up library…";
+  }
+  // Settings may have been drawn again meanwhile, with its button still busy.
+  await ctx.refresh();
 }
 
 async function chooseLibrary() {
@@ -164,6 +198,26 @@ export function settingsTab(): HTMLElement {
         h("p", {}, lib ? h("code", {}, lib.path) : "No library folder chosen yet."),
         h("button", { class: "btn primary", onclick: () => void chooseLibrary() }, lib ? "Choose a different folder…" : "Choose library folder…"),
       ),
+      lib &&
+        h(
+          "section",
+          {},
+          h("h3", {}, "Back up"),
+          h(
+            "p",
+            { class: "hint" },
+            "Save the whole library (hymnal, songs, schedules, pictures, videos and settings) as one zip file, named with today's date. Keep it somewhere other than the library folder, such as a USB drive. To bring a backup back, unzip it and choose the folder inside as the library.",
+          ),
+          h(
+            "button",
+            {
+              class: "btn",
+              disabled: backingUp,
+              onclick: (e: Event) => void backupLibrary(e.currentTarget as HTMLButtonElement),
+            },
+            backingUp ? "Backing up…" : "Back up library…",
+          ),
+        ),
       lib &&
         h(
           "section",

@@ -95,6 +95,7 @@ pub fn run() {
             commands::choose_library,
             commands::save_church_settings,
             commands::save_sample_hymn,
+            commands::backup_library,
             commands::set_crash_reports,
             commands::import_hymnal,
             commands::search_hymns,

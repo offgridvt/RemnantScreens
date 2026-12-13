@@ -507,6 +507,14 @@ export interface CcliReportRow {
 
 export type FilePurpose = "background" | "logo" | "font" | "picture";
 
+/** What a library backup holds (Settings → Library → Back up library). */
+export interface BackupReport {
+  files: number;
+  bytes: number;
+  /** Library files that could not be read, so are not in the backup. */
+  skipped: string[];
+}
+
 export interface ImportReport {
   added: number;
   updated: number;
@@ -631,6 +639,7 @@ export const api = {
   openUpdatePage: () => invoke<void>("open_update_page"),
   /** Saves a sample hymn file, to show the hymn file format. */
   saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
+  backupLibrary: (path: string) => invoke<BackupReport>("backup_library", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),
   searchSongs: (query: string) => invoke<SongSummary[]>("search_songs", { query }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),
