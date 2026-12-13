@@ -2,12 +2,14 @@
 // church's Wi-Fi uses to move through the service (see src/remote and
 // src-tauri/src/remote.rs). It belongs to this computer, not the library.
 
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask, save } from "@tauri-apps/plugin-dialog";
 import { api, type RemoteInfo } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
 
 let info: RemoteInfo | null = null;
+/** The QR code picture while it is shown; null while it is hidden. */
+let qr: string | null = null;
 const section = h("section", {});
 
 async function load() {
@@ -20,6 +22,7 @@ async function load() {
 }
 
 async function set(on: boolean, port: number) {
+  qr = null;
   try {
     info = await api.setRemote(on, port);
     if (info.error) ctx.say(info.error, "error");
@@ -28,6 +31,33 @@ async function set(on: boolean, port: number) {
     ctx.fail(e);
   }
   draw();
+}
+
+// The QR code holds the PIN, so it shows only when asked for and is hidden
+// again each time Settings opens.
+async function showQr() {
+  try {
+    qr = await api.remoteQr();
+  } catch (e) {
+    qr = null;
+    ctx.fail(e);
+  }
+  draw();
+}
+
+async function saveQr() {
+  const path = await save({
+    title: "Save the QR code",
+    defaultPath: "RemnantScreens remote QR code.png",
+    filters: [{ name: "PNG picture", extensions: ["png"] }],
+  });
+  if (!path) return;
+  try {
+    await api.saveRemoteQr(path);
+    ctx.say("QR code saved. It holds the PIN, so keep it where only your team can see it.", "ok");
+  } catch (e) {
+    ctx.fail(e);
+  }
 }
 
 async function newPin() {
@@ -41,6 +71,8 @@ async function newPin() {
   try {
     info = await api.newRemotePin();
     ctx.say("Made a new PIN.");
+    // A shown QR code would still hold the old PIN.
+    if (qr !== null) qr = await api.remoteQr();
   } catch (e) {
     ctx.fail(e);
   }
@@ -77,6 +109,27 @@ function draw() {
           ? h("p", {}, "On the phone, open ", h("code", { class: "big-code" }, r.address), " in the web browser.")
           : h("p", { class: "error" }, r.error ?? "The remote isn't running."),
         h("p", {}, "PIN: ", h("code", { class: "big-code" }, r.pin)),
+        r.running &&
+          r.address &&
+          h(
+            "div",
+            { class: "row wrap" },
+            qr === null
+              ? h("button", { class: "btn", onclick: () => void showQr() }, "Show QR code")
+              : h("button", { class: "btn", onclick: () => ((qr = null), draw()) }, "Hide QR code"),
+            h("button", { class: "btn", onclick: () => void saveQr() }, "Save QR code picture…"),
+          ),
+        qr !== null &&
+          h(
+            "div",
+            { class: "remote-qr" },
+            h("img", { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`, alt: "QR code for the remote control" }),
+            h(
+              "p",
+              { class: "hint" },
+              "Point the phone's camera at the code and open the link. It opens the remote page and signs in with the PIN. The code holds the PIN, so show or share it only with your team, and make a new PIN if it gets out.",
+            ),
+          ),
         h(
           "div",
           { class: "row wrap" },
@@ -96,6 +149,7 @@ function draw() {
 
 /** The Remote control settings; loads what the app has each time Settings opens. */
 export function remoteSection(): HTMLElement {
+  qr = null;
   void load();
   return section;
 }

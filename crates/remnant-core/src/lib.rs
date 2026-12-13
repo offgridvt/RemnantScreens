@@ -15,7 +15,6 @@
 //! - [`schedule`]: weekly templates and each week's order of service.
 //! - [`slides`]: turning hymns, songs and passages into fitted slides.
 //! - [`look`]: backgrounds, the default slide and transitions.
-//! - [`pptx`]: bringing in PowerPoint files as freeform slides.
 //! - [`writings`]: readings, passages pasted from books.
 
 pub mod announcements;
@@ -32,7 +31,6 @@ pub mod live;
 pub mod look;
 pub mod media;
 pub mod output;
-pub mod pptx;
 pub mod schedule;
 pub mod slides;
 pub mod song;

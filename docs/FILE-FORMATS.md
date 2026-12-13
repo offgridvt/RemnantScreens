@@ -1,6 +1,6 @@
 # File formats
 
-Every file RemnantScreens reads or writes, as of version 0.1.0. When a format changes, update this page in the same commit, and bump the format version if older files would read differently.
+Every file RemnantScreens reads or writes, as of version 0.2.0. When a format changes, update this page in the same commit, and bump the format version if older files would read differently.
 
 ## Hymn and song files (`.txt`)
 
@@ -96,11 +96,12 @@ A library with a higher `formatVersion` than the app understands is refused with
 ```json
 {
   "churchName": "Example Church",
-  "ccliLicenseNumber": "1234567"
+  "ccliLicenseNumber": "1234567",
+  "readingsLookupUrl": "https://example.org/books"
 }
 ```
 
-Both fields are optional. The CCLI license number is shown in the credit line of songs that have a CCLI song number.
+All fields are optional. The CCLI license number is shown in the credit line of songs that have a CCLI song number. `readingsLookupUrl` (0.2.0) is the page the Readings tab's Look up button opens; it must start with `https://` or `http://` and is empty until the church sets one.
 
 ### `settings/ccli-usage.json`
 
@@ -275,7 +276,6 @@ A set of slides the operator laid out by hand. The file name is the set's handle
   - `shape`: `shape` (`rectangle`, `rounded`, `ellipse`, `line`) and `color`.
   - `youtube`: `url`, the link as pasted. The app works out the video and start time when the page is shown; a link it can't read is left out.
 - **Rich text** in a text layer is plain text with a few marks, so older files show the same: `**bold**`, `*italic*`, `\*` for a real star and `\\` for a real backslash; a line starting with `• ` is a bullet point, and `\• ` at the start of a line is a real bullet; an empty line is a gap between paragraphs. The layer's own `bold` and `italic` apply to all of its words.
-- A set made from a PowerPoint file is an ordinary set: its pictures are copied into `freeform/pictures/`, and its file is named after the PowerPoint file.
 - The app fills in a missing `id`, drops a picture that can't be found and falls back to the standard font when a font file is missing. It writes the file atomically after every change.
 
 ### Readings (`writings/*.rsegw`)
@@ -288,13 +288,16 @@ A reading: a passage pasted from a book. The file name is its handle (a schedule
   "formatVersion": 1,
   "paragraphs": [
     { "book": "The Acts of the Apostles", "page": 9, "paragraph": 1, "text": "The church is God's appointed agency for the salvation of men." },
-    { "book": "The Acts of the Apostles", "page": 9, "paragraph": 2, "text": "From the beginning it has been God's plan…" }
+    { "book": "The Acts of the Apostles", "page": 9, "paragraph": 2, "text": "From the beginning it has been God's plan…" },
+    { "book": "Education", "page": 7, "paragraph": 3, "moreParagraphs": [4, 5], "text": "Three paragraphs pasted as one block…" }
   ]
 }
 ```
 
+- `moreParagraphs` (0.2.0, optional) lists more paragraph numbers that one block of words covers, after `paragraph`, so its reference reads "Education, page 7, paragraphs 3–5". It is left out when a block is one paragraph, so files without it read as before, and the format version stays 1.
+
 - Each paragraph shows on its own slides, with its reference as the footer ("The Acts of the Apostles, page 9, paragraph 1"; a `page` or `paragraph` of 0 is left out). A long paragraph is split, and every slide of the passage uses one size.
-- In the app, a passage is pasted as text. A reference code at the end of a paragraph (`{AA 9.1}`, or `{The Acts of the Apostles 9.1}`), gives that paragraph its book, page and paragraph, and the app knows the codes of the common books (`AA`, `DA`, `GC`, `1T` to `9T`, `1SM` to `3SM` and others; `writings::BOOKS`). Paragraphs without a code follow on from the one before, or from the book, page and paragraph typed in the form. Change shows the passage as text with a code after each paragraph.
+- In the app, a passage is pasted as text. A reference code at the end of a paragraph (`{AA 9.1}`, or `{The Acts of the Apostles 9.1}`), gives that paragraph its book, page and paragraph, and the app knows the codes of the common books (`AA`, `DA`, `GC`, `1T` to `9T`, `1SM` to `3SM` and others; `writings::BOOKS`). A code's paragraph may be a list too (`{Education 7.3,4,5}`), for a block that covers several. Paragraphs without a code take the paragraph numbers typed in the form in turn: one number, a range (`1-5`) or a list (`1, 3, 5`); the last block takes any numbers left over, and blocks after the numbers run out count on from the last one. Change shows the passage as text with a code after each paragraph.
 - At most 200,000 characters. The app writes the file atomically.
 
 ## Computer settings (`computer-settings.json`)

@@ -194,7 +194,7 @@ const view = h(
     { class: "pane" },
     buttons,
     youtubeForm,
-    h("p", { class: "hint" }, "Videos play best as MP4 (H.264). A guest's talk can come in as a PDF here, shown as pictures, or a PowerPoint file can come in under Freeform as slides you can change."),
+    h("p", { class: "hint" }, "Videos play best as MP4 (H.264). A guest's talk can come in as a PDF here, shown as pictures."),
     list,
   ),
   detail,

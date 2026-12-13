@@ -9,6 +9,7 @@ import { searchHymns } from "./hymns";
 import { ccliSection } from "./ccli";
 import { lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
+import { checkForUpdates } from "./updates";
 
 let lastImport: ImportReport | null = null;
 
@@ -23,6 +24,21 @@ async function saveProblemReport() {
   try {
     await api.saveProblemReport(path);
     ctx.say("Problem report saved. Attach it on the report page.");
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
+async function saveSampleHymn() {
+  const path = await save({
+    title: "Save a sample hymn file",
+    defaultPath: "462 - Blessed Assurance.txt",
+    filters: [{ name: "Text", extensions: ["txt"] }],
+  });
+  if (!path) return;
+  try {
+    await api.saveSampleHymn(path);
+    ctx.say("Sample hymn file saved. Open it in a text editor to see the layout.", "ok");
   } catch (e) {
     ctx.fail(e);
   }
@@ -94,10 +110,15 @@ export function settingsTab(): HTMLElement {
   const lib = ctx.overview?.library;
   const churchName = h("input", { value: lib?.church.churchName ?? "", placeholder: "Church name" });
   const ccli = h("input", { value: lib?.church.ccliLicenseNumber ?? "", placeholder: "e.g. 1234567" });
-  const saveChurch = async () => {
+  const lookup = h("input", { type: "url", value: lib?.church.readingsLookupUrl ?? "", placeholder: "https://" });
+  const saveChurch = async (what = "Church settings") => {
     try {
-      await api.saveChurchSettings({ churchName: churchName.value.trim(), ccliLicenseNumber: ccli.value.trim() });
-      ctx.say("Church settings saved in the library.");
+      await api.saveChurchSettings({
+        churchName: churchName.value.trim(),
+        ccliLicenseNumber: ccli.value.trim(),
+        readingsLookupUrl: lookup.value.trim(),
+      });
+      ctx.say(`${what} saved in the library.`);
     } catch (e) {
       ctx.fail(e);
     }
@@ -129,6 +150,19 @@ export function settingsTab(): HTMLElement {
         h("label", {}, "CCLI license number", ccli),
         h("p", { class: "hint" }, "Shown in song credit lines. Saved in the library, so both computers use it."),
         h("button", { class: "btn", onclick: () => void saveChurch() }, "Save"),
+      ),
+    lib &&
+      h(
+        "section",
+        {},
+        h("h3", {}, "Readings"),
+        h("label", {}, "Look-up page", lookup),
+        h(
+          "p",
+          { class: "hint" },
+          "The Look up button in the Readings tab opens this web page in your browser, so you can find a passage there, copy it and paste it into the app. Type the address of the site you read the books on, starting with https://. Until one is set, the button says to set it here. Saved in the library, so both computers use it.",
+        ),
+        h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
       ),
     lib && h("h2", { class: "settings-group" }, "Look of the slides"),
     lib && lookSection(),
@@ -164,7 +198,17 @@ export function settingsTab(): HTMLElement {
           { class: "hint" },
           `${lib.hymnCount} hymns in the library. Import a folder of hymn files named like "024 - Title.txt". Importing the same folder again updates changed hymns.`,
         ),
-        h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
+        h(
+          "p",
+          { class: "hint" },
+          "To see how a hymn file is laid out, save the sample: a public-domain hymn with its title, credit lines, then each verse and refrain under its own heading. Open it in a text editor and use it as a pattern for your own files.",
+        ),
+        h(
+          "div",
+          { class: "row" },
+          h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
+          h("button", { class: "btn", onclick: () => void saveSampleHymn() }, "Save sample hymn file…"),
+        ),
         problems.length > 0 &&
           h(
             "div",
@@ -232,6 +276,17 @@ export function settingsTab(): HTMLElement {
           "Open the report page",
         ),
       ),
+    ),
+    h(
+      "section",
+      {},
+      h("h3", {}, "Updates"),
+      h(
+        "p",
+        { class: "hint" },
+        "A little after the app opens, it asks GitHub whether a newer version is out, and if so offers it with Update now and Later. It never updates by itself.",
+      ),
+      h("button", { class: "btn", onclick: () => void checkForUpdates(true) }, "Check for updates"),
     ),
     h("p", { class: "hint version" }, `RemnantScreens ${ctx.overview?.appVersion ?? ""}`),
   );

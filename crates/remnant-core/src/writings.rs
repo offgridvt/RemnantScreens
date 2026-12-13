@@ -7,7 +7,8 @@
 //!
 //! Pasted text may end each paragraph with its reference code, such as `{AA 9.1}`: book code, page and paragraph. Those codes are
 //! read and taken off, and the code is turned into the book's name. Text
-//! without codes is numbered from the page and paragraph the operator gives.
+//! without codes is numbered from the page and paragraph numbers the
+//! operator gives: one number ("3"), a range ("1-5") or a list ("1, 3, 5").
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -57,6 +58,11 @@ pub struct WritingParagraph {
     pub page: u32,
     #[serde(default)]
     pub paragraph: u32,
+    /// More paragraph numbers that this block of words covers, after
+    /// `paragraph`, when several were pasted as one ("1-3" or "1, 3, 5").
+    /// Empty for one paragraph, and left out of the file then.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_paragraphs: Vec<u32>,
     pub text: String,
 }
 
@@ -79,6 +85,8 @@ pub enum WritingError {
     TooLong,
     #[error("Each paragraph needs the book it is from.")]
     NoBook,
+    #[error("Write the paragraph as a number, a range like 1-5, or a list like 1, 3, 5.")]
+    BadParagraphs,
     #[error("\"{0}\" is not a readings file.")]
     NotAWritingFile(String),
     #[error("The passage \"{0}\" is no longer in the library.")]
@@ -87,28 +95,101 @@ pub enum WritingError {
     Library(#[from] LibraryError),
 }
 
-/// "Acts of the Apostles, page 2, paragraph 3".
-pub fn reference(book: &str, page: u32, paragraph: u32) -> String {
+/// The most paragraph numbers one entry may hold, so "1-99999" is refused.
+const MAX_NUMBERS: usize = 500;
+
+/// Reads the paragraph box: empty, one number ("3"), a range ("1-5") or a
+/// list of either ("1, 3, 5" or "1-3, 7"). Gives the numbers in the order
+/// written; an empty box gives none.
+pub fn parse_paragraphs(text: &str) -> Result<Vec<u32>, WritingError> {
+    let mut numbers = Vec::new();
+    for part in text.split([',', ';']) {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        let number = |s: &str| match s.trim().parse::<u32>() {
+            Ok(n) if n > 0 => Ok(n),
+            _ => Err(WritingError::BadParagraphs),
+        };
+        match part.split_once(['-', '–', '—']) {
+            Some((from, to)) => {
+                let (from, to) = (number(from)?, number(to)?);
+                if to < from || (to - from) as usize >= MAX_NUMBERS {
+                    return Err(WritingError::BadParagraphs);
+                }
+                numbers.extend(from..=to);
+            }
+            None => numbers.push(number(part)?),
+        }
+        if numbers.len() > MAX_NUMBERS {
+            return Err(WritingError::BadParagraphs);
+        }
+    }
+    Ok(numbers)
+}
+
+/// Paragraph numbers as people write them: runs as a range, the rest
+/// listed ("1–3, 5", "1, 3, 5", "4–5").
+pub fn number_list(numbers: &[u32]) -> String {
+    let mut parts = Vec::new();
+    let mut i = 0;
+    while i < numbers.len() {
+        let mut j = i;
+        while j + 1 < numbers.len() && numbers[j + 1] == numbers[j] + 1 {
+            j += 1;
+        }
+        if j > i {
+            parts.push(format!("{}–{}", numbers[i], numbers[j]));
+            i = j + 1;
+        } else {
+            parts.push(numbers[i].to_string());
+            i += 1;
+        }
+    }
+    parts.join(", ")
+}
+
+/// "paragraph 3", or "paragraphs 1–3, 5" for several.
+fn paragraphs_words(numbers: &[u32]) -> String {
+    match numbers {
+        [one] => format!("paragraph {one}"),
+        _ => format!("paragraphs {}", number_list(numbers)),
+    }
+}
+
+/// "Acts of the Apostles, page 2, paragraph 3", or "…, paragraphs 1–5".
+pub fn reference(book: &str, page: u32, paragraphs: &[u32]) -> String {
     let mut r = book.trim().to_string();
     if page > 0 {
         r.push_str(&format!(", page {page}"));
-        if paragraph > 0 {
-            r.push_str(&format!(", paragraph {paragraph}"));
+        if !paragraphs.is_empty() {
+            r.push_str(&format!(", {}", paragraphs_words(paragraphs)));
         }
     }
     r
 }
 
 impl WritingParagraph {
+    /// Every paragraph number this block covers; none when it has none.
+    pub fn numbers(&self) -> Vec<u32> {
+        if self.paragraph == 0 {
+            return Vec::new();
+        }
+        let mut all = vec![self.paragraph];
+        all.extend(self.more_paragraphs.iter().copied().filter(|n| *n > 0));
+        all
+    }
+
     pub fn reference(&self) -> String {
-        reference(&self.book, self.page, self.paragraph)
+        reference(&self.book, self.page, &self.numbers())
     }
 }
 
 impl Writing {
     /// The passage's name: its first reference, widened to cover the rest
-    /// when they are in the same book ("…, page 2, paragraphs 3–5" or
-    /// "…, pages 2–4").
+    /// when they are in the same book ("…, page 2, paragraphs 3–5",
+    /// "…, page 2, paragraphs 1, 3, 5" or "…, pages 2–4").
     pub fn title(&self) -> String {
         let (Some(first), Some(last)) = (self.paragraphs.first(), self.paragraphs.last()) else {
             return "Empty passage".to_string();
@@ -118,10 +199,17 @@ impl Writing {
         }
         let book = first.book.trim();
         if first.page == last.page {
-            if first.paragraph > 0 && last.paragraph > first.paragraph {
+            let same_page = self
+                .paragraphs
+                .iter()
+                .all(|p| p.book == first.book && p.page == first.page);
+            let numbers: Vec<u32> = self.paragraphs.iter().flat_map(|p| p.numbers()).collect();
+            let rising = numbers.windows(2).all(|w| w[0] < w[1]);
+            if same_page && numbers.len() > 1 && rising {
                 return format!(
-                    "{book}, page {}, paragraphs {}–{}",
-                    first.page, first.paragraph, last.paragraph
+                    "{book}, page {}, {}",
+                    first.page,
+                    paragraphs_words(&numbers)
                 );
             }
             return format!("{book}, page {}", first.page);
@@ -249,8 +337,10 @@ pub fn book_for_code(code: &str) -> String {
 }
 
 /// The reference code at the end of a paragraph, `{AA 9.1}`: the words
-/// without it, and the book, page and paragraph.
-fn split_code(paragraph: &str) -> Option<(&str, String, u32, u32)> {
+/// without it, and the book, page and paragraph numbers. The paragraph may
+/// be a range or list too (`{AA 9.1-3}`, `{AA 9.1,3}`), as `to_text` writes
+/// a block that covers several.
+fn split_code(paragraph: &str) -> Option<(&str, String, u32, Vec<u32>)> {
     let trimmed = paragraph.trim_end();
     let body = trimmed.strip_suffix('}')?;
     let open = body.rfind('{')?;
@@ -258,7 +348,16 @@ fn split_code(paragraph: &str) -> Option<(&str, String, u32, u32)> {
     let (code, place) = inside.rsplit_once(char::is_whitespace)?;
     let (page, para) = place.split_once('.')?;
     let page: u32 = page.trim().parse().ok()?;
-    let para: u32 = para.trim().parse().ok()?;
+    let para = match para.trim() {
+        "0" => Vec::new(),
+        p if p
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, ',' | '-' | '–')) =>
+        {
+            parse_paragraphs(p).ok().filter(|n| !n.is_empty())?
+        }
+        _ => return None,
+    };
     let code = code.trim();
     // A code, or a book's whole name as `to_text` writes it.
     if code.is_empty() || code.chars().count() > 80 || code.contains(['{', '}']) {
@@ -306,7 +405,19 @@ pub fn to_text(writing: &Writing) -> String {
     writing
         .paragraphs
         .iter()
-        .map(|p| format!("{} {{{} {}.{}}}", p.text, p.book, p.page, p.paragraph))
+        .map(|p| {
+            let numbers = p.numbers();
+            let place = if numbers.is_empty() {
+                "0".to_string()
+            } else {
+                numbers
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            format!("{} {{{} {}.{place}}}", p.text, p.book, p.page)
+        })
         .collect::<Vec<_>>()
         .join("\n\n")
 }
@@ -329,41 +440,67 @@ fn split_after_codes(text: &str) -> Vec<String> {
     out
 }
 
+/// One block of words and the paragraph numbers it covers.
+fn paragraph(book: &str, page: u32, numbers: &[u32], text: &str) -> WritingParagraph {
+    WritingParagraph {
+        book: book.to_string(),
+        page,
+        paragraph: numbers.first().copied().unwrap_or(0),
+        more_paragraphs: numbers.get(1..).unwrap_or_default().to_vec(),
+        text: text.to_string(),
+    }
+}
+
 /// A passage from pasted text. Paragraphs with a reference code take their
-/// place from it; the others follow on from `book`, `page` and `paragraph`
-/// (the place of the first one).
+/// place from it. The others take `numbers` in turn, from the paragraph box
+/// (see `parse_paragraphs`): one number each, the last block taking any
+/// numbers left over, and blocks after the numbers run out counting on.
+/// With no numbers, they have none.
 pub fn from_pasted(
     text: &str,
     book: &str,
     page: u32,
-    paragraph: u32,
+    numbers: &[u32],
 ) -> Result<Writing, WritingError> {
     if text.len() > MAX_CHARS * 2 {
         return Err(WritingError::TooLong);
     }
+    let pieces = split_paragraphs(text);
+    let coded: Vec<_> = pieces.iter().map(|p| split_code(p)).collect();
+    let mut plain_left = coded.iter().filter(|c| c.is_none()).count();
     let mut paragraphs = Vec::new();
-    let (mut book, mut page, mut next) = (book.trim().to_string(), page, paragraph);
-    for p in split_paragraphs(text) {
-        if let Some((words, code_book, code_page, code_para)) = split_code(&p) {
+    let (mut book, mut page) = (book.trim().to_string(), page);
+    let mut given = numbers;
+    let mut next = 0;
+    for (p, code) in pieces.iter().zip(coded) {
+        let taken: Vec<u32> = if let Some((words, code_book, code_page, code_numbers)) = code {
             book = code_book;
             page = code_page;
-            next = code_para + 1;
-            paragraphs.push(WritingParagraph {
-                book: book.clone(),
-                page,
-                paragraph: code_para,
-                text: words.to_string(),
-            });
+            // The numbers given are for the words without codes before
+            // this one; after a code, numbering follows the code.
+            given = &[];
+            paragraphs.push(paragraph(&book, page, &code_numbers, words));
+            code_numbers
         } else {
-            paragraphs.push(WritingParagraph {
-                book: book.clone(),
-                page,
-                paragraph: next,
-                text: p,
-            });
-            if next > 0 {
-                next += 1;
-            }
+            plain_left -= 1;
+            let taken = if given.is_empty() {
+                if next > 0 {
+                    vec![next]
+                } else {
+                    Vec::new()
+                }
+            } else if plain_left == 0 {
+                std::mem::take(&mut given).to_vec()
+            } else {
+                let (one, rest) = given.split_at(1);
+                given = rest;
+                one.to_vec()
+            };
+            paragraphs.push(paragraph(&book, page, &taken, p));
+            taken
+        };
+        if let Some(last) = taken.last() {
+            next = last + 1;
         }
     }
     Writing {
@@ -393,8 +530,9 @@ pub fn writing_slides(writing: &Writing, area: &TextBox) -> Presentation {
     let mut last = None;
     for (i, lines) in groups {
         let p = &writing.paragraphs[i];
-        let mut label = if p.paragraph > 0 && p.page > 0 {
-            format!("Page {}, paragraph {}", p.page, p.paragraph)
+        let numbers = p.numbers();
+        let mut label = if !numbers.is_empty() && p.page > 0 {
+            format!("Page {}, {}", p.page, paragraphs_words(&numbers))
         } else if p.page > 0 {
             format!("Page {}", p.page)
         } else {
@@ -536,7 +674,7 @@ mod tests {
 
     #[test]
     fn copied_codes_give_each_paragraph_its_place() {
-        let w = from_pasted(COPIED, "", 0, 0).unwrap();
+        let w = from_pasted(COPIED, "", 0, &[]).unwrap();
         assert_eq!(w.paragraphs.len(), 2);
         assert_eq!(
             w.paragraphs[0].reference(),
@@ -549,7 +687,13 @@ mod tests {
 
     #[test]
     fn plain_text_is_numbered_from_the_place_given() {
-        let w = from_pasted("First paragraph.\nSecond one.", " Steps to Christ ", 12, 3).unwrap();
+        let w = from_pasted(
+            "First paragraph.\nSecond one.",
+            " Steps to Christ ",
+            12,
+            &[3],
+        )
+        .unwrap();
         assert_eq!(
             w.paragraphs[0].reference(),
             "Steps to Christ, page 12, paragraph 3"
@@ -559,20 +703,20 @@ mod tests {
             "Steps to Christ, page 12, paragraph 4"
         );
         // Wrapped lines between blank lines are one paragraph.
-        let w = from_pasted("One line\nwrapped here.\n\n\nNext.", "Education", 5, 0).unwrap();
+        let w = from_pasted("One line\nwrapped here.\n\n\nNext.", "Education", 5, &[]).unwrap();
         assert_eq!(w.paragraphs.len(), 2);
         assert_eq!(w.paragraphs[0].text, "One line wrapped here.");
         assert_eq!(w.paragraphs[0].reference(), "Education, page 5");
         assert_eq!(w.title(), "Education, page 5");
         // A code on its own line belongs to the words above it.
-        let w = from_pasted("Words of the paragraph.\n{1SM 121.2}", "", 0, 0).unwrap();
+        let w = from_pasted("Words of the paragraph.\n{1SM 121.2}", "", 0, &[]).unwrap();
         assert_eq!(w.paragraphs.len(), 1);
         assert_eq!(
             w.paragraphs[0].reference(),
             "Selected Messages, book 1, page 121, paragraph 2"
         );
         // Paragraphs run together still split at each code.
-        let w = from_pasted("First. {AA 9.1}Second. {AA 9.2} Third.", "", 0, 0).unwrap();
+        let w = from_pasted("First. {AA 9.1}Second. {AA 9.2} Third.", "", 0, &[]).unwrap();
         let texts: Vec<_> = w.paragraphs.iter().map(|p| p.text.as_str()).collect();
         assert_eq!(texts, ["First.", "Second.", "Third."]);
         assert_eq!(
@@ -584,39 +728,106 @@ mod tests {
     }
 
     #[test]
+    fn the_paragraph_box_takes_ranges_and_lists() {
+        assert_eq!(parse_paragraphs("").unwrap(), Vec::<u32>::new());
+        assert_eq!(parse_paragraphs(" 3 ").unwrap(), [3]);
+        assert_eq!(parse_paragraphs("1-5").unwrap(), [1, 2, 3, 4, 5]);
+        assert_eq!(parse_paragraphs("1 – 3").unwrap(), [1, 2, 3]);
+        assert_eq!(parse_paragraphs("1, 3,5").unwrap(), [1, 3, 5]);
+        assert_eq!(parse_paragraphs("1-3, 7").unwrap(), [1, 2, 3, 7]);
+        for bad in ["0", "a", "5-1", "1-", "-3", "2.5", "1-100000"] {
+            assert!(
+                matches!(parse_paragraphs(bad), Err(WritingError::BadParagraphs)),
+                "{bad}"
+            );
+        }
+        assert_eq!(number_list(&[1, 2, 3, 5]), "1–3, 5");
+        assert_eq!(number_list(&[1, 3, 5]), "1, 3, 5");
+        assert_eq!(number_list(&[4, 5]), "4–5");
+    }
+
+    #[test]
+    fn plain_text_takes_the_paragraph_numbers_given() {
+        // One number for each paragraph pasted.
+        let w = from_pasted("One.\nThree.\nFive.", "Education", 7, &[1, 3, 5]).unwrap();
+        let refs: Vec<_> = w.paragraphs.iter().map(|p| p.paragraph).collect();
+        assert_eq!(refs, [1, 3, 5]);
+        assert_eq!(w.title(), "Education, page 7, paragraphs 1, 3, 5");
+        // Paragraphs 1 to 5 pasted as one block: its reference shows them all.
+        let w = from_pasted(
+            "All five paragraphs as one.",
+            "Education",
+            7,
+            &[1, 2, 3, 4, 5],
+        )
+        .unwrap();
+        assert_eq!(w.paragraphs.len(), 1);
+        assert_eq!(
+            w.paragraphs[0].reference(),
+            "Education, page 7, paragraphs 1–5"
+        );
+        assert_eq!(w.title(), "Education, page 7, paragraphs 1–5");
+        // Fewer blocks than numbers: the last block takes the rest.
+        let w = from_pasted("First.\nThe rest.", "Education", 7, &[1, 3, 5]).unwrap();
+        assert_eq!(
+            w.paragraphs[0].reference(),
+            "Education, page 7, paragraph 1"
+        );
+        assert_eq!(
+            w.paragraphs[1].reference(),
+            "Education, page 7, paragraphs 3, 5"
+        );
+        // More blocks than numbers: they count on from the last.
+        let w = from_pasted("A.\nB.\nC.", "Education", 7, &[4]).unwrap();
+        let refs: Vec<_> = w.paragraphs.iter().map(|p| p.paragraph).collect();
+        assert_eq!(refs, [4, 5, 6]);
+        assert_eq!(w.title(), "Education, page 7, paragraphs 4–6");
+        // A block that covers several comes back the same from its text.
+        let w = from_pasted("First.\nThe rest.", "Education", 7, &[1, 3, 4, 5]).unwrap();
+        let text = to_text(&w);
+        assert!(text.contains("The rest. {Education 7.3,4,5}"), "{text}");
+        assert_eq!(from_pasted(&text, "", 0, &[]).unwrap(), w);
+        // The slide label shows the numbers too.
+        let area = TextStyle::default().text_box(TextBox::SLIDE);
+        let slides = writing_slides(&w, &area);
+        assert_eq!(slides.slides[1].label, "Page 7, paragraphs 3–5");
+    }
+
+    #[test]
     fn a_passage_comes_back_from_its_text() {
-        let mut w = from_pasted(COPIED, "", 0, 0).unwrap();
+        let mut w = from_pasted(COPIED, "", 0, &[]).unwrap();
         w.paragraphs.push(WritingParagraph {
             book: "Education".into(),
             page: 0,
             paragraph: 0,
+            more_paragraphs: Vec::new(),
             text: "No place given.".into(),
         });
         let text = to_text(&w);
         assert!(text.contains("salvation of men. {Acts of the Apostles 9.1}"));
-        assert_eq!(from_pasted(&text, "", 0, 0).unwrap(), w);
+        assert_eq!(from_pasted(&text, "", 0, &[]).unwrap(), w);
         assert_eq!(w.paragraphs[2].reference(), "Education");
     }
 
     #[test]
     fn a_passage_needs_words_and_a_book() {
         assert!(matches!(
-            from_pasted("  \n ", "Education", 1, 1),
+            from_pasted("  \n ", "Education", 1, &[1]),
             Err(WritingError::Empty)
         ));
         assert!(matches!(
-            from_pasted("Words.", "", 1, 1),
+            from_pasted("Words.", "", 1, &[1]),
             Err(WritingError::NoBook)
         ));
         assert!(matches!(
-            from_pasted(&"word ".repeat(50_000), "Education", 1, 1),
+            from_pasted(&"word ".repeat(50_000), "Education", 1, &[1]),
             Err(WritingError::TooLong)
         ));
     }
 
     #[test]
     fn each_paragraph_has_its_reference_on_its_slides() {
-        let mut w = from_pasted(COPIED, "", 0, 0).unwrap();
+        let mut w = from_pasted(COPIED, "", 0, &[]).unwrap();
         w.paragraphs[1].text = "word ".repeat(300);
         let area = TextStyle::default().text_box(TextBox::SLIDE);
         let p = writing_slides(&w, &area);
@@ -647,7 +858,7 @@ mod tests {
     fn passages_are_saved_listed_and_deleted() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join(FOLDER);
-        let w = from_pasted(COPIED, "", 0, 0).unwrap();
+        let w = from_pasted(COPIED, "", 0, &[]).unwrap();
         let made = save(&dir, None, w.clone()).unwrap();
         assert_eq!(
             made.file,
@@ -670,7 +881,7 @@ mod tests {
         assert!(save(
             &dir,
             Some("../x.rsegw"),
-            from_pasted(COPIED, "", 0, 0).unwrap()
+            from_pasted(COPIED, "", 0, &[]).unwrap()
         )
         .is_err());
         delete(&dir, &made.file).unwrap();

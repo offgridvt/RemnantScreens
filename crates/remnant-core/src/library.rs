@@ -63,6 +63,31 @@ pub struct ChurchSettings {
     pub church_name: String,
     /// The church's CCLI license number, shown in song credit lines.
     pub ccli_license_number: String,
+    /// The web page the Readings tab's Look up button opens, for finding a
+    /// passage to copy. Empty until the church sets one; the app names no
+    /// site of its own.
+    pub readings_lookup_url: String,
+}
+
+/// Checks a web address typed in Settings: it must start with `https://`
+/// or `http://`, name a site, and hold no spaces. Gives it trimmed.
+pub fn check_web_address(address: &str) -> Result<String, String> {
+    const PROBLEM: &str =
+        "The look-up address must be a web address that starts with https://, with no spaces.";
+    let address = address.trim();
+    let lower = address.to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .ok_or(PROBLEM)?;
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let bad =
+        |c: char| c.is_whitespace() || c.is_control() || matches!(c, '"' | '<' | '>' | '`' | '\\');
+    if host.is_empty() || host.starts_with('@') || address.len() > 2000 || address.chars().any(bad)
+    {
+        return Err(PROBLEM.to_string());
+    }
+    Ok(address.to_string())
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -587,6 +612,27 @@ mod tests {
     }
 
     #[test]
+    fn web_addresses_are_checked() {
+        assert_eq!(
+            check_web_address("  https://example.org/books?x=1 ").unwrap(),
+            "https://example.org/books?x=1"
+        );
+        assert!(check_web_address("http://example.org").is_ok());
+        for bad in [
+            "",
+            "example.org",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "https://",
+            "https:///path",
+            "https://example.org/a b",
+            "https://example.org/\"x",
+        ] {
+            assert!(check_web_address(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
     fn church_settings_round_trip() {
         let tmp = tempfile::tempdir().unwrap();
         let lib = Library::create(tmp.path(), "0.1.0").unwrap();
@@ -594,6 +640,7 @@ mod tests {
         let s = ChurchSettings {
             church_name: "Example Church".into(),
             ccli_license_number: "1234567".into(),
+            readings_lookup_url: "https://example.org/books".into(),
         };
         lib.save_church_settings(&s).unwrap();
         assert_eq!(lib.church_settings().unwrap(), s);

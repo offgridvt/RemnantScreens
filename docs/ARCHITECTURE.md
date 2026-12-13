@@ -1,6 +1,6 @@
 # Architecture
 
-RemnantScreens is a [Tauri 2](https://tauri.app) app: a Rust backend with two web pages as its windows. This page describes how it is built as of version 0.1.0. Update it when the structure changes.
+RemnantScreens is a [Tauri 2](https://tauri.app) app: a Rust backend with two web pages as its windows. This page describes how it is built as of version 0.2.0. Update it when the structure changes.
 
 ## The pieces
 
@@ -48,7 +48,6 @@ All the logic that doesn't need a window. It has no Tauri or UI dependency, so `
 - **`songbook`**: the added songs in the library's `songs/` folder: loads and searches them (title and first line), reads a song's text for editing, and saves a new or edited song (`save_song`, named after the title for a new song, same file name for an edit).
 - **`announcements`**: the announcement pages, a freeform set in `announcements/announcements.rsfree` (`load_pages`, `save_pages`, `page_slides`, which puts in the usual announcements background). The first time, `load_pages` turns the typed slides of the old `announcements.json` into pages.
 - **`writings`**: readings, the Readings tab's passages (`writings/*.rsegw`): reading pasted text and its reference codes (`from_pasted`, `split_code`, the book codes in `BOOKS`), writing it back as text for Change (`to_text`), the reference wording (`reference`, `Writing::title`), `writing_slides` (one common size, the reference as the footer), and list, save and delete.
-- **`pptx`**: reads a PowerPoint file into a freeform set (`read_pptx`): a small zip reader on `miniz_oxide` and a small XML reader, with limits; pictures are handed back as bytes for the app to save.
 - **`fonts`**: the fonts in `settings/fonts/` and each font's own name, read from its name table (`list_fonts`, `font_name`).
 - **`media`**: lists the library's `media/` folder (pictures, videos, `.youtube` links and folders of page pictures for guest slides), makes their slides (`youtube_slides` too) (`media_slides`, `deck_slides`), and writes an imported deck through a hidden `.import-` folder that is renamed into place when it is complete.
 - **`library`**: creates and opens the library folder, its `library.json` marker and the church settings in `settings/church.json`. Writes are atomic.
@@ -80,17 +79,18 @@ The desktop app. It keeps one `AppState` (a `Mutex<Inner>`) with the computer se
 
 **Commands** (all `async` so none blocks the main thread; errors come back as plain sentences for the message bar):
 
-- `commands.rs`: `get_overview`, `set_sanctuary_display`, `open_output`, `close_output`, `choose_library`, `save_church_settings`, `import_hymnal`, `search_hymns`, `get_hymn`, `lookup_bible`.
+- `commands.rs`: `get_overview`, `set_sanctuary_display`, `open_output`, `close_output`, `choose_library`, `save_church_settings` (checks the Readings look-up address), `save_sample_hymn` (writes `samples/hymnal/462 - Blessed Assurance.txt`, built into the app, where the operator chose; only `.txt`), `import_hymnal`, `search_hymns`, `get_hymn`, `lookup_bible`.
 - `live.rs`: `get_presentation` (the slides of an item, to preview), `go_live`, `step` (Next or Previous slide), `step_item` (next or previous schedule entry), `go_to_verse`, `live_control` (Clear, Background only, test picture), `get_live_view`, `get_live`.
 - `appearance.rs`: `get_look`, `save_look`, `bring_in_file` (copies a picked picture, video, logo or font into the library and returns its library path), `remove_font` (only a file directly in `settings/fonts/`).
 - `youtube.rs`: the YouTube player page, served on 127.0.0.1 so that YouTube gets a `Referer` (see DECISIONS.md); `live.rs` puts its address in each YouTube layer (`player`).
-- `freeform.rs`: `list_freeform`, `get_freeform`, `save_freeform`, `create_freeform`, `duplicate_freeform`, `rename_freeform`, `delete_freeform` (takes the set out of schedules and templates that use it), `import_pptx` (a PowerPoint file into a new set, its pictures into `freeform/pictures/`).
+- `freeform.rs`: `list_freeform`, `get_freeform`, `save_freeform`, `create_freeform`, `duplicate_freeform`, `rename_freeform`, `delete_freeform` (takes the set out of schedules and templates that use it).
 - `schedules.rs`: `list_schedules`, `new_schedule`, `open_schedule`, `save_schedule`, `save_as_template`, `close_schedule`, `get_schedule`, `delete_schedule`, `duplicate_template`, `rename_template`, `delete_template`, `item_uses` (the schedules and templates that use an item, for the warnings before a delete).
 - `content.rs`: `search_songs`, `get_song_text`, `save_song`, `add_song_files` (copies picked `.txt` song files into `songs/` after checking they read), `get_announcements` and `save_announcements` (the announcement pages).
-- `writings.rs`: `list_writings`, `writing_books`, `get_writing_text`, `save_writing`, `delete_writing` (takes the passage out of schedules and templates that use it).
-- `remote.rs`: the remote control's web server and `get_remote`, `set_remote`, `new_remote_pin`. See "The remote control" below.
+- `writings.rs`: `list_writings`, `writing_books`, `get_writing_text`, `save_writing` (the paragraph box as typed, read by `writings::parse_paragraphs`), `delete_writing` (takes the passage out of schedules and templates that use it), `open_readings_lookup` (opens the church's look-up page from `settings/church.json` in the browser).
+- `remote.rs`: the remote control's web server and `get_remote`, `set_remote`, `new_remote_pin`, `remote_qr` (the QR code for the remote page with `#pin=`, as an SVG, made with the `qrcode` crate) and `save_remote_qr` (the same as a PNG; only `.png`). See "The remote control" below.
 - `media.rs`: `list_media`, `add_media_files`, `add_youtube_link`, `read_pdf` (the bytes of a picked `.pdf`, for pdf.js), `start_deck`, `add_deck_page` (a raw PNG body with `deck-folder` and `deck-page` headers), `finish_deck`, `cancel_deck`, `media_control` (play, pause, restart, volume; sends the `media-control` event to both windows) and `get_media_volume`.
-- `reports.rs`: `ccli_report` (the rows for a range of dates) and `save_ccli_report` (writes the CSV where the operator chose in the save dialog; only `.csv` files); `save_problem_report` (a `.txt` with the version, system and log) and `open_problem_page` (opens a new GitHub issue in the browser).
+- `reports.rs`: `ccli_report` (the rows for a range of dates) and `save_ccli_report` (writes the CSV where the operator chose in the save dialog; only `.csv` files); `save_problem_report` (a `.txt` with the version, system and log) and `open_problem_page` (opens a new GitHub issue in the browser). `open_in_browser` is the one place that opens a web address.
+- `updates.rs`: `check_for_update` (asks GitHub's API for the newest published release with `ureq`; a newer one is offered by `src/studio/updates.ts`) and `open_update_page` (opens that release's page; only pages under this repository's releases). Nothing is downloaded or installed.
 - `sync.rs`: `download_files` (asks the system for the open schedule's files that are still in the cloud). It also writes and removes this computer's open marker when a schedule opens or closes, a library changes or the app quits, and adds `sync` (the other computer and the files not ready) to every `ScheduleView`.
 - `crash.rs`: opt-in crash reports through Sentry (`set_enabled`, the DSN from `SENTRY_DSN` at build time, and `scrub`, which takes names and file names out of an event). The command `set_crash_reports` (in `commands.rs`) saves the answer and turns reports on or off; `get_overview` says whether reports are available and the answer.
 - `log.rs`: the app's log file and the panic hook that notes crashes in it. Use `log::warn` instead of `eprintln!`.

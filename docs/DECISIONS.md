@@ -215,3 +215,27 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** the last number goes up for a release that only fixes bugs or glitches, the middle number for new or changed features, and the first for a major new version. Numbers don't roll over at 9, so 0.11.2 is a normal version. Versions starting with 0 are the beta; 1.0.0 is the first version out of beta, and 1.x.y versions build on version 1 until version 2. The public repository starts at 0.1.0, with everything built so far as the first release.
 
 **Why:** the maintainer's rule. It tells everyone from the number alone whether a release only fixes problems. The version is kept the same in `Cargo.toml`, `package.json` and `src-tauri/tauri.conf.json`.
+
+## 2026-12-13: PowerPoint import is taken out for now
+
+**Decision:** replaces "PowerPoint files are read by our own small reader". Freeform → Bring in PowerPoint… and `remnant_core::pptx` are removed in 0.2.0. A guest's slides come in as a PDF (Media → Add PDF slides), as before.
+
+**Why:** the maintainer tried it with real files: only the raw text came across, with no fonts or pictures and odd placement, so it didn't help. It may come back when it can be done properly.
+
+## 2026-12-13: The Readings Look up button opens a page the church chooses
+
+**Decision:** the Readings tab's Look up button opens, in the web browser, the address set in Settings → Readings → Look-up page (`readingsLookupUrl` in `settings/church.json`). It is empty until the church sets it, and the app names no site. The address must start with `https://` or `http://`.
+
+**Why:** it saves looking for the site each time a passage is needed. The app still fetches nothing from the site (see "Readings are pasted"); the operator copies the passage and pastes it. Keeping the address as a setting keeps any one site out of the app.
+
+## 2026-12-13: The remote control's QR code carries the PIN after a #
+
+**Decision:** Settings → Remote control → Show QR code shows a code for `http://<address>:<port>/#pin=<PIN>`; Save QR code picture… saves it as a PNG. The QR code is made in the app with the `qrcode` crate (only the code itself, no picture libraries) and drawn as an SVG to show and a PNG (the `png` crate, already used by Tauri) to save.
+
+**Why:** the maintainer wanted phones to sign in by scanning. Anything after a `#` stays in the phone's browser and is never sent to the computer, so the PIN doesn't appear in requests or logs; the page signs in with it and takes it out of the address so it isn't left in history or bookmarks. Since the code holds the PIN, it shows only when asked for, and a new PIN makes old codes useless.
+
+## 2026-12-13: Updates are offered, never installed on their own
+
+**Decision:** a little after the app opens, and from Settings → Updates, the app asks GitHub's API for the newest published release (`src-tauri/src/updates.rs`, with `ureq`, already in the dependency tree). If it is newer, a box offers Update now or Later. In 0.2.0, Update now opens the release's download page in the browser. A Release workflow (started by hand) builds the three apps and makes a draft release, which the maintainer publishes. Drafts and pre-releases are never offered.
+
+**Why:** the maintainer: ask first, so an update can never disrupt a service. Installing in the app (Tauri's updater) needs every release signed with a private key kept as a GitHub secret by the maintainer; until that is set up, opening the download page is the safe half of it.

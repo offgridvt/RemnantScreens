@@ -1,9 +1,69 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- RemnantScreens app icon: a screen showing the Second Coming. A
+       glowing cloud near the top, rays of light from within it shining down
+       onto a dark, curved earth, and four people standing in the light, the
+       two outer ones with arms raised. -->
+  <defs>
+    <clipPath id="screen">
+      <rect x="212" y="300" width="600" height="320" rx="16"/>
+    </clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e3a8a"/>
+      <stop offset="1" stop-color="#3b5fc0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="372" r="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff7d6" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#fde68a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef3c7" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
   <rect x="64" y="64" width="896" height="896" rx="200" fill="#1e3a8a"/>
   <rect x="172" y="260" width="680" height="400" rx="36" fill="#f8fafc"/>
-  <rect x="212" y="300" width="600" height="320" rx="16" fill="#1e3a8a"/>
-  <rect x="452" y="330" width="120" height="260" rx="10" fill="#fbbf24"/>
-  <rect x="362" y="400" width="300" height="80" rx="10" fill="#fbbf24"/>
+
+  <g clip-path="url(#screen)">
+    <rect x="212" y="300" width="600" height="320" fill="url(#sky)"/>
+    <!-- Rays from within the cloud down to the earth. -->
+    <g fill="url(#ray)">
+      <polygon points="500,380 524,380 600,640 424,640"/>
+      <polygon points="490,382 506,384 340,640 250,640"/>
+      <polygon points="518,384 534,382 774,640 684,640"/>
+      <polygon points="482,378 496,384 212,560 212,500"/>
+      <polygon points="528,384 542,378 812,500 812,560"/>
+    </g>
+    <circle cx="512" cy="372" r="240" fill="url(#glow)"/>
+    <!-- The cloud. -->
+    <g fill="#fffbeb">
+      <ellipse cx="512" cy="378" rx="118" ry="30"/>
+      <circle cx="452" cy="364" r="32"/>
+      <circle cx="500" cy="348" r="42"/>
+      <circle cx="556" cy="356" r="36"/>
+      <circle cx="598" cy="372" r="24"/>
+      <circle cx="420" cy="378" r="22"/>
+    </g>
+    <!-- The dark, curved earth. -->
+    <circle cx="512" cy="1180" r="640" fill="#0f172a"/>
+    <!-- Four people standing in the light; the outer two with arms raised. -->
+    <g fill="#0f172a" stroke="#0f172a" stroke-linecap="round" stroke-width="10">
+      <circle cx="400" cy="496" r="12" stroke="none"/>
+      <path d="M400 512 V566" stroke-width="18"/>
+      <path d="M393 518 L374 480 M407 518 L426 480"/>
+      <circle cx="476" cy="490" r="12" stroke="none"/>
+      <path d="M476 506 V566" stroke-width="18"/>
+      <path d="M469 514 L458 548 M483 514 L494 548"/>
+      <circle cx="548" cy="490" r="12" stroke="none"/>
+      <path d="M548 506 V566" stroke-width="18"/>
+      <path d="M541 514 L530 548 M555 514 L566 548"/>
+      <circle cx="624" cy="496" r="12" stroke="none"/>
+      <path d="M624 512 V566" stroke-width="18"/>
+      <path d="M617 518 L598 480 M631 518 L650 480"/>
+    </g>
+  </g>
+
   <rect x="412" y="690" width="200" height="40" rx="12" fill="#f8fafc"/>
   <rect x="332" y="740" width="360" height="36" rx="12" fill="#f8fafc"/>
 </svg>

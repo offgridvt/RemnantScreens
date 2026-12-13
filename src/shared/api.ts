@@ -93,15 +93,6 @@ export interface FreeformPage {
   layers: Layer[];
 }
 
-/** A PowerPoint file brought in as freeform slides. */
-export interface PptxImport {
-  file: string;
-  title: string;
-  pages: number;
-  /** What couldn't come in, in words, or empty. */
-  leftOut: string;
-}
-
 export interface FreeformSet {
   format?: string;
   formatVersion?: number;
@@ -271,9 +262,16 @@ export interface SanctuaryStatus {
   label: string | null;
 }
 
+/** A newer version of the app, found on GitHub. */
+export interface NewVersion {
+  version: string;
+}
+
 export interface ChurchSettings {
   churchName: string;
   ccliLicenseNumber: string;
+  /** The page the Readings tab's Look up button opens; "" when not set. */
+  readingsLookupUrl: string;
 }
 
 export interface FileProblem {
@@ -627,6 +625,12 @@ export const api = {
   getSchedule: () => invoke<ScheduleView | null>("get_schedule"),
   downloadFiles: () => invoke<number>("download_files"),
   saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
+  /** Asks GitHub for a newer version; null when this is the newest or GitHub can't be reached. */
+  checkForUpdate: () => invoke<NewVersion | null>("check_for_update"),
+  /** Opens the download page of the newer version found by the last check. */
+  openUpdatePage: () => invoke<void>("open_update_page"),
+  /** Saves a sample hymn file, to show the hymn file format. */
+  saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),
   searchSongs: (query: string) => invoke<SongSummary[]>("search_songs", { query }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),
@@ -639,8 +643,6 @@ export const api = {
   listFreeform: () => invoke<FreeformSummary[]>("list_freeform"),
   getFreeform: (file: string) => invoke<FreeformSet>("get_freeform", { file }),
   saveFreeform: (file: string, set: FreeformSet) => invoke<void>("save_freeform", { file, set }),
-  /** Brings in a PowerPoint (.pptx) file as new freeform slides. */
-  importPptx: (path: string) => invoke<PptxImport>("import_pptx", { path }),
   createFreeform: (title: string) => invoke<FreeformSummary>("create_freeform", { title }),
   duplicateFreeform: (file: string, title: string) => invoke<FreeformSummary>("duplicate_freeform", { file, title }),
   renameFreeform: (file: string, title: string) => invoke<FreeformSummary>("rename_freeform", { file, title }),
@@ -648,13 +650,20 @@ export const api = {
   getRemote: () => invoke<RemoteInfo>("get_remote"),
   setRemote: (on: boolean, port: number) => invoke<RemoteInfo>("set_remote", { on, port }),
   newRemotePin: () => invoke<RemoteInfo>("new_remote_pin"),
+  /** The QR code that opens the remote page with the PIN, as an SVG picture. */
+  remoteQr: () => invoke<string>("remote_qr"),
+  /** Saves that QR code as a PNG picture. */
+  saveRemoteQr: (path: string) => invoke<void>("save_remote_qr", { path }),
   listWritings: () => invoke<WritingSummary[]>("list_writings"),
   writingBooks: () => invoke<string[]>("writing_books"),
   /** A passage as text, each paragraph ending with {Book page.paragraph}. */
   getWritingText: (file: string) => invoke<string>("get_writing_text", { file }),
   /** Saves pasted text as a new passage (file null) or over `file`. */
-  saveWriting: (file: string | null, text: string, book: string, page: number, paragraph: number) =>
-    invoke<WritingSummary>("save_writing", { file, text, book, page, paragraph }),
+  /** Opens the look-up page set in Settings in the web browser. */
+  openReadingsLookup: () => invoke<void>("open_readings_lookup"),
+  /** `paragraphs` is the paragraph box as typed: "3", "1-5" or "1, 3, 5". */
+  saveWriting: (file: string | null, text: string, book: string, page: number, paragraphs: string) =>
+    invoke<WritingSummary>("save_writing", { file, text, book, page, paragraphs }),
   deleteWriting: (file: string) => invoke<void>("delete_writing", { file }),
   addMediaFiles: (paths: string[]) => invoke<MediaImport>("add_media_files", { paths }),
   /** Saves a YouTube link in media/; returns its path in the library. */

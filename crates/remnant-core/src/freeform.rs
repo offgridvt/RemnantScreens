@@ -776,7 +776,7 @@ fn write_new(dir: &Path, set: &FreeformSet) -> Result<FreeformSummary, FreeformE
     })
 }
 
-/// Saves `set` as a new set in `dir` (used for a PowerPoint file brought in).
+/// Saves `set` as a new set in `dir`.
 pub fn add(dir: &Path, set: &FreeformSet) -> Result<FreeformSummary, FreeformError> {
     clean_title(&set.title)?;
     write_new(dir, set)

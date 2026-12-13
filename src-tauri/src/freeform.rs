@@ -1,14 +1,10 @@
 //! Freeform slides: the operator's own pages with layers, kept in the
 //! library's `freeform/` folder (see `remnant_core::freeform`).
 
-use std::path::PathBuf;
-
 use remnant_core::freeform::{self, FreeformSet, FreeformSummary};
 use remnant_core::items::ItemRef;
 use remnant_core::library::Library;
-use remnant_core::pptx;
 use remnant_core::schedule;
-use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use crate::live::refresh_studio;
@@ -106,61 +102,4 @@ pub async fn delete_freeform(
     }
     refresh_studio(&app, &inner);
     Ok(())
-}
-
-/// A PowerPoint file brought in as freeform slides.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PptxImport {
-    pub file: String,
-    pub title: String,
-    pub pages: usize,
-    /// What couldn't come in, in words ("1 table, chart or diagram"), or empty.
-    pub left_out: String,
-}
-
-/// The biggest PowerPoint file the app reads.
-const MAX_PPTX: u64 = 500 * 1024 * 1024;
-
-/// Brings in a PowerPoint (.pptx) file as a new freeform set that can be
-/// changed. Its pictures go into the freeform pictures folder.
-#[tauri::command]
-pub async fn import_pptx(state: State<'_, AppState>, path: String) -> Result<PptxImport, String> {
-    let source = PathBuf::from(&path);
-    let ext = source
-        .extension()
-        .map(|e| e.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
-    if ext == "ppt" || ext == "key" {
-        return Err("That's an older PowerPoint or a Keynote file. Open it in PowerPoint or Keynote and save it as .pptx first.".into());
-    }
-    if !matches!(ext.as_str(), "pptx" | "ppsx" | "potx") {
-        return Err("Choose a PowerPoint file (.pptx).".into());
-    }
-    let size = std::fs::metadata(&source)
-        .map_err(|e| format!("Couldn't open the file: {e}"))?
-        .len();
-    if size > MAX_PPTX {
-        return Err("That PowerPoint file is too big to bring in (over 500 MB).".into());
-    }
-    let bytes = std::fs::read(&source).map_err(|e| format!("Couldn't open the file: {e}"))?;
-    let title = source
-        .file_stem()
-        .map(|s| s.to_string_lossy().trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "PowerPoint slides".to_string());
-    let inner = state.lock();
-    let lib = library(&inner)?;
-    let mut keep = |name: &str, data: &[u8]| {
-        lib.keep_bytes(&format!("{title} {name}"), data, "freeform/pictures")
-            .map_err(|e| e.to_string())
-    };
-    let deck = pptx::read_pptx(&bytes, &title, &mut keep).map_err(|e| e.to_string())?;
-    let made = freeform::add(&lib.freeform_dir(), &deck.set).map_err(|e| e.to_string())?;
-    Ok(PptxImport {
-        file: made.file,
-        title: made.title,
-        pages: made.pages,
-        left_out: deck.left_out.describe(),
-    })
 }

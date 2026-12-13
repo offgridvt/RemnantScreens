@@ -2,8 +2,8 @@
 // the library's writings/ folder. Each slide shows where its paragraph is
 // from, e.g. "Acts of the Apostles, page 2, paragraph 3".
 // Text that ends each paragraph with a reference code such as {AA 9.1}
-// is read with those codes. Without them, the paragraphs are numbered
-// from the book, page and paragraph typed in.
+// is read with those codes. Without them, the paragraphs take the book,
+// page and paragraph numbers typed in ("3", "1-5" or "1, 3, 5").
 
 import { ask } from "@tauri-apps/plugin-dialog";
 import { api, type WritingSummary } from "../shared/api";
@@ -36,7 +36,20 @@ const view = h(
   h(
     "div",
     { class: "pane" },
-    h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => void startEditing("") }, "Paste a passage")),
+    h(
+      "div",
+      { class: "row" },
+      h("button", { class: "btn small", onclick: () => void startEditing("") }, "Paste a passage"),
+      h(
+        "button",
+        {
+          class: "btn small",
+          title: "Open the look-up page set in Settings, to find a passage to copy",
+          onclick: () => void lookUp(),
+        },
+        "Look up",
+      ),
+    ),
     list,
   ),
   detail,
@@ -49,7 +62,7 @@ const bookInput = h("input", { type: "text", placeholder: "e.g. Steps to Christ"
 // `list` is read-only on an input, so it is set as an attribute.
 bookInput.setAttribute("list", "egw-books");
 const pageInput = h("input", { type: "number", min: 0, step: 1, class: "narrow" });
-const paragraphInput = h("input", { type: "number", min: 0, step: 1, class: "narrow" });
+const paragraphInput = h("input", { type: "text", placeholder: "e.g. 1-5 or 1, 3, 5", class: "narrow-text" });
 const textInput = h("textarea", { class: "song-text", rows: 16, spellcheck: true });
 const editorTitle = h("h3", {});
 const placeRow = h(
@@ -57,7 +70,7 @@ const placeRow = h(
   { class: "row wrap" },
   h("label", {}, "Book", bookInput),
   h("label", {}, "Page", pageInput),
-  h("label", {}, "Paragraph", paragraphInput),
+  h("label", {}, "Paragraphs", paragraphInput),
   bookList,
 );
 const editorHint = h("p", { class: "hint" });
@@ -81,9 +94,17 @@ const editor = h(
 );
 
 const NEW_HINT =
-  "Paste one or more paragraphs, with a blank line between paragraphs. If each paragraph ends with a reference code such as {AA 9.1}, the app reads the book, page and paragraph from it. Otherwise, type where the first paragraph is from; the ones after it are numbered on from there. Each paragraph goes on its own slide or slides.";
+  "Paste one or more paragraphs, with a blank line between paragraphs. If each paragraph ends with a reference code such as {AA 9.1}, the app reads the book, page and paragraph from it. Otherwise, type the book, the page and the paragraph numbers: one number, a range like 1-5, or a list like 1, 3, 5. The pasted paragraphs take those numbers in turn; if you paste them as one block, it shows them all. Each paragraph goes on its own slide or slides.";
 const CHANGE_HINT =
-  "Each paragraph ends with where it is from, in curly brackets: the book, then the page and paragraph with a dot between them, e.g. {Steps to Christ 12.3}. Change those to change the reference on its slides. A paragraph without one is numbered on from the paragraph before it.";
+  "Each paragraph ends with where it is from, in curly brackets: the book, then the page and paragraph with a dot between them, e.g. {Steps to Christ 12.3}. Several paragraphs in one block are written with commas, e.g. {Steps to Christ 12.3,4,5}. Change those to change the reference on its slides. A paragraph without one is numbered on from the paragraph before it.";
+
+async function lookUp() {
+  try {
+    await api.openReadingsLookup();
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
 
 async function startEditing(file: string) {
   try {
@@ -120,7 +141,7 @@ async function savePassage() {
       textInput.value,
       bookInput.value,
       numberOf(pageInput),
-      numberOf(paragraphInput),
+      paragraphInput.value,
     );
     const wasNew = !editing;
     editing = null;

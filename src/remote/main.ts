@@ -268,7 +268,21 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && timer !== undefined) void poll(true);
 });
 
-// Start: already signed in if the cookie is still good.
+// A QR code from Settings opens this page with the PIN after a "#", which
+// the browser keeps to itself. It is taken out of the address at once, so
+// it isn't left in the phone's history or bookmarks.
+const pinFromLink = new URLSearchParams(location.hash.slice(1)).get("pin");
+if (pinFromLink !== null) history.replaceState(null, "", location.pathname + location.search);
+
+// Start: already signed in if the cookie is still good, else sign in with
+// the PIN from the QR code, else ask for it.
 call("/api/state")
-  .then((r) => (r.ok ? showRemote() : showSignIn()))
+  .then((r) => {
+    if (r.ok) return showRemote();
+    showSignIn();
+    if (pinFromLink) {
+      pinInput.value = pinFromLink;
+      void login();
+    }
+  })
   .catch(() => showSignIn());

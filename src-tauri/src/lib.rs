@@ -26,6 +26,7 @@ mod reports;
 mod schedules;
 mod state;
 mod sync;
+mod updates;
 mod writings;
 mod youtube;
 
@@ -93,6 +94,7 @@ pub fn run() {
             commands::close_output,
             commands::choose_library,
             commands::save_church_settings,
+            commands::save_sample_hymn,
             commands::set_crash_reports,
             commands::import_hymnal,
             commands::search_hymns,
@@ -109,6 +111,8 @@ pub fn run() {
             remote::get_remote,
             remote::set_remote,
             remote::new_remote_pin,
+            remote::remote_qr,
+            remote::save_remote_qr,
             appearance::get_look,
             appearance::save_look,
             appearance::bring_in_file,
@@ -135,7 +139,6 @@ pub fn run() {
             freeform::get_freeform,
             freeform::save_freeform,
             freeform::create_freeform,
-            freeform::import_pptx,
             freeform::duplicate_freeform,
             freeform::rename_freeform,
             freeform::delete_freeform,
@@ -144,6 +147,9 @@ pub fn run() {
             writings::get_writing_text,
             writings::save_writing,
             writings::delete_writing,
+            writings::open_readings_lookup,
+            updates::check_for_update,
+            updates::open_update_page,
             media::list_media,
             media::add_media_files,
             media::add_youtube_link,
