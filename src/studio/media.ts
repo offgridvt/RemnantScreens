@@ -177,7 +177,7 @@ async function deleteEntry(entry: MediaEntry) {
     uses.length > 0
       ? `\n\nIt is in ${where}. Deleting it also takes it out of ${uses.length === 1 ? "that schedule" : "those schedules"}; the part stays, with nothing in it.`
       : "";
-  const sure = await ask(`Delete the ${what} ${entry.name} from the library? This can't be undone.${inUse}`, {
+  const sure = await ask(`Delete the ${what} "${entry.name}" from the library? This can't be undone.${inUse}`, {
     title: uses.length > 0 ? "This is in a schedule" : "Delete from the library",
     kind: "warning",
     okLabel: "Delete",

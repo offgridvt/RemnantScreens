@@ -275,6 +275,9 @@ body,
   white-space: nowrap;
   color: var(--muted);
 }
+.remote-badge .pin {
+  margin-left: 12px;
+}
 .remote-badge strong {
   color: var(--text);
 }
@@ -841,7 +844,9 @@ textarea.song-text {
 /* A color box shows the chosen color. Without a fixed size and a small
    padding, the box's padding (above) squeezes out the color swatch on a
    Mac, leaving a plain white box whatever color is chosen. */
-input[type="color"] {
+input[type="color"],
+.setup label input[type="color"],
+.setup label.check input[type="color"] {
   flex: none;
   box-sizing: border-box;
   width: 44px;

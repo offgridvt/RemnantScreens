@@ -27,7 +27,7 @@ function drawBadge() {
   remoteBadge.classList.toggle("error", !(r.running && r.address));
   remoteBadge.replaceChildren(
     ...(r.running && r.address
-      ? ["Remote: ", h("strong", {}, r.address), "  PIN: ", h("strong", {}, r.pin)]
+      ? ["Remote: ", h("strong", {}, r.address), h("span", { class: "pin" }, "PIN: ", h("strong", {}, r.pin))]
       : ["Remote: not running (see Settings)"]),
   );
 }
