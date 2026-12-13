@@ -1,0 +1,24 @@
+{
+  "name": "remnantscreens",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Presentation software for church services",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.10.0",
+    "@tauri-apps/plugin-dialog": "^2.6.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

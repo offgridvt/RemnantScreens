@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "studio",
+  "description": "The operator's studio window: app commands, events, the folder and file pickers, the save dialog for reports, and Are you sure? questions.",
+  "windows": ["studio"],
+  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save", "dialog:allow-ask"]
+}

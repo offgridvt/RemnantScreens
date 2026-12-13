@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to RemnantScreens are recorded here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Add a line under **Unreleased** with every change a user or the next developer would notice.
+
+Version numbers are **major.minor.fix**: the last number goes up for a release that only fixes bugs or glitches, the middle number for a release that adds or changes features, and the first for a major new version. Numbers don't roll over at 9 (0.11.2 is fine). 0.x versions are the beta, 1.0.0 is the first out of beta, and 1.x.y builds on version 1 until version 2. See [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
+
+## Unreleased
+
+Nothing yet. What comes next is listed under [Next steps](README.md#next-steps) in the README.
+
+## 0.1.0 - 2026-12-13
+
+The first release.
+
+### Added
+
+#### Two windows
+
+- Studio window: a normal, resizable window for the operator, in four areas: the order of service on the left, the library tabs in the middle (Hymns, Songs, Bible, Readings, Announcements, Media, Freeform and Settings), and Live and Next on the right with Previous and Next buttons. Next shows exactly what the next press will put on the screen. On macOS the studio window cannot go full screen, and the library tabs wrap onto a second row when the window is narrow.
+- Sanctuary window: a borderless window that exactly fills the chosen display, with no cursor or menus, showing only what the operator sends. It never opens on the studio's screen, hides when its display is unplugged, when only one display is left or when the studio window is moved onto it, and comes back when the display returns. When run from Terminal on a Mac, the app prints the display geometry it used.
+- Choosing the sanctuary display in Settings, remembered on each computer, with a suggestion when exactly two displays are connected, and a test picture (Settings → Sanctuary display → Show test picture).
+- The app starts on the default slide.
+
+#### Showing slides
+
+- Go live, Next and Previous: picking an item only previews it; Go live, Enter or a double-click sends it. Next and Previous move slide by slide and carry on into the next or previous part of the order of service.
+- Background only (Esc): shows the default slide's background with no words and no logo, without leaving the live item, so Next carries on. There is no black screen button or key.
+- Clear text: takes the words off the screen and keeps the background.
+- Keyboard shortcuts for Next, Previous, the next and previous part, Go live, the default slide, Background only, Clear text, jumping to verse 1 to 9, finding a hymn and looking up a passage. Page Down and Page Up work, so a presentation clicker does too. See `docs/SHORTCUTS.md`.
+- Text fitting: slide text is the largest size that fits the screen (up to 96 px on the 1920 × 1080 stage) and never smaller than 30 pt (40 px), unless the operator fixes a smaller size. Every slide of a hymn uses the same size. A verse too long to fit is split into parts ("Verse 1 (part 1 of 2)"). Bible passages are grouped several verses to a slide and split between verses; a single very long verse is split at a comma or full stop.
+- Slides have separate background and text layers, so a background that stays the same (such as a video behind a hymn) keeps playing while the words change.
+
+#### Hymns, songs and the Bible
+
+- Hymnal import from a folder of `NNN - Title.txt` files: adds and updates hymns, never deletes, reports files it can't read, reads UTF-8 and Windows-1252, and reads optional author, music, copyright and CCLI song number lines. No hymns ship with the app; three public-domain sample hymns are in `samples/hymnal/`.
+- Hymn search by number or title. A hymn's name shows at the top of its first slide in its own smaller size, and its number in a corner of every slide (top right, top left, bottom left, bottom right or off).
+- Songs tab: songs that are not in the hymnal are kept in the library's `songs/` folder, one plain text file per song in the hymn file format. Search, type a new song, change one, or bring in song files. Songs get the same fitting, credit line and CCLI usage log as hymns.
+- KJV Bible built in (31,102 verses from the CrossWire KJV module, with LORD, GOD, JEHOVAH and JAH in capitals), looked up by reference such as `John 3:16-18`, `Ps 23`, `1 Cor 13:4-7`, `Gen 1:31-2:3` or `Jude 24`, with plain error messages. Verse numbers are small and raised, as in a printed Bible. The reference can go in any of six places.
+- Red letters, as an option in Settings → Look of the words: the words of Jesus in Bible passages in red or another colour, from CrossWire's KJV (see `content/kjv/SOURCE.md`).
+- Readings tab: paste a passage from a book. Reference codes at the end of each paragraph, like `{AA 9.1}`, give each paragraph its book, page and paragraph; without them, choose the book, page and first paragraph. Each slide shows its reference. Readings have their own background, look of the words, transition and reference spot. Passages are kept in the library's `writings/` folder.
+
+#### Song credits and CCLI
+
+- Song credit line: a small line on a song's first slide (or last, or none) with the words and music credits, the copyright, the CCLI song number and the church's CCLI license number. Empty fields are left out, and the license number shows only for songs with a CCLI song number. A song in the schedule can hide its credit line.
+- CCLI usage log and report: each song with a CCLI song number is noted once a day when it goes on the screen. Settings → CCLI usage report lists the songs and how many days each was used, and saves the list as a CSV spreadsheet for CCLI's reporting site. Public-domain hymns are not counted, and nothing is sent anywhere.
+
+#### Schedules
+
+- Schedules (order of service) for a date, made from a template: fill each part with a hymn, song, passage, picture, video, freeform set, reading, the announcements or the default slide; add, rename, move, empty and remove parts ("Are you sure?" first). Drag items into the order of service and drag parts into a new order. Schedules are saved after every change in the library's `schedules/` folder, so they can be made at home and used at church, and can be deleted.
+- Templates in `templates/`, with a starter "Sabbath" template. Any schedule can be saved as a template, and templates can be copied, renamed and deleted.
+- Look for one part of the service: a background and a transition for that part only, instead of the usual ones.
+- Deleting freeform slides or a reading that a schedule uses warns first and names the schedules. An item that is missing is skipped by Next.
+
+#### The look of the slides
+
+- Default slide: the season's photo with the church's logo, name (or another heading) and wording on top, in the church's own font if one is chosen, with a choice of shadow (soft, strong, outline, glow or none, in any colour). Press D or the Default slide button to send it at any time. Its layout can be the standard centred one or the church's own, with the logo, heading and wording moved and sized by dragging on a preview, with centring and snapping to the middle.
+- Look of the words, for each kind of slide: font, colour, bold, italic, shadow, line-up, up-and-down placement, and the size, either fitted to the screen up to a largest size or one fixed size. A schedule part and an announcement page can have their own look. A size the operator fixes may go down to 12 pt, with a warning under 30 pt.
+- Fonts, in Settings → Fonts: font files are copied into the library's `settings/fonts/` folder and offered in every font list, alongside the standard and serif fonts. The computer's own fonts are not listed, so both computers offer the same ones.
+- One background (picture or video) and one transition (cut, fade or fade through black, with its length) for each kind of slide, saved in the library so both computers match.
+
+#### Freeform slides, announcements and media
+
+- Freeform tab: make your own slides. Each set has pages; each page has a background (a colour, picture or video) and layers stacked front to back: text boxes, pictures, shapes and YouTube videos. Drag to move and resize, with centring and snapping, and set how see-through a layer is. Pictures may be up to four screens wide and high, with Fill the screen and Fit on the screen. Sets are saved in the library's `freeform/` folder and can be copied, renamed and deleted.
+- Rich text in text boxes: some words bold or italic and others not, bullet points and paragraphs.
+- PowerPoint files: Freeform → Bring in PowerPoint… makes a new freeform set from a `.pptx` that can be changed. Text, pictures, filled shapes, lines and the slide background come across; tables, charts, diagrams, videos and other picture formats are left out, and the app says how many.
+- Announcements tab: one small freeform page per announcement, made in the same editor, with the announcements background from Settings or a page's own.
+- YouTube: links on freeform pages and in the Media tab play on the sanctuary screen from YouTube's privacy-enhanced site, through a small player page the app serves on this computer only. They need internet during the service, and YouTube may show its own controls or ads. The studio's previews show a placeholder.
+- Media tab: pictures and videos copied into the library's `media/` folder, and a guest's slides brought in from a PDF, one picture per page. Pictures and slides show whole, with black bars if their shape differs from the screen.
+- Video controls under the Live preview: play or pause, restart, the time, and the volume. A video plays once, with sound, and stops on its last frame.
+
+#### Remote control
+
+- Settings → Remote control turns on a small web page on this computer. A phone or tablet on the same Wi-Fi opens the address shown and types the PIN to get a large preview of what is showing, the next slide, Previous and Next, Background only, Default slide, and the order of service to jump to any part. It is off until turned on, works only on the local network, and New PIN signs every phone out.
+
+#### The library folder and safety checks
+
+- A library folder that can live in iCloud Drive or another cloud folder, holding everything the church makes. Picked pictures, videos, logos and fonts are copied into it, so the other computer has them too.
+- When a schedule opens, the app lists any files it needs that are missing or still in the cloud, with Download now and Check again. A schedule open on another computer shows "This schedule is also open on …", so changes aren't made on both.
+
+#### Problem reports
+
+- Report a problem, in Settings: Save problem report writes a text file with the app's version, the system and the app's own log (no songs, schedules or names), and Open the report page opens a new GitHub issue.
+- Crash reports through Sentry, off until the operator says yes on first start (changeable in Settings). A report sends the app's version, the system, the crash message and where in the app's code it happened, and leaves out the computer's name, user details and file names. Only builds made with a Sentry DSN can send reports.
+
+#### For developers
+
+- A Tauri 2 app (`src-tauri`) with the engine in its own Rust crate (`crates/remnant-core`) and a TypeScript web UI built with Vite, with automatic tests for the engine and the app.
+- CI on GitHub Actions: formatting, lint and tests, and app builds for macOS, Windows and Linux.
+- Project notes for people and AI agents: `AGENTS.md`, `CLAUDE.md`, `docs/PLAN.md`, `docs/STATUS.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/FILE-FORMATS.md`, `docs/SHORTCUTS.md`, `docs/TESTING-ON-MAC.md`, `CONTRIBUTING.md`, and issue and pull request templates.

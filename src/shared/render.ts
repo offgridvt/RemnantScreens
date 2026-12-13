@@ -1,0 +1,638 @@
+// Draws OutputContent onto a 1920 × 1080 stage that is scaled to fit its
+// host. The sanctuary window and the studio's Live and Next previews all use
+// this, so the previews always match the screen.
+//
+// A slide has two layers: the background (a picture or video) and the text.
+// When the next slide has the same background, the background element is
+// kept, so a moving background plays straight through a song, and only the
+// text changes (plan: "Song background plays through").
+
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { RED_MARK } from "./api";
+import type { FreeformPage, Layer, MediaEvent, OutputContent, PageBackground, SlideStyle, TextLook, TextShadow, Transition } from "./api";
+import { drawRich } from "./rich";
+import "./slide.css";
+
+export const STAGE_WIDTH = 1920;
+export const STAGE_HEIGHT = 1080;
+/** 30 pt on the 1920 × 1080 stage. Slide text is never drawn smaller. */
+export const MIN_TEXT_PX = 40;
+/** The smallest size the operator may choose on purpose (12 pt), which the
+ * engine allows only for a size they fixed; automatic sizes are never below
+ * MIN_TEXT_PX. */
+export const MIN_CHOSEN_PX = 16;
+
+const VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"];
+
+export function isVideoPath(path: string): boolean {
+  const ext = path.split(".").pop()?.toLowerCase() ?? "";
+  return VIDEO_EXTENSIONS.includes(ext);
+}
+
+let fileUrlFor: (path: string) => string = convertFileSrc;
+/** True on the remote control page: video backgrounds show one still picture. */
+let stillVideos = false;
+
+/** A file on this computer, as a URL the web view can load. */
+export function fileUrl(path: string): string {
+  return fileUrlFor(path);
+}
+
+/**
+ * For the remote control page in a phone's browser: library files come from
+ * the app's remote server, and background videos show a still picture
+ * rather than streaming over Wi-Fi.
+ */
+export function useRemoteFiles(url: (path: string) => string) {
+  fileUrlFor = url;
+  stillVideos = true;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function testPattern(): HTMLElement {
+  const wrap = el("div", "slide-test");
+  const bars = el("div", "slide-test-bars");
+  for (const colour of ["#fff", "#ff0", "#0ff", "#0f0", "#f0f", "#f00", "#00f", "#000"]) {
+    const bar = el("div", "slide-test-bar");
+    bar.style.background = colour;
+    bars.append(bar);
+  }
+  wrap.append(bars, el("div", "slide-test-circle"), el("div", "slide-test-label", "RemnantScreens test picture · 16:9"));
+  return wrap;
+}
+
+/** The background layer: a picture, a video, or nothing (black). */
+function background(path: string | undefined, preview: boolean): HTMLElement {
+  const layer = el("div", "slide-layer slide-background");
+  if (!path) return layer;
+  if (isVideoPath(path)) {
+    const video = el("video", "slide-background-media");
+    if (stillVideos) {
+      video.src = `${fileUrl(path)}#t=0.5`;
+      video.preload = "metadata";
+      video.muted = true;
+      video.playsInline = true;
+      layer.append(video);
+      return layer;
+    }
+    video.src = fileUrl(path);
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true; // backgrounds never make sound
+    video.playsInline = true;
+    if (preview) video.preload = "metadata";
+    layer.append(video);
+  } else {
+    const img = el("img", "slide-background-media");
+    img.src = fileUrl(path);
+    img.alt = "";
+    layer.append(img);
+  }
+  return layer;
+}
+
+/**
+ * A picture, video or page of a guest's slides, filling the stage. The
+ * whole picture shows (black bars if its shape differs from the screen).
+ */
+function mediaLayer(
+  content: Extract<OutputContent, { kind: "media" }>,
+  play: boolean,
+  muted: boolean,
+  volume: number,
+): HTMLElement {
+  const layer = el("div", "slide-layer slide-background slide-media-layer");
+  if (content.video) {
+    const video = el("video", "slide-media");
+    video.src = stillVideos ? `${fileUrl(content.path)}#t=0.5` : fileUrl(content.path);
+    video.playsInline = true;
+    video.loop = false; // a video plays once and stops on its last frame
+    video.muted = muted;
+    video.volume = volume;
+    video.preload = play ? "auto" : "metadata";
+    if (play) {
+      video.autoplay = true;
+      video.play().catch(() => {
+        // The operator can press Play in the studio window.
+      });
+    }
+    layer.append(video);
+  } else {
+    const img = el("img", "slide-media");
+    img.src = fileUrl(content.path);
+    img.alt = "";
+    layer.append(img);
+  }
+  return layer;
+}
+
+const SANS = '"Helvetica Neue", "Segoe UI", Arial, sans-serif';
+const SERIF = 'Georgia, "Times New Roman", serif';
+/** Top of the text area on the stage. Keep in step with `.slide-text`. */
+const TEXT_TOP = 90;
+
+/** The CSS font family for a text look. */
+function familyOf(look: TextLook | undefined): string {
+  if (look?.fontFile) return `"${fontFamily(look.fontFile)}", ${look.family === "serif" ? SERIF : SANS}`;
+  return look?.family === "serif" ? SERIF : SANS;
+}
+
+/**
+ * Adds a line's words to `node`. Words marked with RED_MARK (the words of
+ * Jesus) go in a span of `redColor`, without the mark; with no colour they
+ * are shown plain.
+ */
+export function appendWords(node: HTMLElement, text: string, redColor?: string) {
+  if (!text.includes(RED_MARK)) {
+    node.append(text);
+    return;
+  }
+  const colour = redColor && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(redColor) ? redColor : undefined;
+  // Runs of red and plain words; the space between two red words is red.
+  const runs: { red: boolean; text: string }[] = [];
+  const add = (red: boolean, piece: string) => {
+    const last = runs[runs.length - 1];
+    if (last && last.red === red) last.text += piece;
+    else runs.push({ red, text: piece });
+  };
+  let before = false;
+  text.split(" ").forEach((word, i) => {
+    const red = word.startsWith(RED_MARK);
+    if (i > 0) add(before && red, " ");
+    add(red, word.split(RED_MARK).join(""));
+    before = red;
+  });
+  for (const run of runs) {
+    if (run.red && colour) {
+      const span = el("span", "slide-red-letters", run.text);
+      span.style.color = colour;
+      node.append(span);
+    } else node.append(run.text);
+  }
+}
+
+/** Text with the red letter marks taken out, for summaries. */
+export function plainText(text: string): string {
+  return text.split(RED_MARK).join("");
+}
+
+/** Applies font, colour and alignment to a text layer. */
+function applyTextLook(layer: HTMLElement, body: HTMLElement | null, look: TextLook | undefined) {
+  if (!look) return;
+  layer.style.fontFamily = familyOf(look);
+  if (/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(look.color)) layer.style.color = look.color;
+  layer.style.fontStyle = look.italic ? "italic" : "normal";
+  if (!look.shadow) layer.classList.add("no-shadow");
+  if (body) {
+    body.style.fontWeight = look.bold ? "700" : "400";
+    body.style.textAlign = look.align;
+    body.style.alignItems = { left: "flex-start", center: "center", right: "flex-end" }[look.align];
+    body.style.justifyContent = { top: "flex-start", middle: "center", bottom: "flex-end" }[look.vertical];
+  }
+}
+
+/** The text layer for a text slide. */
+function textLayer(content: Extract<OutputContent, { kind: "text" }>): HTMLElement {
+  const layer = el("div", "slide-layer slide-foreground");
+  const look = content.textLook;
+  let body: HTMLElement | null = null;
+  if (content.heading) {
+    const heading = el("div", "slide-heading", content.heading.text);
+    heading.style.fontSize = `${Math.max(content.heading.size, MIN_CHOSEN_PX)}px`;
+    heading.style.textAlign = look?.align ?? "center";
+    layer.append(heading);
+  }
+  if (content.lines.length > 0) {
+    body = el("div", "slide-text");
+    body.style.fontSize = `${Math.max(content.size, MIN_CHOSEN_PX)}px`;
+    if (content.heading) body.style.top = `${TEXT_TOP + content.heading.space}px`;
+    for (const line of content.lines) {
+      const row = el("div", "slide-line");
+      if (line.verse !== undefined) {
+        // Bible verse numbers are small and raised, like in a printed Bible.
+        row.append(el("sup", "slide-verse-number", line.verse));
+      }
+      // A blank line still takes up a line's height.
+      if (line.text === "") row.append(" ");
+      else appendWords(row, line.text, look?.redColor);
+      body.append(row);
+    }
+    layer.append(body);
+  }
+  if (content.corner) layer.append(el("div", `slide-corner ${spotClass(look?.cornerSpot ?? "topRight")}`, content.corner));
+  if (content.footer) layer.append(el("div", `slide-footer ${spotClass(look?.footerSpot ?? "bottomCenter")}`, content.footer));
+  if (content.credit) layer.append(el("div", "slide-credit", content.credit));
+  applyTextLook(layer, body, look);
+  return layer;
+}
+
+/** Loads the church's font file once and returns the CSS family name for it. */
+const loadedFonts = new Map<string, string>();
+/** The CSS family name for a font file (full path), loading it once. */
+export function fontFamily(path: string): string {
+  let family = loadedFonts.get(path);
+  if (!family) {
+    family = `church-font-${loadedFonts.size + 1}`;
+    loadedFonts.set(path, family);
+    const face = new FontFace(family, `url("${fileUrl(path)}")`);
+    document.fonts.add(face);
+    // A font that fails to load falls back to the normal slide font.
+    face.load().catch(() => {});
+  }
+  return family;
+}
+
+/** A freeform page's background: one colour, or a picture or video. */
+function pageBackground(bg: PageBackground, preview: boolean): HTMLElement {
+  if (bg.kind === "file") return background(bg.path, preview);
+  const layer = background(undefined, preview);
+  // "usual" is turned into a file by the app before it is shown; black if not.
+  if (bg.kind === "color" && /^#[0-9a-fA-F]{6}$/.test(bg.color)) layer.style.background = bg.color;
+  return layer;
+}
+
+function pageBackgroundKey(bg: PageBackground): string {
+  if (bg.kind === "file") return `free-file:${bg.path}`;
+  return bg.kind === "color" ? `free-color:${bg.color}` : "free-usual";
+}
+
+/**
+ * The layers of a freeform page, each placed on the stage, first at the
+ * back. A YouTube layer plays only on the sanctuary screen; previews show a
+ * plain box in its place so the studio never plays it twice.
+ */
+function freeformLayer(page: FreeformPage, preview: boolean): HTMLElement {
+  const layer = el("div", "slide-layer slide-foreground freeform");
+  for (const l of page.layers) layer.append(freeformItem(l, preview));
+  return layer;
+}
+
+export function freeformItem(l: Layer, preview: boolean): HTMLElement {
+  const box = el("div", `free-layer free-${l.kind}`);
+  Object.assign(box.style, {
+    left: `${l.x}px`,
+    top: `${l.y}px`,
+    width: `${l.width}px`,
+    height: `${l.height}px`,
+    opacity: String(Math.max(0, Math.min(100, l.opacity)) / 100),
+  });
+  switch (l.kind) {
+    case "text": {
+      const text = el("div", `free-text align-${l.align}`);
+      drawRich(text, l.text);
+      box.style.alignItems = l.vertical === "top" ? "flex-start" : l.vertical === "bottom" ? "flex-end" : "center";
+      Object.assign(text.style, {
+        fontSize: `${l.size}px`,
+        color: /^#[0-9a-fA-F]{6}$/.test(l.color) ? l.color : "#ffffff",
+        fontWeight: l.bold ? "700" : "400",
+        fontStyle: l.italic ? "italic" : "normal",
+        textAlign: l.align,
+        fontFamily:
+          l.font.kind === "file"
+            ? `"${fontFamily(l.font.path)}", ${SANS}`
+            : l.font.kind === "serif"
+              ? SERIF
+              : SANS,
+      });
+      if (!l.shadow) box.classList.add("no-shadow");
+      box.append(text);
+      break;
+    }
+    case "picture": {
+      if (l.path) {
+        const img = el("img", "free-picture");
+        img.src = fileUrl(l.path);
+        img.alt = "";
+        box.append(img);
+      }
+      break;
+    }
+    case "shape": {
+      const color = /^#[0-9a-fA-F]{6}$/.test(l.color) ? l.color : "#ffffff";
+      const shape = el("div", `free-shape-${l.shape}`);
+      shape.style.background = color;
+      box.append(shape);
+      break;
+    }
+    case "youtube": {
+      if (preview || !l.videoId) {
+        box.append(el("div", "free-youtube-placeholder", l.videoId ? "YouTube video" : l.url ? "Not a YouTube link" : "Paste a YouTube link"));
+      } else {
+        const frame = el("iframe", "free-youtube-frame");
+        const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", modestbranding: "1" });
+        if (l.start) params.set("start", String(l.start));
+        // The app's own player page gives YouTube the Referer it needs (a
+        // page from tauri:// sends none, and YouTube then shows Error 153).
+        frame.src = /^http:\/\/127\.0\.0\.1:\d+\/youtube\?/.test(l.player ?? "")
+          ? l.player!
+          : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(l.videoId)}?${params}`;
+        frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
+        frame.title = "YouTube video";
+        box.append(frame);
+      }
+      break;
+    }
+  }
+  return box;
+}
+
+/** The CSS text-shadow for a default slide shadow choice. */
+export function textShadowCss(shadow: TextShadow | undefined): string {
+  const kind = shadow?.kind ?? "soft";
+  const hex = shadow && /^#[0-9a-fA-F]{6}$/.test(shadow.color) ? shadow.color : "#000000";
+  const rgba = (a: number) =>
+    `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${a})`;
+  switch (kind) {
+    case "none":
+      return "none";
+    case "strong":
+      return `0 3px 6px ${rgba(0.95)}, 0 0 24px ${rgba(0.85)}`;
+    case "outline":
+      return [
+        `-2px -2px 0 ${rgba(1)}`,
+        `2px -2px 0 ${rgba(1)}`,
+        `-2px 2px 0 ${rgba(1)}`,
+        `2px 2px 0 ${rgba(1)}`,
+        `0 -2px 0 ${rgba(1)}`,
+        `0 2px 0 ${rgba(1)}`,
+        `-2px 0 0 ${rgba(1)}`,
+        `2px 0 0 ${rgba(1)}`,
+      ].join(", ");
+    case "glow":
+      return `0 0 12px ${rgba(0.9)}, 0 0 28px ${rgba(0.7)}`;
+    default:
+      return `0 2px 8px ${rgba(0.7)}`;
+  }
+}
+
+/** The class that places a corner label or footer at one of six spots. */
+function spotClass(spot: string): string {
+  return `spot-${spot.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`;
+}
+
+/** The default slide's overlay: logo, heading and the church's wording. */
+function defaultSlideLayer(content: Extract<OutputContent, { kind: "defaultSlide" }>): HTMLElement {
+  const layer = el("div", "slide-layer slide-foreground");
+  if (content.font) layer.style.fontFamily = `"${fontFamily(content.font)}", ${SANS}`;
+  if (content.color && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(content.color)) layer.style.color = content.color;
+  layer.style.setProperty("--words-shadow", textShadowCss(content.shadow));
+  const logo = () => {
+    const img = el("img", "default-slide-logo");
+    img.src = fileUrl(content.logo!);
+    img.alt = "";
+    return img;
+  };
+  const layout = content.layout;
+  if (layout) {
+    // The church's own layout: each part is placed where it was put, in
+    // stage pixels, at the sizes the operator chose (at least 12 pt; the engine checks).
+    if (content.logo) {
+      const img = logo();
+      img.classList.add("placed");
+      Object.assign(img.style, {
+        left: `${layout.logo.x}px`,
+        top: `${layout.logo.y}px`,
+        width: `${layout.logo.width}px`,
+        height: `${layout.logo.height}px`,
+      });
+      layer.append(img);
+    }
+    const place = (node: HTMLElement, p: { x: number; y: number; width: number; size: number; align: string }) => {
+      node.classList.add("placed");
+      Object.assign(node.style, {
+        left: `${p.x}px`,
+        top: `${p.y}px`,
+        width: `${p.width}px`,
+        fontSize: `${Math.max(p.size, MIN_CHOSEN_PX)}px`,
+        textAlign: p.align,
+      });
+      layer.append(node);
+    };
+    if (content.heading) place(el("div", "default-slide-heading", content.heading), layout.heading);
+    if (content.wording.length > 0) {
+      const block = el("div", "default-slide-wording-block");
+      for (const line of content.wording) block.append(el("div", "default-slide-wording", line));
+      place(block, layout.wording);
+    }
+    return layer;
+  }
+  const box = el("div", "default-slide");
+  if (content.logo) box.append(logo());
+  if (content.heading) box.append(el("div", "default-slide-heading", content.heading));
+  for (const line of content.wording) box.append(el("div", "default-slide-wording", line));
+  layer.append(box);
+  return layer;
+}
+
+/**
+ * The engine sizes text with a table of Helvetica Bold widths. If the real
+ * font turns out wider and the text overflows its box, shrink it a step at a
+ * time, but never below 30 pt (40 px), and never below a smaller size the
+ * operator chose on purpose.
+ */
+function shrinkToFit(layer: HTMLElement) {
+  const body = layer.querySelector<HTMLElement>(".slide-text");
+  if (!body) return;
+  let size = parseFloat(body.style.fontSize);
+  while (body.scrollHeight > body.clientHeight + 1 && size > MIN_TEXT_PX) {
+    size = Math.max(MIN_TEXT_PX, size - 2);
+    body.style.fontSize = `${size}px`;
+  }
+}
+
+function styleOf(content: OutputContent): SlideStyle | null {
+  return content.kind === "text" || content.kind === "defaultSlide" || content.kind === "media" || content.kind === "freeform"
+    ? content.style
+    : null;
+}
+
+const NO_TRANSITION: Transition = { kind: "cut", millis: 0 };
+
+/** A stage inside `host` that keeps 16:9 and scales to fit (letterboxed, never stretched). */
+export class Stage {
+  private readonly stage: HTMLElement;
+  private bgLayer: HTMLElement | null = null;
+  private bgKey: string | null = null;
+  private fgLayer: HTMLElement | null = null;
+  private generation = 0;
+  /** Video volume, 0 to 1. */
+  private volume = 1;
+
+  /**
+   * `preview` stages (the studio's Live and Next) change instantly and keep
+   * videos quiet; the sanctuary stage runs the transitions. `playVideos`
+   * says whether a picked video starts playing: on the sanctuary screen and
+   * the Live preview (muted) it does; in the Next preview it waits.
+   */
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly preview = false,
+    private readonly playVideos = !preview,
+  ) {
+    host.classList.add("stage-host");
+    this.stage = el("div", "stage");
+    this.stage.style.width = `${STAGE_WIDTH}px`;
+    this.stage.style.height = `${STAGE_HEIGHT}px`;
+    host.append(this.stage);
+    new ResizeObserver(() => this.fit()).observe(host);
+    this.fit();
+  }
+
+  private fit() {
+    const scale = Math.min(this.host.clientWidth / STAGE_WIDTH, this.host.clientHeight / STAGE_HEIGHT);
+    const x = (this.host.clientWidth - STAGE_WIDTH * scale) / 2;
+    const y = (this.host.clientHeight - STAGE_HEIGHT * scale) / 2;
+    this.stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+  }
+
+  /** The video on the stage, if a video is showing. */
+  video(): HTMLVideoElement | null {
+    return this.bgLayer?.querySelector<HTMLVideoElement>("video.slide-media") ?? null;
+  }
+
+  /** Play, pause, restart or set the volume of the video on the stage. */
+  mediaControl(event: MediaEvent) {
+    this.volume = Math.min(1, Math.max(0, event.volume / 100));
+    const video = this.video();
+    if (!video) return;
+    video.volume = this.volume;
+    switch (event.control.action) {
+      case "play":
+        if (video.ended) video.currentTime = 0;
+        video.play().catch(() => {});
+        break;
+      case "pause":
+        video.pause();
+        break;
+      case "restart":
+        video.currentTime = 0;
+        video.play().catch(() => {});
+        break;
+      case "volume":
+        break;
+    }
+  }
+
+  /** Sets the volume for this and later videos (percent). */
+  setVolume(percent: number) {
+    this.mediaControl({ control: { action: "volume", percent }, volume: percent });
+  }
+
+  show(content: OutputContent) {
+    const generation = ++this.generation;
+    const style = styleOf(content);
+    const transition = this.preview ? NO_TRANSITION : (style?.transition ?? { kind: "fade", millis: 500 });
+    const ms = transition.kind === "cut" ? 0 : transition.millis;
+
+    // Work out the new layers.
+    let newBgKey: string;
+    let makeBg: () => HTMLElement;
+    let fg: HTMLElement;
+    switch (content.kind) {
+      case "black":
+        newBgKey = "";
+        makeBg = () => background(undefined, this.preview);
+        fg = el("div", "slide-layer slide-foreground");
+        break;
+      case "testPattern":
+        newBgKey = "test";
+        makeBg = () => {
+          const layer = el("div", "slide-layer slide-background");
+          layer.append(testPattern());
+          return layer;
+        };
+        fg = el("div", "slide-layer slide-foreground");
+        break;
+      case "text":
+        newBgKey = `bg:${style?.background ?? ""}`;
+        makeBg = () => background(style?.background, this.preview);
+        fg = textLayer(content);
+        break;
+      case "defaultSlide":
+        newBgKey = `bg:${style?.background ?? ""}`;
+        makeBg = () => background(style?.background, this.preview);
+        fg = defaultSlideLayer(content);
+        break;
+      case "freeform":
+        // The same background on the next page keeps playing.
+        newBgKey = pageBackgroundKey(content.page.background);
+        makeBg = () => pageBackground(content.page.background, this.preview);
+        fg = freeformLayer(content.page, this.preview);
+        break;
+      case "media":
+        // The same video sent again keeps playing where it is.
+        newBgKey = `media:${content.path}`;
+        makeBg = () => mediaLayer(content, this.playVideos, this.preview, this.volume);
+        fg = el("div", "slide-layer slide-foreground");
+        break;
+    }
+
+    const sameBackground = newBgKey === this.bgKey && this.bgLayer !== null;
+    const oldBg = this.bgLayer;
+    const oldFg = this.fgLayer;
+    const newBg = sameBackground ? oldBg! : makeBg();
+
+    const done = () => {
+      if (generation !== this.generation) return;
+      if (!sameBackground) oldBg?.remove();
+      oldFg?.remove();
+    };
+
+    // Clear anything left from an interrupted transition.
+    for (const child of Array.from(this.stage.children)) {
+      if (child !== oldBg && child !== oldFg) child.remove();
+    }
+
+    if (!sameBackground) this.stage.append(newBg);
+    this.stage.append(fg);
+    shrinkToFit(fg);
+    this.bgLayer = newBg;
+    this.bgKey = newBgKey;
+    this.fgLayer = fg;
+
+    if (ms === 0) {
+      done();
+      return;
+    }
+
+    if (transition.kind === "fadeThroughBlack" && !sameBackground) {
+      // Old slide fades to black, then the new one fades in.
+      const half = ms / 2;
+      newBg.style.opacity = "0";
+      fg.style.opacity = "0";
+      for (const old of [oldBg, oldFg]) if (old) fade(old, 0, half);
+      window.setTimeout(() => {
+        if (generation !== this.generation) return;
+        done();
+        fade(newBg, 1, half);
+        fade(fg, 1, half);
+      }, half);
+      return;
+    }
+
+    // Fade (and the text cross-fade over a steady background).
+    if (!sameBackground) {
+      newBg.style.opacity = "0";
+      fade(newBg, 1, ms);
+    }
+    fg.style.opacity = "0";
+    fade(fg, 1, ms);
+    if (oldFg) fade(oldFg, 0, ms);
+    window.setTimeout(done, ms + 50);
+  }
+}
+
+function fade(node: HTMLElement, to: number, ms: number) {
+  node.style.transition = `opacity ${ms}ms ease-in-out`;
+  // Start the transition on the next frame so the starting opacity applies.
+  requestAnimationFrame(() => {
+    node.style.opacity = String(to);
+  });
+}

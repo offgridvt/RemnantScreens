@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sanctuary",
+  "description": "The sanctuary output window only listens for content to show.",
+  "windows": ["sanctuary"],
+  "permissions": ["core:event:default"]
+}

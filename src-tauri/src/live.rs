@@ -1,0 +1,688 @@
+//! What is live on the sanctuary screen: building slides for an item, Go
+//! live, Next and Previous, Black and Clear text. Every change goes through
+//! [`publish`], which sends the new content to the sanctuary window. Nothing
+//! else changes the sanctuary screen.
+
+use remnant_core::announcements;
+use remnant_core::bible::Bible;
+use remnant_core::ccli::{credit_line, UsageLog};
+use remnant_core::fit::TextBox;
+use remnant_core::freeform;
+use remnant_core::freeform::FreeformSet;
+use remnant_core::items::ItemRef;
+use remnant_core::live::Step;
+use remnant_core::look::{ContentKind, CreditPlacement, TextStyle};
+use remnant_core::media::{self, deck_slides, media_slides};
+use remnant_core::output::{OutputContent, SlideStyle};
+use remnant_core::schedule::{EntryOptions, ScheduleEntry};
+use remnant_core::slides::{
+    default_slide_laid_out, passage_slides, song_slides_titled, Presentation,
+};
+use remnant_core::writings;
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, State};
+
+use crate::output_window::{LIVE_CHANGED, SANCTUARY, SHOW, STUDIO};
+use crate::state::{AppState, Inner};
+
+/// A library path as a full path on this computer, for the renderer.
+fn full_path(inner: &Inner, relative: Option<&str>) -> Option<String> {
+    let library = inner.library.as_ref()?;
+    let path = library.resolve(relative?)?;
+    Some(path.to_string_lossy().into_owned())
+}
+
+/// Builds the slides for an item, with the background and transition for
+/// its kind of content, or the schedule entry's own if it has them.
+pub fn build_presentation(
+    inner: &Inner,
+    item: &ItemRef,
+    options: Option<&EntryOptions>,
+) -> Result<Presentation, String> {
+    let kind = item.content_kind();
+    let look = &inner.look;
+    let text_style = options
+        .and_then(|o| o.text_style.as_ref())
+        .unwrap_or_else(|| look.text_styles.for_kind(kind));
+    let background = options
+        .and_then(|o| o.background.as_deref())
+        .or_else(|| look.background_for(kind));
+    let mut presentation = build_slides(inner, item, text_style, background)?;
+    if kind != ContentKind::Announcements {
+        // Announcement slides may each have their own style, set already.
+        let mut words = text_look(inner, text_style);
+        if kind == ContentKind::Bible && look.red_letters.on {
+            words.red_color = look.red_letters.safe_color();
+        }
+        presentation.set_text_look(&words);
+    }
+    if matches!(item, ItemRef::Hymn { .. }) {
+        match look.hymn_number.spot() {
+            Some(spot) => presentation.set_corner_spot(spot),
+            None => presentation.clear_corner(),
+        }
+    }
+    if kind == ContentKind::Bible {
+        presentation.set_footer_spot(look.bible_reference);
+    }
+    if kind == ContentKind::Writings {
+        presentation.set_footer_spot(look.writing_reference);
+    }
+    let style = SlideStyle {
+        background: full_path(inner, background),
+        transition: options
+            .and_then(|o| o.transition)
+            .unwrap_or_else(|| look.transitions.for_kind(kind)),
+    };
+    presentation.set_style(&style);
+    if let Some(song) = song_of(inner, item) {
+        let hidden = options.is_some_and(|o| o.hide_credit);
+        let placement = if hidden {
+            CreditPlacement::Off
+        } else {
+            look.credit_placement
+        };
+        let license = inner
+            .library
+            .as_ref()
+            .and_then(|l| l.church_settings().ok())
+            .map(|c| c.ccli_license_number)
+            .unwrap_or_default();
+        presentation.set_credit(credit_line(&song.credits, &license), placement);
+    }
+    Ok(presentation)
+}
+
+/// The song behind an item, if it is a hymn or song.
+fn song_of<'a>(inner: &'a Inner, item: &ItemRef) -> Option<&'a remnant_core::song::Song> {
+    match item {
+        ItemRef::Hymn { number } => inner.hymnal.get(*number),
+        ItemRef::Song { file } => inner.songbook.get(file),
+        _ => None,
+    }
+}
+
+/// Notes in the CCLI usage log that a song went live today. Songs without a
+/// CCLI song number are not noted, and a song counts once a day. A failure
+/// here never stops the song from showing.
+fn record_usage(inner: &Inner, item: &ItemRef) {
+    let (Some(library), Some(song)) = (inner.library.as_ref(), song_of(inner, item)) else {
+        return;
+    };
+    if song.credits.ccli_song_number.is_none() {
+        return;
+    }
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let path = library.ccli_usage_path();
+    let result = UsageLog::load(&path).and_then(|mut log| {
+        if log.record(&today, &song.title, song.number, &song.credits) {
+            log.save(&path)?;
+        }
+        Ok(())
+    });
+    if let Err(e) = result {
+        crate::log::warn(&format!("could not note CCLI usage: {e}"));
+    }
+}
+
+/// A text style for the renderer, with the font file as a full path.
+fn text_look(inner: &Inner, style: &TextStyle) -> remnant_core::output::TextLook {
+    style.text_look(|p| full_path(inner, Some(p)))
+}
+
+/// `background` is the usual background for the item (the schedule entry's
+/// own, if it has one); announcement pages that use the usual background
+/// take it.
+fn build_slides(
+    inner: &Inner,
+    item: &ItemRef,
+    style: &TextStyle,
+    background: Option<&str>,
+) -> Result<Presentation, String> {
+    let area = style.text_box(TextBox::SLIDE);
+    let title = inner.look.song_title;
+    match item {
+        ItemRef::DefaultSlide => {
+            let d = &inner.look.default_slide;
+            let church = inner
+                .library
+                .as_ref()
+                .and_then(|l| l.church_settings().ok())
+                .map(|c| c.church_name)
+                .unwrap_or_default();
+            let heading = if d.heading.trim().is_empty() {
+                church
+            } else {
+                d.heading.clone()
+            };
+            Ok(default_slide_laid_out(
+                &heading,
+                &d.wording,
+                full_path(inner, d.logo.as_deref()),
+                full_path(inner, d.font.as_deref()),
+                &d.color,
+                d.layout.as_ref(),
+                &d.shadow,
+            ))
+        }
+        ItemRef::Hymn { number } => {
+            let song = inner
+                .hymnal
+                .get(*number)
+                .ok_or_else(|| format!("There is no hymn {number} in the hymnal."))?;
+            Ok(song_slides_titled(song, &area, title))
+        }
+        ItemRef::Passage { reference } => {
+            let mut passage = Bible::kjv().lookup(reference).map_err(|e| e.to_string())?;
+            if inner.look.red_letters.on {
+                Bible::kjv().mark_red_letters(&mut passage);
+            }
+            Ok(passage_slides(&passage, &area))
+        }
+        ItemRef::Song { file } => {
+            let song = inner.songbook.get(file).ok_or_else(|| {
+                format!("The song file \"{file}\" is not in the library's songs folder.")
+            })?;
+            Ok(song_slides_titled(song, &area, title))
+        }
+        ItemRef::Announcements => {
+            let library = inner
+                .library
+                .as_ref()
+                .ok_or("Choose a library folder first.")?;
+            let set = load_announcements(inner)?;
+            let resolve = |relative: &str| {
+                library
+                    .resolve(relative)
+                    .filter(|p| p.exists())
+                    .map(|p| p.to_string_lossy().into_owned())
+            };
+            let mut slides = announcements::page_slides(&set, background, &resolve);
+            fill_youtube_players(&mut slides);
+            Ok(slides)
+        }
+        ItemRef::Media { path } => {
+            let full = media_file(inner, path)?;
+            if media::is_youtube_file(&full) {
+                let link = media::read_youtube(&full)?;
+                let mut slides = media::youtube_slides(&item.describe(), &link);
+                fill_youtube_players(&mut slides);
+                return Ok(slides);
+            }
+            let kind = media::file_kind(&full)
+                .ok_or_else(|| format!("{path} is not a picture or video the app can show."))?;
+            Ok(media_slides(
+                &item.describe(),
+                &full.to_string_lossy(),
+                kind,
+            ))
+        }
+        ItemRef::Deck { path } => {
+            let dir = media_file(inner, path)?;
+            let pages: Vec<String> = media::deck_pages(&dir)
+                .map_err(|e| e.to_string())?
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect();
+            if pages.is_empty() {
+                return Err(format!("The slides in {path} have no pages."));
+            }
+            Ok(deck_slides(&item.describe(), &pages))
+        }
+        ItemRef::Freeform { file } => {
+            let library = inner
+                .library
+                .as_ref()
+                .ok_or("Choose a library folder first.")?;
+            let path =
+                freeform::set_path(&library.freeform_dir(), file).map_err(|e| e.to_string())?;
+            let set = freeform::FreeformSet::load(&path).map_err(|e| e.to_string())?;
+            if set.pages.is_empty() {
+                return Err(format!("The freeform slides {} have no pages.", set.title));
+            }
+            // A picture that isn't on this computer is left off the slide.
+            let resolve = |relative: &str| {
+                library
+                    .resolve(relative)
+                    .filter(|p| p.exists())
+                    .map(|p| p.to_string_lossy().into_owned())
+            };
+            let mut slides = freeform::freeform_slides(&set, &resolve);
+            fill_youtube_players(&mut slides);
+            Ok(slides)
+        }
+        ItemRef::Writing { file } => {
+            let library = inner
+                .library
+                .as_ref()
+                .ok_or("Choose a library folder first.")?;
+            let path =
+                writings::writing_path(&library.writings_dir(), file).map_err(|e| e.to_string())?;
+            let writing = writings::Writing::load(&path).map_err(|e| e.to_string())?;
+            Ok(writings::writing_slides(&writing, &area))
+        }
+    }
+}
+
+/// YouTube plays from the app's own player page (see youtube.rs), so each
+/// YouTube layer gets that page's address on this computer.
+fn fill_youtube_players(slides: &mut Presentation) {
+    for slide in &mut slides.slides {
+        if let OutputContent::Freeform { page, .. } = &mut slide.content {
+            for layer in &mut page.layers {
+                if let freeform::LayerContent::Youtube {
+                    video_id,
+                    start,
+                    player,
+                    ..
+                } = &mut layer.content
+                {
+                    *player = crate::youtube::player_url(video_id, *start).unwrap_or_default();
+                }
+            }
+        }
+    }
+}
+
+/// Whether the file an item needs (a song, freeform slides, a picture,
+/// video or guest slides) is gone from the library.
+fn item_missing(inner: &Inner, item: &ItemRef) -> bool {
+    match item {
+        ItemRef::Hymn { .. } | ItemRef::Song { .. } => song_of(inner, item).is_none(),
+        ItemRef::Media { path } | ItemRef::Deck { path } => media_file(inner, path).is_err(),
+        ItemRef::Freeform { file } => inner.library.as_ref().is_none_or(|library| {
+            freeform::set_path(&library.freeform_dir(), file).map_or(true, |p| !p.exists())
+        }),
+        ItemRef::Writing { file } => inner.library.as_ref().is_none_or(|library| {
+            writings::writing_path(&library.writings_dir(), file).map_or(true, |p| !p.exists())
+        }),
+        ItemRef::DefaultSlide | ItemRef::Passage { .. } | ItemRef::Announcements => false,
+    }
+}
+
+/// A picture, video or slide folder in the library, as a full path, if it
+/// is there.
+fn media_file(inner: &Inner, relative: &str) -> Result<std::path::PathBuf, String> {
+    let library = inner
+        .library
+        .as_ref()
+        .ok_or("Choose a library folder first.")?;
+    let path = library
+        .resolve(relative)
+        .ok_or_else(|| format!("{relative} is not a path inside the library."))?;
+    if !path.exists() {
+        return Err(format!(
+            "{relative} is not in the library. It may have been moved, or not be downloaded on this computer yet."
+        ));
+    }
+    Ok(path)
+}
+
+/// The announcement pages, read from the library each time so an edit on
+/// the other computer is seen. The first time, the typed slides of the
+/// older announcements file become pages.
+pub fn load_announcements(inner: &Inner) -> Result<FreeformSet, String> {
+    let library = inner
+        .library
+        .as_ref()
+        .ok_or("Choose a library folder first.")?;
+    announcements::load_pages(
+        &library.announcements_dir(),
+        &inner.look.text_styles.announcements,
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// The slides of an item, for the studio window to list and preview.
+#[tauri::command]
+pub async fn get_presentation(
+    state: State<'_, AppState>,
+    item: ItemRef,
+    schedule_entry: Option<String>,
+) -> Result<Presentation, String> {
+    let inner = state.lock();
+    let options = entry_options(&inner, schedule_entry.as_deref());
+    build_presentation(&inner, &item, options.as_ref())
+}
+
+/// The options of an entry of the open schedule, by id.
+fn entry_options(inner: &Inner, id: Option<&str>) -> Option<EntryOptions> {
+    let id = id?;
+    inner
+        .schedule
+        .as_ref()?
+        .schedule
+        .entries
+        .iter()
+        .find(|e| e.id == id)
+        .map(|e| e.options.clone())
+}
+
+/// What the next press of Next would show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NextView {
+    pub label: String,
+    pub content: OutputContent,
+}
+
+/// Everything about the live state the studio window shows.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveView {
+    /// What the sanctuary screen shows (after Black and Clear).
+    pub content: OutputContent,
+    pub item: Option<ItemRef>,
+    pub title: Option<String>,
+    pub slide: usize,
+    pub slide_count: usize,
+    pub slide_label: Option<String>,
+    /// The id of the schedule entry the live item came from.
+    pub schedule_entry: Option<String>,
+    pub black: bool,
+    pub clear: bool,
+    pub next: Option<NextView>,
+}
+
+/// The open schedule's entries, for Next and Previous. Announcements with
+/// nothing typed count as empty, so Next goes past them.
+pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
+    let mut entries = inner
+        .schedule
+        .as_ref()
+        .map(|s| s.schedule.entries.clone())
+        .unwrap_or_default();
+    // A part whose song, slides or media file is gone is skipped by Next
+    // and Previous rather than stopping the service with an error; the
+    // order of service shows it as missing.
+    for e in &mut entries {
+        if e.item
+            .as_ref()
+            .is_some_and(|item| item_missing(inner, item))
+        {
+            e.item = None;
+        }
+    }
+    if entries
+        .iter()
+        .any(|e| e.item == Some(ItemRef::Announcements))
+    {
+        let none = load_announcements(inner)
+            .map(|a| a.pages.is_empty())
+            .unwrap_or(true);
+        if none {
+            for e in &mut entries {
+                if e.item == Some(ItemRef::Announcements) {
+                    e.item = None;
+                }
+            }
+        }
+    }
+    entries
+}
+
+pub fn live_view(inner: &Inner) -> LiveView {
+    let live = &inner.live;
+    let schedule = schedule_entries(inner);
+    let next = match live.step_target(true, &schedule) {
+        Step::Slide(i) => live.item.as_ref().and_then(|l| {
+            l.presentation.slides.get(i).map(|s| NextView {
+                label: s.label.clone(),
+                content: s.content.clone(),
+            })
+        }),
+        Step::ScheduleItem { index, .. } => schedule[index].item.as_ref().and_then(|item| {
+            let p = build_presentation(inner, item, Some(&schedule[index].options)).ok()?;
+            let first = p.slides.into_iter().next()?;
+            Some(NextView {
+                label: format!("{} · {}", p.title, first.label),
+                content: first.content,
+            })
+        }),
+        Step::End => None,
+    };
+    let item = live.item.as_ref();
+    LiveView {
+        content: live.content(),
+        item: item.map(|l| l.item.clone()),
+        title: item.map(|l| l.presentation.title.clone()),
+        slide: item.map_or(0, |l| l.slide),
+        slide_count: item.map_or(0, |l| l.presentation.slides.len()),
+        slide_label: item.and_then(|l| l.presentation.slides.get(l.slide).map(|s| s.label.clone())),
+        schedule_entry: item.and_then(|l| l.schedule_entry.clone()),
+        black: live.black,
+        clear: live.clear,
+        next,
+    }
+}
+
+/// Sends the current live content to the sanctuary window and the studio
+/// window. Called after every change, and only after an explicit operator
+/// action: nothing else changes the sanctuary screen.
+fn publish(app: &AppHandle, inner: &Inner) -> LiveView {
+    changed();
+    let view = live_view(inner);
+    let _ = app.emit_to(SANCTUARY, SHOW, &view.content);
+    let _ = app.emit_to(STUDIO, LIVE_CHANGED, &view);
+    view
+}
+
+/// Tells the studio window that Next may have changed (the schedule was
+/// edited) without touching the sanctuary screen.
+pub fn refresh_studio(app: &AppHandle, inner: &Inner) {
+    changed();
+    let _ = app.emit_to(STUDIO, LIVE_CHANGED, &live_view(inner));
+}
+
+/// Counts changes to what is live or to the schedule, so the remote control
+/// page can tell when it has to draw again.
+static VERSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn changed() {
+    VERSION.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The number of the latest change (see [`VERSION`]).
+pub fn version() -> u64 {
+    VERSION.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Puts schedule entry `id` on the screen at its first slide (the remote
+/// control's order of service).
+pub fn go_to_schedule_entry(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: &str,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    let schedule = schedule_entries(&inner);
+    let index = schedule
+        .iter()
+        .position(|e| e.id == id)
+        .ok_or("That part is no longer in the order of service.")?;
+    if schedule[index].item.is_none() {
+        return Err(format!(
+            "\"{}\" has nothing to show.",
+            schedule[index].label
+        ));
+    }
+    go_to_entry(&mut inner, &schedule, index, false)?;
+    Ok(publish(&app, &inner))
+}
+
+/// Puts an item on the screen at `slide`.
+#[tauri::command]
+pub async fn go_live(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    item: ItemRef,
+    slide: usize,
+    schedule_entry: Option<String>,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    let options = entry_options(&inner, schedule_entry.as_deref());
+    let presentation = build_presentation(&inner, &item, options.as_ref())?;
+    if presentation.slides.is_empty() {
+        return Err("That item has nothing to show.".into());
+    }
+    record_usage(&inner, &item);
+    inner.live.go(item, presentation, slide, schedule_entry);
+    Ok(publish(&app, &inner))
+}
+
+/// Makes the default slide live, for when the app starts with a library,
+/// so the sanctuary screen opens on it rather than on black. Nothing is
+/// sent yet: each window asks for what is live when it loads.
+pub fn start_on_default_slide(inner: &mut Inner) {
+    if inner.library.is_none() {
+        return;
+    }
+    let item = ItemRef::DefaultSlide;
+    if let Ok(presentation) = build_presentation(inner, &item, None) {
+        if !presentation.slides.is_empty() {
+            inner.live.go(item, presentation, 0, None);
+        }
+    }
+}
+
+/// Goes to schedule entry `index` (first slide, or last when going back).
+fn go_to_entry(
+    inner: &mut Inner,
+    schedule: &[ScheduleEntry],
+    index: usize,
+    last_slide: bool,
+) -> Result<(), String> {
+    let entry = &schedule[index];
+    let Some(item) = entry.item.clone() else {
+        return Ok(());
+    };
+    let presentation = build_presentation(inner, &item, Some(&entry.options))?;
+    if presentation.slides.is_empty() {
+        return Err(format!("\"{}\" has nothing to show.", entry.label));
+    }
+    let slide = if last_slide {
+        presentation.slides.len().saturating_sub(1)
+    } else {
+        0
+    };
+    record_usage(inner, &item);
+    inner
+        .live
+        .go(item, presentation, slide, Some(entry.id.clone()));
+    Ok(())
+}
+
+/// Next (`forward`) or Previous.
+#[tauri::command]
+pub async fn step(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    forward: bool,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    let schedule = schedule_entries(&inner);
+    match inner.live.step_target(forward, &schedule) {
+        Step::Slide(i) => {
+            if let Some(l) = inner.live.item.as_mut() {
+                l.slide = i;
+            }
+            inner.live.black = false;
+            inner.live.clear = false;
+            inner.live.other = None;
+        }
+        Step::ScheduleItem { index, last_slide } => {
+            go_to_entry(&mut inner, &schedule, index, last_slide)?;
+        }
+        Step::End => return Ok(live_view(&inner)),
+    }
+    Ok(publish(&app, &inner))
+}
+
+/// Next item (Shift+Right) or previous item (Shift+Left) in the schedule.
+#[tauri::command]
+pub async fn step_item(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    forward: bool,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    let schedule = schedule_entries(&inner);
+    match inner.live.item_step_target(forward, &schedule) {
+        Some(index) => {
+            go_to_entry(&mut inner, &schedule, index, false)?;
+            Ok(publish(&app, &inner))
+        }
+        None => Ok(live_view(&inner)),
+    }
+}
+
+/// Jumps to verse `n` of the live song (number keys 1–9).
+#[tauri::command]
+pub async fn go_to_verse(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    n: u32,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    let Some(l) = inner.live.item.as_mut() else {
+        return Ok(live_view(&inner));
+    };
+    let Some(i) = l.presentation.first_slide_of_verse(n) else {
+        return Err(format!("This item has no verse {n}."));
+    };
+    l.slide = i;
+    inner.live.black = false;
+    inner.live.clear = false;
+    inner.live.other = None;
+    Ok(publish(&app, &inner))
+}
+
+/// Black screen and Clear text toggles, the test picture, and the default
+/// slide's background with no words or logo (Esc).
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LiveControl {
+    Black { on: bool },
+    Clear { on: bool },
+    TestPattern,
+    DefaultBackground,
+}
+
+#[tauri::command]
+pub async fn live_control(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    control: LiveControl,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    match control {
+        LiveControl::Black { on } => inner.live.black = on,
+        LiveControl::Clear { on } => inner.live.clear = on,
+        LiveControl::TestPattern => inner.live.show_other(OutputContent::TestPattern),
+        LiveControl::DefaultBackground => {
+            // The default slide's background and transition, with its
+            // heading, wording and logo taken off. The live
+            // item stays, so Next carries on from where it was.
+            let p = build_presentation(&inner, &ItemRef::DefaultSlide, None)?;
+            let content = p
+                .slides
+                .first()
+                .map(|s| s.content.without_text())
+                .unwrap_or_default();
+            inner.live.show_other(content);
+        }
+    }
+    Ok(publish(&app, &inner))
+}
+
+#[tauri::command]
+pub async fn get_live_view(state: State<'_, AppState>) -> Result<LiveView, String> {
+    Ok(live_view(&state.lock()))
+}
+
+/// The output window asks for this when it loads, so it shows the current
+/// content even after being reopened.
+#[tauri::command]
+pub async fn get_live(state: State<'_, AppState>) -> Result<OutputContent, String> {
+    Ok(state.lock().live.content())
+}

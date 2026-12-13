@@ -1,0 +1,330 @@
+# File formats
+
+Every file RemnantScreens reads or writes, as of version 0.1.0. When a format changes, update this page in the same commit, and bump the format version if older files would read differently.
+
+## Hymn and song files (`.txt`)
+
+One hymn or song per plain-text file. The same format is used for the church's hymnal and for added songs.
+
+**File name:** `NNN - Title.txt`, for example `073 - Holy, Holy, Holy.txt`.
+
+- The number is the hymn number. Leading zeros are fine. A hyphen or an en dash separates number and title.
+- Hymnal files must have a number. A file without one is reported and skipped.
+- If the title inside the file differs from the file name (ignoring case and punctuation), the import keeps the title from the file and reports a warning.
+
+**Contents:**
+
+```
+Holy, Holy, Holy
+Author: Reginald Heber
+Music: John B. Dykes
+Copyright: Public domain
+
+Verse 1
+Holy, holy, holy! Lord God Almighty!
+Early in the morning our song shall rise to Thee;
+...
+
+Verse 2
+...
+
+Refrain
+...
+```
+
+1. **First line:** the title.
+2. **Credit lines (optional):** directly after the title, before the first blank line. Each is `Key: value`. Keys are not case-sensitive:
+   - author: `Author`, `Authors`, `Words`, `Words by`, `Text`, `Lyrics`
+   - music: `Music`, `Music by`, `Tune`, `Composer`
+   - copyright: `Copyright`, `©`
+   - CCLI song number: `CCLI`, `CCLI Song`, `CCLI Song Number`, `CCLI Number`, `CCLI No`, also written with `#` (`CCLI #: 12345`)
+3. **Sections:** a heading line, then the lines of that section, then a blank line. Headings are `Verse`, `Stanza` (read as Verse), `Refrain`, `Chorus`, `Pre-Chorus`, `Bridge`, `Tag`, `Intro`, `Ending`, `Descant`, `Coda`, optionally followed by a number (`Verse 2`) and an optional colon.
+4. **Order:** sections are shown in the order the file lists them. Hymn files write the refrain out again after every verse, so the file is already in sung order. Hymns with no refrain are fine.
+
+Text before the first heading becomes `Verse 1` with a warning. Blank sections are an error.
+
+**Encoding:** UTF-8 (with or without a byte-order mark) or Windows-1252, detected automatically. Line endings can be LF, CRLF or CR. Imported files are stored in the library as UTF-8 with LF endings.
+
+## Library folder
+
+The church chooses the folder (iCloud Drive, OneDrive, Dropbox, a USB drive or a local folder).
+
+```
+RemnantScreens Library/
+  library.json        marks the folder as a library
+  settings/
+    church.json       church name, CCLI license number
+    look.json         backgrounds, default slide, transitions, credit placement
+    ccli-usage.json   songs with a CCLI number that were shown (written by the app)
+    logo.png          the logo picked for the default slide
+    fonts/            the church's fonts (.ttf, .otf, .woff, .woff2); only these show in the app's font lists
+  hymnal/             imported hymn files, one per hymn
+  songs/              added songs, one .txt file per song (same format as hymn files)
+  templates/          weekly order-of-service templates (.rstemplate)
+  schedules/          one file per service (.rsched), and a .open marker while one is open
+  announcements/
+    announcements.rsfree  the announcement pages (a freeform set)
+    announcements.json    the typed slides from before, read once to make the pages
+  backgrounds/        background pictures and videos
+  media/              pictures, videos, YouTube links (.youtube), and a folder of page pictures for each guest's slides
+  freeform/           freeform slide sets (.rsfree), and pictures/ for the pictures put on them
+  writings/           readings, passages pasted from books (.rsegw)
+```
+
+When the operator picks a folder in Settings:
+
+- a folder that already has `library.json` is opened;
+- an empty folder (hidden files ignored) becomes a new library;
+- any other folder gets a new `RemnantScreens Library` folder inside it.
+
+All writes go to a temporary file first and are then renamed into place, so a sync service never sees a half-written file.
+
+### `library.json`
+
+```json
+{
+  "format": "remnantscreens-library",
+  "formatVersion": 1,
+  "createdWith": "RemnantScreens 0.1.0"
+}
+```
+
+A library with a higher `formatVersion` than the app understands is refused with a message asking to update the app.
+
+### `settings/church.json`
+
+```json
+{
+  "churchName": "Example Church",
+  "ccliLicenseNumber": "1234567"
+}
+```
+
+Both fields are optional. The CCLI license number is shown in the credit line of songs that have a CCLI song number.
+
+### `settings/ccli-usage.json`
+
+The songs with a CCLI song number that went on the screen, for the CCLI usage report. Written by the app (atomically) each time such a song goes live; not meant to be edited by hand.
+
+```json
+{
+  "format": "remnantscreens-ccli-usage",
+  "formatVersion": 1,
+  "entries": [
+    { "date": "2026-12-19", "ccliSongNumber": "7654321", "title": "Morning Light", "hymnNumber": 901 }
+  ]
+}
+```
+
+- One entry per song per day (`date` is `YYYY-MM-DD` by the clock of the computer that showed it). Showing more slides of the same song, or the same song again that day, adds nothing.
+- `hymnNumber` is left out for songs that aren't from the hymnal.
+- A missing file is an empty log. If both computers show songs on the same day while offline, the cloud service may keep one copy of the file and drop the other's entries; the report is a help for filling in CCLI's form, not the record CCLI keeps.
+
+The report saved from Settings is a CSV file with the columns `Title`, `CCLI Song Number`, `Hymn Number`, `Times Used` and `Dates` (the days, separated by spaces).
+
+### `settings/look.json`
+
+How the slides look. Every field is optional; a missing file or field uses the default.
+
+```json
+{
+  "defaultSlide": {
+    "background": "backgrounds/winter.jpg",
+    "logo": "settings/logo.png",
+    "heading": "",
+    "wording": ["Welcome to worship", "Sabbath School 9:30 · Divine Service 11:00"],
+    "font": "settings/fonts/Church.otf"
+  },
+  "backgrounds": {
+    "songs": "backgrounds/clouds.mp4",
+    "bible": "backgrounds/parchment.jpg",
+    "announcements": "backgrounds/blue.png"
+  },
+  "transitions": {
+    "defaultSlide": { "kind": "fade", "millis": 1000 },
+    "announcements": { "kind": "fade", "millis": 500 },
+    "songs": { "kind": "fade", "millis": 500 },
+    "bible": { "kind": "fade", "millis": 500 },
+    "media": { "kind": "fade", "millis": 500 }
+  },
+  "creditPlacement": "first"
+}
+```
+
+- Paths are relative to the library and use `/`. Files the operator picks from outside the library are copied in first (backgrounds into `backgrounds/`, the logo into `settings/`, fonts into `settings/fonts/`).
+- `heading` empty means the church name from `church.json`. `wording` is one entry per line.
+- Backgrounds may be pictures (JPEG, PNG, WebP, GIF) or videos (MP4, M4V, MOV, WebM; played muted and looped). A missing background is black.
+- Transition `kind` is `cut`, `fade` or `fadeThroughBlack`; `millis` is its length.
+- `creditPlacement` (`first`, `last` or `off`) says which slide of a song carries the CCLI credit line.
+- `defaultSlide.color` is the colour of the default slide's words (`#rrggbb`, white when left out). `defaultSlide.layout`, when present, places each part on the 1920 × 1080 stage instead of centring them: `{"logo": {"x": 610, "y": 110, "width": 700, "height": 340}, "heading": {"x": 120, "y": 500, "width": 1680, "size": 100, "align": "center"}, "wording": {"x": 120, "y": 650, "width": 1680, "size": 56, "align": "left"}}`. Positions and sizes are in stage pixels; the app keeps every part on the stage and every text size between 16 and 200 px (12 to 150 pt); the studio warns about a size under 30 pt.
+- `textStyles` has one look of the words each for `songs`, `bible` and `announcements`: `{"font": {"kind": "standard" | "serif"} or {"kind": "file", "path": "settings/fonts/Church.otf"}, "color": "#ffffff", "bold": true, "italic": false, "align": "left" | "center" | "right", "vertical": "top" | "middle" | "bottom", "shadow": true, "maxSize": 96, "size": 64}`. Without `size`, the words get the largest size that fits, up to `maxSize`; with `size`, they are always that size, and a slide that doesn't fit is split. Sizes are stage pixels. `maxSize` is kept between 40 (30 pt) and 200; a fixed `size` may go down to 16 (12 pt), and the studio warns while it is under 40.
+- `songTitle` (`true` when left out) puts a hymn's or song's name at the top of its first slide. `hymnNumber` (`topRight`, `topLeft`, `bottomLeft`, `bottomRight` or `off`) says where a hymn's number goes.
+- `bibleReference` and `writingReference` say where a Bible passage's and a reading's reference goes: `topLeft`, `topCenter`, `topRight`, `bottomLeft`, `bottomCenter` (the default) or `bottomRight`.
+- `redLetters`, written only when it isn't the default: `{"on": true, "color": "#ff5c5c"}` shows the words of Jesus in Bible passages in that colour (marks from `content/kjv/kjv-red.tsv`). Off by default.
+- `defaultSlide.shadow`, written only when it isn't the usual soft black shadow: `{"kind": "soft" | "strong" | "outline" | "glow" | "none", "color": "#000000"}`.
+- `backgrounds`, `transitions` and `textStyles` also take `writings`, for readings (a 0.5 s fade by default).
+- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
+
+### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
+
+A schedule is the order of service for one service. A template is the usual order, copied into a new schedule each week. Both use the same JSON format; a template has an empty `date`.
+
+```json
+{
+  "format": "remnantscreens-schedule",
+  "formatVersion": 1,
+  "title": "Sabbath",
+  "date": "2026-12-19",
+  "template": "Sabbath",
+  "entries": [
+    { "id": "b939678a94294bf0", "label": "Welcome", "item": { "kind": "defaultSlide" } },
+    { "id": "eed5566c729dbd7e", "label": "Announcements", "item": { "kind": "announcements" } },
+    { "id": "db9bea33b8d8b3fc", "label": "Opening hymn", "item": { "kind": "hymn", "number": 73 } },
+    { "id": "b8d4fa6bb882f517", "label": "Scripture reading", "item": { "kind": "passage", "reference": "Ps 23" } }
+  ]
+}
+```
+
+- `title`, `date` (`YYYY-MM-DD`, empty in a template) and `template` (the name of the template it was made from, or empty) describe the service.
+- Each entry has an `id` that stays the same when entries are moved (the app fills in a missing or repeated id when it reads the file), a `label` (what this part of the service is called) and an optional `item`. An entry with no `item` is a part still to be filled, or one with nothing to show such as Prayer; Next skips it.
+- `item.kind` is one of `defaultSlide`, `hymn` (with `number`), `song` (with `file`, the song's file name in `songs/`, such as `"Light Upon the Water.txt"`), `passage` (with `reference`, any form the Bible lookup accepts), `announcements` (the pages in `announcements/announcements.rsfree`; Next skips it while there are none), `media` (with `path`, a picture or video such as `media/Baptism.mp4`), `freeform` (with `file`, the set's file name in `freeform/`, such as `"Baptism.rsfree"`) `deck` (with `path`, a folder of page pictures such as `media/Guest talk`) or `writing` (with `file`, a passage's file name in `writings/`). A `media` path may be a `.youtube` link. Later stages add more kinds.
+- An entry may have `options`, left out when they are the defaults: `transition` (`{"kind": "cut" | "fade" | "fadeThroughBlack", "millis": 500}`), `background` (a path relative to the library), `hideCredit` (`true` hides the song's credit line) and `textStyle` (this part's own look of the words, in the same form as one of `look.json`'s `textStyles`).
+- File names are `<date> <title>.rsched` and `<title>.rstemplate`, with a number added when the name is taken.
+- A new library with no templates gets a starter template, `Sabbath.rstemplate`, with the typical order from the plan. The app saves the open schedule after every change, atomically.
+
+### Open markers (`<schedule file>.open`)
+
+While a schedule or template is open, the app writes a marker next to it, such as `schedules/2026-12-19 Sabbath.rsched.open`:
+
+```json
+{ "computerId": "5071db374ed37129", "computerName": "Church Mac mini", "openedAt": "2026-12-19 09:02" }
+```
+
+- `computerId` is the random id from that computer's `computer-settings.json`; `computerName` is only for the warning; `openedAt` is that computer's local time.
+- Another computer that opens the schedule sees the warning, then writes its own marker. Each computer removes only its own marker (on close, opening another schedule, choosing another library, or quitting). A marker left by a crash is harmless and can be deleted.
+
+### Added songs (`songs/*.txt`)
+
+Songs that are not in the hymnal are plain text files in the same format as hymn files (see above), without a hymn number. The file name is the song's handle: a schedule refers to the song by it, so it stays the same when the song is edited. A song typed in the app is named after its title (`Light Upon the Water.txt`, with a number added when the name is taken). Song files brought in with Add song files are copied in unchanged under their own names (UTF-8 or Windows-1252 both read, as for hymn files). Songs typed or edited in the app are written as UTF-8 with LF endings, atomically.
+
+### `announcements/announcements.rsfree`
+
+The announcements, one freeform page each, in the same format as a freeform set (see Freeform slides below), with the title "Announcements". A page's background may be `{"kind": "usual"}`, which means the announcements background from `look.json` (or the schedule part's own); that is the background of a new announcement. Every page is one slide ("Announcement 1", "Announcement 2"…), and Next skips the Announcements part while there are no pages.
+
+When this file doesn't exist yet, the app makes it once from `announcements.json` (below): each typed slide becomes a page with one text box, in the announcements look, on the usual background. `announcements.json` is then left alone.
+
+### `announcements/announcements.json` (older libraries)
+
+```json
+{
+  "format": "remnantscreens-announcements",
+  "formatVersion": 1,
+  "slides": [
+    { "id": "5d0c1e0f6b3a2c71", "text": "Potluck lunch after the service today\n\nPrayer meeting Wednesday at 7 pm" }
+  ]
+}
+```
+
+- Each entry in `slides` is one slide as the operator typed it. A blank line separates short announcements that share the slide. Runs of blank lines count as one, and blank lines at the start and end are ignored. Slides with no text are skipped.
+- `id` stays the same when slides are moved (the app fills in a missing id when it reads the file).
+- A slide may have a `style`, its own look of the words in the same form as one of `look.json`'s `textStyles`; without one it uses the announcements look.
+- Each slide gets the largest text size that fits. A slide too full for 30 pt is shown as parts ("Slide 2 (part 1 of 2)"), split between announcements first and inside one only when it has to be.
+- The app no longer writes this file; it reads it once to make `announcements.rsfree`.
+
+### Media (`media/`)
+
+- **Pictures:** `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp`. **Videos:** `.mp4`, `.m4v`, `.mov`, `.webm`; MP4 with H.264 video plays on both Mac and Windows. Each file in `media/` is one item with one slide. Files picked in the app are copied in under their own names (a number is added if the name is taken).
+- **Guest slides:** a folder in `media/` with one picture per page, read in page order by name (`page-2` before `page-10`). The app names them `page-001.png`, `page-002.png` and so on, at the size of the screen (1920 wide, or 1080 high for a taller page), and names the folder after the PDF. A folder of pictures made by hand works too.
+- While a PDF is being brought in, its pages go into a hidden folder `media/.import-<hex>`, which is renamed when the last page is written, so a half-imported deck never shows. A hidden folder left by a crash can be deleted.
+- **YouTube links:** a `<name>.youtube` file holding `{"url": "https://youtu.be/dQw4w9WgXcQ?t=30"}`, the link as pasted. It shows as one slide that plays the video on the sanctuary screen (with internet), like a YouTube layer on a freeform page.
+- Hidden files and folders (names starting with `.`) are ignored.
+
+### Freeform slides (`freeform/*.rsfree`)
+
+A set of slides the operator laid out by hand. The file name is the set's handle: a schedule refers to the set by it, so renaming a set changes only its `title`.
+
+```json
+{
+  "format": "remnantscreens-freeform",
+  "formatVersion": 1,
+  "title": "Baptism",
+  "pages": [
+    {
+      "id": "cfd772173a66cf6e",
+      "background": { "kind": "color", "color": "#000000" },
+      "layers": [
+        { "id": "57db78d65a05c162", "x": 0, "y": 760, "width": 1920, "height": 320, "opacity": 60,
+          "kind": "shape", "shape": "rectangle", "color": "#000000" },
+        { "id": "99f2459c6d3ad5cb", "x": 160, "y": 92, "width": 1600, "height": 369, "opacity": 100,
+          "kind": "text", "text": "Baptism today at 3 pm", "font": { "kind": "standard" }, "color": "#ffffff",
+          "bold": true, "italic": false, "align": "center", "vertical": "middle", "shadow": true, "size": 80 },
+        { "id": "18b0f20e721c6849", "x": 560, "y": 240, "width": 800, "height": 600, "opacity": 100,
+          "kind": "picture", "path": "freeform/pictures/sun.png" },
+        { "id": "75978b2de179395d", "x": 160, "y": 90, "width": 1600, "height": 900, "opacity": 100,
+          "kind": "youtube", "url": "https://youtu.be/dQw4w9WgXcQ?t=30" }
+      ]
+    }
+  ]
+}
+```
+
+- Every page has an `id`, a `background` (`{"kind": "color", "color": "#rrggbb"}`, `{"kind": "file", "path": ...}`, a picture or video relative to the library, or `{"kind": "usual"}`, the background chosen in Settings, used by announcements and black elsewhere) and `layers`, listed back to front.
+- Every layer has an `id`, a box on the 1920 × 1080 stage (`x`, `y`, `width`, `height` in stage pixels, each between 8 px and four screens, 7680 × 4320, so a picture can hang over the edges; the app keeps at least 8 px of it on the stage) and `opacity` (0 to 100, default 100), then its `kind`:
+  - `text`: `text` (lines separated by `\n`, in rich text: see below), `font` (as in `look.json`), `color`, `bold`, `italic`, `align` (`left`, `center`, `right`), `vertical` (`top`, `middle`, `bottom`), `shadow` and `size` in stage pixels (16 to 200, so 12 pt to 150 pt; the studio warns under 30 pt).
+  - `picture`: `path`, relative to the library. Pictures picked in the editor are copied into `freeform/pictures/`.
+  - `shape`: `shape` (`rectangle`, `rounded`, `ellipse`, `line`) and `color`.
+  - `youtube`: `url`, the link as pasted. The app works out the video and start time when the page is shown; a link it can't read is left out.
+- **Rich text** in a text layer is plain text with a few marks, so older files show the same: `**bold**`, `*italic*`, `\*` for a real star and `\\` for a real backslash; a line starting with `• ` is a bullet point, and `\• ` at the start of a line is a real bullet; an empty line is a gap between paragraphs. The layer's own `bold` and `italic` apply to all of its words.
+- A set made from a PowerPoint file is an ordinary set: its pictures are copied into `freeform/pictures/`, and its file is named after the PowerPoint file.
+- The app fills in a missing `id`, drops a picture that can't be found and falls back to the standard font when a font file is missing. It writes the file atomically after every change.
+
+### Readings (`writings/*.rsegw`)
+
+A reading: a passage pasted from a book. The file name is its handle (a schedule refers to it by it); a new passage is named after its reference, such as `Acts of the Apostles, page 9, paragraph 1.rsegw`.
+
+```json
+{
+  "format": "remnantscreens-writing",
+  "formatVersion": 1,
+  "paragraphs": [
+    { "book": "The Acts of the Apostles", "page": 9, "paragraph": 1, "text": "The church is God's appointed agency for the salvation of men." },
+    { "book": "The Acts of the Apostles", "page": 9, "paragraph": 2, "text": "From the beginning it has been God's plan…" }
+  ]
+}
+```
+
+- Each paragraph shows on its own slides, with its reference as the footer ("The Acts of the Apostles, page 9, paragraph 1"; a `page` or `paragraph` of 0 is left out). A long paragraph is split, and every slide of the passage uses one size.
+- In the app, a passage is pasted as text. A reference code at the end of a paragraph (`{AA 9.1}`, or `{The Acts of the Apostles 9.1}`), gives that paragraph its book, page and paragraph, and the app knows the codes of the common books (`AA`, `DA`, `GC`, `1T` to `9T`, `1SM` to `3SM` and others; `writings::BOOKS`). Paragraphs without a code follow on from the one before, or from the book, page and paragraph typed in the form. Change shows the passage as text with a code after each paragraph.
+- At most 200,000 characters. The app writes the file atomically.
+
+## Computer settings (`computer-settings.json`)
+
+Kept on each computer, not in the library, because each computer has different screens. macOS: `~/Library/Application Support/org.remnantscreens.app/`. Windows: `%APPDATA%\org.remnantscreens.app\`. Linux: `~/.config/org.remnantscreens.app/`.
+
+```json
+{
+  "libraryPath": "/Users/church/Library/Mobile Documents/com~apple~CloudDocs/RemnantScreens Library",
+  "sanctuaryDisplay": { "name": "Projector", "x": 1920, "y": 0, "width": 1920, "height": 1080 },
+  "computerId": "5071db374ed37129",
+  "crashReports": false,
+  "remote": { "on": true, "pin": "934973", "port": 8484 }
+}
+```
+
+`computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
+
+`sanctuaryDisplay` records the display's name, position and size in physical pixels. When the app starts, it looks for a connected display matching name, position and size; then name and size; then name; then position and size. The first unique match wins.
+
+## App log (`remnantscreens.log`)
+
+The app's own messages, one line each (`2026-12-19 09:02:11 warning: ...`): start-up with the version and system, warnings and crashes. No song words, schedules or names. Kept in the system's log folder (macOS: `~/Library/Logs/org.remnantscreens.app/`; Windows: `%LOCALAPPDATA%\org.remnantscreens.app\logs\`; Linux: `~/.local/share/org.remnantscreens.app/logs/`). Past about 1 MB it is renamed `remnantscreens.old.log` and a new one starts. Settings → Save problem report copies both into the report.
+
+## Built-in KJV (`content/kjv/kjv.tsv`)
+
+One verse per line, UTF-8, LF endings, tab-separated:
+
+```
+<book id>\t<chapter>\t<verse>\t<text>
+```
+
+Book ids are OSIS ids (`Gen`, `Exod`, … `Rev`) in canonical order; 31,102 verses. The file is compiled into the app. It is generated by `tools/kjv/build-kjv.mjs`; see [content/kjv/SOURCE.md](../content/kjv/SOURCE.md). Don't edit it by hand.

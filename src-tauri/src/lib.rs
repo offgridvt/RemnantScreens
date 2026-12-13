@@ -1,0 +1,174 @@
+//! RemnantScreens desktop app (Tauri). The engine lives in `remnant-core`;
+//! this crate wires it to the windows.
+//!
+//! - `state`: what the app keeps in memory and this computer's settings.
+//! - `commands`: what the web UI can ask for (library, hymns, settings).
+//! - `appearance`: backgrounds, the default slide, transitions, and access
+//!   to the library's pictures, videos and fonts.
+//! - `live`: what is on the sanctuary screen, Go live, Next and Previous.
+//! - `schedules`: the open schedule and its templates.
+//! - `output_window`: the sanctuary output window and the display watcher.
+//! - `sync`: safety checks for a library shared between computers.
+//! - `log`: the app's own log file, for problem reports.
+//! - `crash`: opt-in crash reports through Sentry.
+
+mod appearance;
+mod commands;
+mod content;
+mod crash;
+mod freeform;
+mod live;
+mod log;
+mod media;
+mod output_window;
+mod remote;
+mod reports;
+mod schedules;
+mod state;
+mod sync;
+mod writings;
+mod youtube;
+
+use remnant_core::library::Library;
+use tauri::{Manager, RunEvent, WindowEvent};
+
+use crate::output_window::STUDIO;
+use crate::state::{load_library, AppState};
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+
+    // macOS needs the standard app menu for Quit and for copy and paste in
+    // text boxes. Other systems get no menu bar, so the sanctuary window
+    // never shows one.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(tauri::menu::Menu::default);
+
+    builder
+        .setup(|app| {
+            if let Ok(log_dir) = app.path().app_log_dir() {
+                log::init(&log_dir);
+            }
+            let config_dir = app.path().app_config_dir()?;
+            let state = AppState::new(config_dir.join("computer-settings.json"));
+            {
+                let mut inner = state.lock();
+                if let Some(path) = inner.computer.library_path.clone() {
+                    if let Ok(library) = Library::open(&path) {
+                        appearance::allow_library_files(app.handle(), library.root());
+                        load_library(&mut inner, library);
+                    }
+                }
+                // The maintainer's choice: the screen starts on the default slide.
+                live::start_on_default_slide(&mut inner);
+                // Restore the output on the saved display; the watcher opens
+                // it once the display is found (and never on the studio screen).
+                inner.output_wanted = inner.computer.sanctuary_display.is_some();
+                // Crash reports only after the operator said yes here.
+                crash::set_enabled(inner.computer.crash_reports == Some(true));
+            }
+            app.manage(state);
+            #[cfg(target_os = "macos")]
+            if let Some(studio) = app.get_webview_window(STUDIO) {
+                let _ = output_window::macos::disallow_full_screen(&studio);
+            }
+            output_window::start_watcher(app.handle().clone());
+            let remote = app.state::<AppState>().lock().computer.remote.clone();
+            remote::start(app.handle(), &remote);
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the studio window quits the app, output window included.
+            if window.label() == STUDIO {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_overview,
+            commands::set_sanctuary_display,
+            commands::open_output,
+            commands::close_output,
+            commands::choose_library,
+            commands::save_church_settings,
+            commands::set_crash_reports,
+            commands::import_hymnal,
+            commands::search_hymns,
+            commands::get_hymn,
+            commands::lookup_bible,
+            live::get_presentation,
+            live::go_live,
+            live::step,
+            live::step_item,
+            live::go_to_verse,
+            live::live_control,
+            live::get_live_view,
+            live::get_live,
+            remote::get_remote,
+            remote::set_remote,
+            remote::new_remote_pin,
+            appearance::get_look,
+            appearance::save_look,
+            appearance::bring_in_file,
+            appearance::remove_font,
+            schedules::list_schedules,
+            schedules::new_schedule,
+            schedules::open_schedule,
+            schedules::save_schedule,
+            schedules::save_as_template,
+            schedules::duplicate_template,
+            schedules::rename_template,
+            schedules::delete_template,
+            schedules::delete_schedule,
+            schedules::item_uses,
+            schedules::close_schedule,
+            schedules::get_schedule,
+            content::search_songs,
+            content::get_song_text,
+            content::save_song,
+            content::add_song_files,
+            content::get_announcements,
+            content::save_announcements,
+            freeform::list_freeform,
+            freeform::get_freeform,
+            freeform::save_freeform,
+            freeform::create_freeform,
+            freeform::import_pptx,
+            freeform::duplicate_freeform,
+            freeform::rename_freeform,
+            freeform::delete_freeform,
+            writings::list_writings,
+            writings::writing_books,
+            writings::get_writing_text,
+            writings::save_writing,
+            writings::delete_writing,
+            media::list_media,
+            media::add_media_files,
+            media::add_youtube_link,
+            media::read_pdf,
+            media::start_deck,
+            media::add_deck_page,
+            media::finish_deck,
+            media::cancel_deck,
+            media::media_control,
+            media::get_media_volume,
+            reports::ccli_report,
+            reports::save_ccli_report,
+            reports::save_problem_report,
+            reports::open_problem_page,
+            sync::download_files,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while running RemnantScreens")
+        .run(|app, event| {
+            // However the app quits, take this computer's "open" marker
+            // away from the schedule.
+            if let RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<AppState>() {
+                    sync::release(&state.lock());
+                }
+            }
+        });
+}

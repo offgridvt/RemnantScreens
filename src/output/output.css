@@ -1,0 +1,17 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  /* No cursor on the sanctuary screen, ever. */
+  cursor: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage-host {
+  position: fixed;
+  inset: 0;
+}

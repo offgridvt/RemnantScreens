@@ -1,0 +1,678 @@
+// Typed wrappers around the Rust commands in src-tauri/src/commands.rs.
+// Keep the types here in step with the Rust structs (they use camelCase).
+
+import { invoke } from "@tauri-apps/api/core";
+
+export type OutputContent =
+  | { kind: "black" }
+  | { kind: "testPattern" }
+  | {
+      kind: "text";
+      lines: SlideLine[];
+      /** Font size in px on the 1920 × 1080 stage, never below 40 (30 pt). */
+      size: number;
+      corner: string | null;
+      footer: string | null;
+      credit?: string;
+      /** The hymn or song's name, at the top of its first slide. */
+      heading?: SlideHeading;
+      style: SlideStyle;
+      textLook?: TextLook;
+    }
+  | {
+      kind: "defaultSlide";
+      heading: string;
+      wording: string[];
+      /** Full path of the logo on this computer. */
+      logo?: string;
+      /** Full path of the church's font file on this computer. */
+      font?: string;
+      /** #rrggbb */
+      color?: string;
+      /** The church's own layout; missing for the standard centred column. */
+      layout?: DefaultLayout;
+      shadow?: TextShadow;
+      style: SlideStyle;
+    }
+  | {
+      /** A picture, video or page of a guest's slides, filling the screen. */
+      kind: "media";
+      /** Full path of the file on this computer. */
+      path: string;
+      video: boolean;
+      style: SlideStyle;
+    }
+  | {
+      /** A page of the operator's own freeform slides, with full paths. */
+      kind: "freeform";
+      page: FreeformPage;
+      style: SlideStyle;
+    };
+
+/** What fills a freeform page behind its layers. */
+/** "usual" (announcement pages only) uses the announcements background
+ * from Settings, or the schedule part's own. */
+export type PageBackground = { kind: "color"; color: string } | { kind: "file"; path: string } | { kind: "usual" };
+
+export type ShapeKind = "rectangle" | "rounded" | "ellipse" | "line";
+
+export type LayerContent =
+  | {
+      kind: "text";
+      text: string;
+      font: FontChoice;
+      color: string;
+      bold: boolean;
+      italic: boolean;
+      align: Align;
+      vertical: Vertical;
+      shadow: boolean;
+      /** px on the stage; under 40 (30 pt) the studio warns. */
+      size: number;
+    }
+  | { kind: "picture"; path: string }
+  | { kind: "shape"; shape: ShapeKind; color: string }
+  /** `videoId`, `start` and `player` (the app's own player page on 127.0.0.1) are filled in for the screen only. */
+  | { kind: "youtube"; url: string; videoId?: string; start?: number; player?: string };
+
+/** One layer of a freeform page: a box on the 1920 × 1080 stage. */
+export type Layer = {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** 0 to 100. */
+  opacity: number;
+} & LayerContent;
+
+export interface FreeformPage {
+  id: string;
+  background: PageBackground;
+  /** First is at the back. */
+  layers: Layer[];
+}
+
+/** A PowerPoint file brought in as freeform slides. */
+export interface PptxImport {
+  file: string;
+  title: string;
+  pages: number;
+  /** What couldn't come in, in words, or empty. */
+  leftOut: string;
+}
+
+export interface FreeformSet {
+  format?: string;
+  formatVersion?: number;
+  title: string;
+  pages: FreeformPage[];
+}
+
+export interface FreeformSummary {
+  file: string;
+  title: string;
+  pages: number;
+}
+
+/** The remote control page for a phone or tablet, as Settings shows it. */
+export interface RemoteInfo {
+  on: boolean;
+  pin: string;
+  port: number;
+  running: boolean;
+  /** What to type on the phone, e.g. "http://192.168.1.20:8484". */
+  address: string | null;
+  error: string | null;
+}
+
+/** A reading: a passage from a book, in the writings/ folder. */
+export interface WritingSummary {
+  file: string;
+  /** Its reference, e.g. "Acts of the Apostles, page 9, paragraphs 1–2". */
+  title: string;
+  paragraphs: number;
+  /** Its first few words. */
+  start: string;
+}
+
+/** One line of slide text. `verse` is a Bible verse number, drawn as superscript. */
+export interface SlideLine {
+  verse?: string;
+  text: string;
+}
+
+export interface SlideHeading {
+  text: string;
+  /** px, never below 40 (30 pt). */
+  size: number;
+  /** Height in px the heading takes at the top of the text area. */
+  space: number;
+}
+
+export type Align = "left" | "center" | "right";
+
+/** A box on the 1920 × 1080 stage, in px. */
+export interface BoxPlace {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A block of text on the stage: top left corner, width, size in px, lining up. */
+export interface TextPlace {
+  x: number;
+  y: number;
+  width: number;
+  size: number;
+  align: Align;
+}
+
+export interface DefaultLayout {
+  logo: BoxPlace;
+  heading: TextPlace;
+  wording: TextPlace;
+}
+export type Vertical = "top" | "middle" | "bottom";
+
+/** How slide words look, ready to draw (font file as a full path). */
+export interface TextLook {
+  /** "serif" for the serif font; missing for the standard font. */
+  family?: string;
+  fontFile?: string;
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  align: Align;
+  vertical: Vertical;
+  shadow: boolean;
+  cornerSpot: Spot;
+  footerSpot: Spot;
+  /** #rrggbb for words marked with RED_MARK; missing when there are none. */
+  redColor?: string;
+}
+
+/** Put in front of each word Jesus spoke when the red letters option is on. */
+export const RED_MARK = "\uE000";
+
+/** The red letters option for Bible passages. */
+export interface RedLetters {
+  on: boolean;
+  /** #rrggbb. */
+  color: string;
+}
+
+export type ShadowKind = "soft" | "strong" | "outline" | "glow" | "none";
+/** The shadow behind the default slide's words. */
+export interface TextShadow {
+  kind: ShadowKind;
+  /** #rrggbb */
+  color: string;
+}
+
+/** One of six places along the top or bottom edge of a slide. */
+export type Spot = "topLeft" | "topCenter" | "topRight" | "bottomLeft" | "bottomCenter" | "bottomRight";
+
+export type FontChoice = { kind: "standard" } | { kind: "serif" } | { kind: "file"; path: string };
+
+/** How the words of one kind of slide look (paths relative to the library). */
+export interface TextStyle {
+  font: FontChoice;
+  /** #rrggbb */
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  align: Align;
+  vertical: Vertical;
+  shadow: boolean;
+  /** Automatic sizing grows words up to this, in px. */
+  maxSize: number;
+  /** A fixed size in px instead of automatic sizing (never below 40). */
+  size?: number;
+}
+
+export type NumberPlace = "topRight" | "topLeft" | "bottomLeft" | "bottomRight" | "off";
+
+export type TransitionKind = "cut" | "fade" | "fadeThroughBlack";
+
+export interface Transition {
+  kind: TransitionKind;
+  millis: number;
+}
+
+export interface SlideStyle {
+  /** Full path of a background picture or video on this computer. */
+  background?: string;
+  transition: Transition;
+}
+
+export interface SavedDisplay {
+  name: string | null;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface DisplayView {
+  label: string;
+  display: SavedDisplay;
+  isPrimary: boolean;
+  isSanctuary: boolean;
+  isSuggested: boolean;
+}
+
+export interface SanctuaryStatus {
+  chosen: boolean;
+  connected: boolean;
+  showing: boolean;
+  wanted: boolean;
+  label: string | null;
+}
+
+export interface ChurchSettings {
+  churchName: string;
+  ccliLicenseNumber: string;
+}
+
+export interface FileProblem {
+  file: string;
+  problem: string;
+}
+
+export interface LibraryView {
+  path: string;
+  church: ChurchSettings;
+  hymnCount: number;
+  hymnalProblems: FileProblem[];
+  /** The church's fonts, the only ones offered in font lists. */
+  fonts: LibraryFont[];
+}
+
+/** A font file in the library's settings/fonts folder. */
+export interface LibraryFont {
+  /** Relative to the library. */
+  path: string;
+  /** The font's own name, e.g. "Lora Bold". */
+  name: string;
+}
+
+export interface Overview {
+  appVersion: string;
+  library: LibraryView | null;
+  displays: DisplayView[];
+  sanctuary: SanctuaryStatus;
+  live: LiveView;
+  crashReports: {
+    /** False in a build made without a Sentry DSN. */
+    available: boolean;
+    /** null until the operator has been asked on this computer. */
+    enabled: boolean | null;
+  };
+}
+
+/** Names something that can be shown. Saved in schedule files. */
+export type ItemRef =
+  | { kind: "defaultSlide" }
+  | { kind: "hymn"; number: number }
+  | { kind: "passage"; reference: string }
+  | { kind: "song"; file: string }
+  | { kind: "announcements" }
+  | { kind: "media"; path: string }
+  | { kind: "deck"; path: string }
+  | { kind: "freeform"; file: string }
+  | { kind: "writing"; file: string };
+
+/** A string that is the same for two ItemRefs that name the same item. */
+export function itemKey(item: ItemRef): string {
+  switch (item.kind) {
+    case "hymn":
+      return `hymn:${item.number}`;
+    case "passage":
+      return `passage:${item.reference}`;
+    case "song":
+      return `song:${item.file}`;
+    case "freeform":
+      return `freeform:${item.file}`;
+    case "writing":
+      return `writing:${item.file}`;
+    case "media":
+    case "deck":
+      return `${item.kind}:${item.path}`;
+    case "defaultSlide":
+    case "announcements":
+      return item.kind;
+  }
+}
+
+export interface Slide {
+  label: string;
+  section?: number;
+  verseNumber?: number;
+  content: OutputContent;
+}
+
+export interface Presentation {
+  title: string;
+  slides: Slide[];
+}
+
+export interface NextView {
+  label: string;
+  content: OutputContent;
+}
+
+export interface LiveView {
+  content: OutputContent;
+  item: ItemRef | null;
+  title: string | null;
+  slide: number;
+  slideCount: number;
+  slideLabel: string | null;
+  /** Id of the schedule entry the live item came from. */
+  scheduleEntry: string | null;
+  black: boolean;
+  clear: boolean;
+  next: NextView | null;
+}
+
+export type LiveControl =
+  | { kind: "black"; on: boolean }
+  | { kind: "clear"; on: boolean }
+  | { kind: "testPattern" }
+  | { kind: "defaultBackground" };
+
+export interface EntryOptions {
+  transition?: Transition;
+  background?: string;
+  hideCredit?: boolean;
+  /** Its own font, colour, alignment and size. */
+  textStyle?: TextStyle;
+}
+
+export interface ScheduleEntry {
+  /** Empty for a new entry; the app gives it an id when saved. */
+  id: string;
+  label: string;
+  item?: ItemRef;
+  options?: EntryOptions;
+}
+
+export interface Schedule {
+  format: string;
+  formatVersion: number;
+  title: string;
+  date: string;
+  template: string;
+  entries: ScheduleEntry[];
+}
+
+export interface EntryView {
+  id: string;
+  description: string | null;
+  problem: string | null;
+}
+
+/** Another computer that has the schedule open (its marker file). */
+export interface OpenMarker {
+  computerId: string;
+  computerName: string;
+  /** Local time on that computer, YYYY-MM-DD HH:MM. */
+  openedAt: string;
+}
+
+export interface FileCheck {
+  /** Path inside the library. */
+  path: string;
+  state: "present" | "notDownloaded" | "missing";
+  /** Labels of the schedule entries that use it. */
+  usedBy: string[];
+}
+
+export interface SyncCheck {
+  alsoOpen: OpenMarker | null;
+  files: FileCheck[];
+}
+
+export interface ScheduleView {
+  file: string;
+  template: boolean;
+  schedule: Schedule;
+  entries: EntryView[];
+  sync: SyncCheck;
+}
+
+export interface ScheduleSummary {
+  file: string;
+  title: string;
+  date: string;
+}
+
+export interface ScheduleList {
+  schedules: ScheduleSummary[];
+  templates: ScheduleSummary[];
+  open: ScheduleView | null;
+}
+
+export type ContentKind = "defaultSlide" | "announcements" | "songs" | "bible" | "media" | "writings";
+
+/** How slides look: settings/look.json in the library. Paths are relative to the library. */
+export interface Look {
+  defaultSlide: {
+    background?: string;
+    logo?: string;
+    /** Empty means the church name. */
+    heading: string;
+    wording: string[];
+    font?: string;
+    /** #rrggbb; empty or missing is white. */
+    color?: string;
+    layout?: DefaultLayout;
+    shadow?: TextShadow;
+  };
+  backgrounds: { songs?: string; bible?: string; announcements?: string; writings?: string };
+  transitions: Record<ContentKind, Transition>;
+  creditPlacement: CreditPlacement;
+  textStyles: { songs: TextStyle; bible: TextStyle; announcements: TextStyle; writings: TextStyle };
+  /** Show the hymn or song's name on its first slide. */
+  songTitle: boolean;
+  hymnNumber: NumberPlace;
+  bibleReference: Spot;
+  /** Where a reading's reference goes. */
+  writingReference: Spot;
+  /** Missing until changed: off, in #ff5c5c. */
+  redLetters?: RedLetters;
+}
+
+/** An added song in the library's songs folder. */
+export interface SongSummary {
+  file: string;
+  title: string;
+}
+
+export interface SongImport {
+  added: string[];
+  failed: { file: string; problem: string }[];
+}
+
+export type CreditPlacement = "first" | "last" | "off";
+
+/** One song in the CCLI usage report. */
+export interface CcliReportRow {
+  title: string;
+  ccliSongNumber: string;
+  hymnNumber: number | null;
+  timesUsed: number;
+  dates: string[];
+}
+
+export type FilePurpose = "background" | "logo" | "font" | "picture";
+
+export interface ImportReport {
+  added: number;
+  updated: number;
+  unchanged: number;
+  failed: FileProblem[];
+  warnings: FileProblem[];
+}
+
+export interface HymnSummary {
+  number: number;
+  title: string;
+  file: string;
+}
+
+export interface Section {
+  kind: string;
+  number: number | null;
+  label: string;
+  lines: string[];
+}
+
+export interface Song {
+  number: number | null;
+  title: string;
+  credits: {
+    author: string | null;
+    music: string | null;
+    copyright: string | null;
+    ccliSongNumber: string | null;
+  };
+  sections: Section[];
+  warnings: string[];
+}
+
+export interface Verse {
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+export interface Passage {
+  reference: string;
+  version: string;
+  book: string;
+  verses: Verse[];
+}
+
+export type MediaKind = "picture" | "video" | "deck" | "youtube";
+
+/** A picture, video or guest's slides in the library's media folder. */
+export interface MediaEntry {
+  /** Path inside the library, e.g. "media/Baptism.mp4". */
+  path: string;
+  name: string;
+  kind: MediaKind;
+  pages?: number;
+}
+
+export interface MediaImport {
+  added: string[];
+  failed: { file: string; problem: string }[];
+}
+
+export type MediaControl =
+  | { action: "play" }
+  | { action: "pause" }
+  | { action: "restart" }
+  | { action: "volume"; percent: number };
+
+/** Sent to both windows when the operator uses the video controls. */
+export interface MediaEvent {
+  control: MediaControl;
+  volume: number;
+}
+
+export const api = {
+  getOverview: () => invoke<Overview>("get_overview"),
+  setSanctuaryDisplay: (display: SavedDisplay) => invoke<void>("set_sanctuary_display", { display }),
+  openOutput: () => invoke<void>("open_output"),
+  closeOutput: () => invoke<void>("close_output"),
+  chooseLibrary: (path: string) =>
+    invoke<{ outcome: "opened" | "createdHere" | "createdInside"; path: string }>("choose_library", { path }),
+  saveChurchSettings: (settings: ChurchSettings) => invoke<void>("save_church_settings", { settings }),
+  setCrashReports: (enabled: boolean) => invoke<void>("set_crash_reports", { enabled }),
+  importHymnal: (path: string) => invoke<ImportReport>("import_hymnal", { path }),
+  searchHymns: (query: string) => invoke<HymnSummary[]>("search_hymns", { query }),
+  getHymn: (number: number) => invoke<Song>("get_hymn", { number }),
+  lookupBible: (reference: string) => invoke<Passage>("lookup_bible", { reference }),
+  getPresentation: (item: ItemRef, scheduleEntry: string | null = null) =>
+    invoke<Presentation>("get_presentation", { item, scheduleEntry }),
+  goLive: (item: ItemRef, slide: number, scheduleEntry: string | null = null) =>
+    invoke<LiveView>("go_live", { item, slide, scheduleEntry }),
+  step: (forward: boolean) => invoke<LiveView>("step", { forward }),
+  stepItem: (forward: boolean) => invoke<LiveView>("step_item", { forward }),
+  goToVerse: (n: number) => invoke<LiveView>("go_to_verse", { n }),
+  liveControl: (control: LiveControl) => invoke<LiveView>("live_control", { control }),
+  getLiveView: () => invoke<LiveView>("get_live_view"),
+  getLive: () => invoke<OutputContent>("get_live"),
+  getLook: () => invoke<Look>("get_look"),
+  saveLook: (look: Look) => invoke<Look>("save_look", { look }),
+  bringInFile: (path: string, purpose: FilePurpose) => invoke<string>("bring_in_file", { path, purpose }),
+  removeFont: (path: string) => invoke<void>("remove_font", { path }),
+  listSchedules: () => invoke<ScheduleList>("list_schedules"),
+  newSchedule: (template: string | null, date: string, title: string | null = null) =>
+    invoke<ScheduleView>("new_schedule", { template, date, title }),
+  openSchedule: (file: string, template: boolean) => invoke<ScheduleView>("open_schedule", { file, template }),
+  saveSchedule: (schedule: Schedule) => invoke<ScheduleView>("save_schedule", { schedule }),
+  saveAsTemplate: (title: string) => invoke<ScheduleSummary>("save_as_template", { title }),
+  duplicateTemplate: (file: string, title: string) => invoke<ScheduleSummary>("duplicate_template", { file, title }),
+  renameTemplate: (file: string, title: string) => invoke<ScheduleSummary>("rename_template", { file, title }),
+  deleteTemplate: (file: string) => invoke<void>("delete_template", { file }),
+  deleteSchedule: (file: string) => invoke<void>("delete_schedule", { file }),
+  /** The schedules and templates that use an item, by name. */
+  itemUses: (item: ItemRef) => invoke<string[]>("item_uses", { item }),
+  closeSchedule: () => invoke<void>("close_schedule"),
+  getSchedule: () => invoke<ScheduleView | null>("get_schedule"),
+  downloadFiles: () => invoke<number>("download_files"),
+  saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
+  openProblemPage: () => invoke<void>("open_problem_page"),
+  searchSongs: (query: string) => invoke<SongSummary[]>("search_songs", { query }),
+  getSongText: (file: string) => invoke<string>("get_song_text", { file }),
+  saveSong: (file: string | null, text: string) => invoke<string>("save_song", { file, text }),
+  addSongFiles: (paths: string[]) => invoke<SongImport>("add_song_files", { paths }),
+  /** The announcement pages: a freeform set kept in the announcements folder. */
+  getAnnouncements: () => invoke<FreeformSet>("get_announcements"),
+  saveAnnouncements: (pages: FreeformSet) => invoke<void>("save_announcements", { pages }),
+  listMedia: () => invoke<MediaEntry[]>("list_media"),
+  listFreeform: () => invoke<FreeformSummary[]>("list_freeform"),
+  getFreeform: (file: string) => invoke<FreeformSet>("get_freeform", { file }),
+  saveFreeform: (file: string, set: FreeformSet) => invoke<void>("save_freeform", { file, set }),
+  /** Brings in a PowerPoint (.pptx) file as new freeform slides. */
+  importPptx: (path: string) => invoke<PptxImport>("import_pptx", { path }),
+  createFreeform: (title: string) => invoke<FreeformSummary>("create_freeform", { title }),
+  duplicateFreeform: (file: string, title: string) => invoke<FreeformSummary>("duplicate_freeform", { file, title }),
+  renameFreeform: (file: string, title: string) => invoke<FreeformSummary>("rename_freeform", { file, title }),
+  deleteFreeform: (file: string) => invoke<void>("delete_freeform", { file }),
+  getRemote: () => invoke<RemoteInfo>("get_remote"),
+  setRemote: (on: boolean, port: number) => invoke<RemoteInfo>("set_remote", { on, port }),
+  newRemotePin: () => invoke<RemoteInfo>("new_remote_pin"),
+  listWritings: () => invoke<WritingSummary[]>("list_writings"),
+  writingBooks: () => invoke<string[]>("writing_books"),
+  /** A passage as text, each paragraph ending with {Book page.paragraph}. */
+  getWritingText: (file: string) => invoke<string>("get_writing_text", { file }),
+  /** Saves pasted text as a new passage (file null) or over `file`. */
+  saveWriting: (file: string | null, text: string, book: string, page: number, paragraph: number) =>
+    invoke<WritingSummary>("save_writing", { file, text, book, page, paragraph }),
+  deleteWriting: (file: string) => invoke<void>("delete_writing", { file }),
+  addMediaFiles: (paths: string[]) => invoke<MediaImport>("add_media_files", { paths }),
+  /** Saves a YouTube link in media/; returns its path in the library. */
+  addYoutubeLink: (name: string, url: string) => invoke<string>("add_youtube_link", { name, url }),
+  readPdf: (path: string) => invoke<ArrayBuffer>("read_pdf", { path }),
+  startDeck: () => invoke<string>("start_deck"),
+  addDeckPage: (folder: string, page: number, png: Uint8Array) =>
+    invoke<void>("add_deck_page", png, { headers: { "deck-folder": folder, "deck-page": String(page) } }),
+  finishDeck: (folder: string, name: string) => invoke<string>("finish_deck", { folder, name }),
+  cancelDeck: (folder: string) => invoke<void>("cancel_deck", { folder }),
+  mediaControl: (control: MediaControl) => invoke<number>("media_control", { control }),
+  getMediaVolume: () => invoke<number>("get_media_volume"),
+  ccliReport: (from: string, to: string) => invoke<CcliReportRow[]>("ccli_report", { from, to }),
+  saveCcliReport: (from: string, to: string, path: string) =>
+    invoke<void>("save_ccli_report", { from, to, path }),
+};
+
+/** Turns an error from invoke into a sentence to show. */
+export function errorText(e: unknown): string {
+  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+}

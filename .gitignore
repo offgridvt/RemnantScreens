@@ -1,0 +1,25 @@
+# Build output
+/target/
+/dist/
+/src-tauri/target/
+
+# Tauri generates these schemas on every build; they are not edited by hand.
+/src-tauri/gen/
+
+# Node
+node_modules/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# Local environment files
+.env
+.env.*
+
+# Never commit a real church hymnal or library by accident.
+/RemnantScreens Library/

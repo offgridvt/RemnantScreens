@@ -1,0 +1,49 @@
+name: Report a problem
+description: Something in RemnantScreens doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please don't paste song lyrics, announcements or other church content here; a short description is enough.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Open Setup
+        2. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: RemnantScreens version
+      description: Shown at the bottom of the Setup tab.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      options:
+        - Mac
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: displays
+    attributes:
+      label: Screens connected
+      description: For example "Mac mini, a 24-inch monitor and a projector over HDMI".
+  - type: dropdown
+    id: during-service
+    attributes:
+      label: Did this happen during a service?
+      options:
+        - "No"
+        - "Yes"

@@ -1,0 +1,712 @@
+// The order of service (left column). With no schedule open it lists the
+// library's schedules and templates and makes a new week's schedule from a
+// template. With one open it lists the entries in order:
+//
+// - click an entry to look at its slides (nothing goes live);
+// - double-click it, or press Enter, to send it to the sanctuary screen;
+// - the entry that is live is marked, and Next at the end of an item moves
+//   to the next entry (Shift+Right and Shift+Left jump between entries).
+//
+// Every edit (add, move, remove, rename, fill) is saved at once.
+
+import {
+  api,
+  itemKey,
+  type ItemRef,
+  type Schedule,
+  type ScheduleEntry,
+  type ScheduleList,
+  type ScheduleSummary,
+  type ScheduleView,
+} from "../shared/api";
+import { ask } from "@tauri-apps/plugin-dialog";
+import { ctx } from "./context";
+import { h } from "./dom";
+import { entryLookPanel, hasOwnLook } from "./entry-look";
+import { draggable, dropTarget, type DragPayload, type DropHalf } from "./drag";
+
+const DEFAULT_SLIDE: ItemRef = { kind: "defaultSlide" };
+
+/** Shows an item's slides in the matching library tab. Set by main.ts. */
+let showItem: (item: ItemRef) => void = () => {};
+
+let list: ScheduleList | null = null;
+let renamingId: string | null = null;
+/** The entry clicked last; its edit buttons show. */
+let focusedId: string | null = null;
+/** The entry whose Look panel is open. */
+let lookOpenId: string | null = null;
+/** The schedule file whose "open on another computer" warning was dismissed. */
+let alsoOpenDismissed: string | null = null;
+/** The template (file name) being renamed in the list. */
+let renamingTemplate: string | null = null;
+let newDate = nextSabbath();
+let newTemplate: string | null = null;
+
+const host = h("div", { class: "schedule-body" });
+
+/** The coming Saturday (today, if today is Saturday) as YYYY-MM-DD. */
+export function nextSabbath(today = new Date()): string {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function initSchedulePanel(show: (item: ItemRef) => void): HTMLElement {
+  showItem = show;
+  return host;
+}
+
+/** Reads the library's schedules again (after the library changes). */
+export async function loadSchedules() {
+  if (!ctx.overview?.library) {
+    list = null;
+    ctx.setSchedule(null);
+    return;
+  }
+  try {
+    list = await api.listSchedules();
+    if (!newTemplate || !list.templates.some((t) => t.file === newTemplate)) {
+      newTemplate = list.templates[0]?.file ?? null;
+    }
+    ctx.setSchedule(list.open);
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
+function copy(): Schedule {
+  return structuredClone(ctx.schedule!.schedule);
+}
+
+async function edit(change: (s: Schedule) => void) {
+  if (!ctx.schedule) return;
+  const s = copy();
+  change(s);
+  await ctx.saveSchedule(s);
+}
+
+function selectedItem(): ItemRef | null {
+  return ctx.selection?.item ?? null;
+}
+
+async function pick(entry: ScheduleEntry) {
+  focusedId = entry.id;
+  if (!entry.item) {
+    ctx.say(`"${entry.label}" has nothing in it yet. Pick a hymn, song, passage or the announcements, then press Put here.`);
+    render();
+    return;
+  }
+  await ctx.select(entry.item, 0, entry.id);
+  showItem(entry.item);
+}
+
+async function goLive(entry: ScheduleEntry) {
+  if (!entry.item) return;
+  await ctx.goLive(entry.item, 0, entry.id);
+  await pick(entry);
+}
+
+// ---------- no schedule open ----------
+
+function chooser(): HTMLElement {
+  if (!ctx.overview?.library) {
+    return h("p", { class: "hint" }, "Choose a library folder in Settings to make schedules.");
+  }
+  if (!list) return h("p", { class: "hint" }, "Loading…");
+  const templateSelect = h(
+    "select",
+    { onchange: (e: Event) => (newTemplate = (e.target as HTMLSelectElement).value || null) },
+    ...list.templates.map((t) => h("option", { value: t.file, selected: t.file === newTemplate }, t.title)),
+    h("option", { value: "", selected: newTemplate === null }, "Empty schedule"),
+  );
+  const dateInput = h("input", {
+    type: "date",
+    value: newDate,
+    onchange: (e: Event) => (newDate = (e.target as HTMLInputElement).value),
+  });
+  return h(
+    "div",
+    { class: "column" },
+    h(
+      "div",
+      { class: "new-schedule" },
+      h("label", {}, "New schedule for", dateInput),
+      h("label", {}, "From template", templateSelect),
+      h(
+        "button",
+        {
+          class: "btn primary",
+          onclick: async () => {
+            try {
+              ctx.setSchedule(await api.newSchedule(newTemplate, newDate));
+              await loadSchedules();
+            } catch (e) {
+              ctx.fail(e);
+            }
+          },
+        },
+        "Make schedule",
+      ),
+    ),
+    list.schedules.length > 0 && h("h3", {}, "Schedules"),
+    ...list.schedules.map((s) =>
+      h(
+        "div",
+        { class: "template-row" },
+        h(
+          "button",
+          { class: "list-item grow", onclick: () => void open(s.file, false) },
+          h("strong", {}, s.date || "No date"),
+          " ",
+          s.title,
+        ),
+        h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
+      ),
+    ),
+    h("h3", {}, "Templates"),
+    ...list.templates.map(templateRow),
+  );
+}
+
+/** One template in the list, with Copy, Rename and Delete. */
+function templateRow(t: ScheduleSummary): HTMLElement {
+  if (renamingTemplate === t.file) {
+    const input = h("input", {
+      class: "rename",
+      value: t.title,
+      "aria-label": "Template name",
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLInputElement).blur();
+        } else if (e.key === "Escape") {
+          renamingTemplate = null;
+          render();
+        }
+      },
+      onblur: (e: FocusEvent) => {
+        const value = (e.target as HTMLInputElement).value.trim();
+        renamingTemplate = null;
+        if (value && value !== t.title) void renameTemplate(t, value);
+        else render();
+      },
+    });
+    queueMicrotask(() => {
+      input.focus();
+      input.select();
+    });
+    return h("div", { class: "template-row" }, input);
+  }
+  return h(
+    "div",
+    { class: "template-row" },
+    h("button", { class: "list-item grow", title: "Change this template", onclick: () => void open(t.file, true) }, t.title),
+    h(
+      "button",
+      { class: "btn small", title: "Make a copy of this template", onclick: () => void duplicateTemplate(t) },
+      "Copy",
+    ),
+    h(
+      "button",
+      { class: "btn small", title: "Give this template a new name", onclick: () => ((renamingTemplate = t.file), render()) },
+      "Rename",
+    ),
+    h("button", { class: "btn small", title: "Delete this template", onclick: () => void deleteTemplate(t) }, "Delete"),
+  );
+}
+
+async function duplicateTemplate(t: ScheduleSummary) {
+  try {
+    const copy = await api.duplicateTemplate(t.file, `${t.title} copy`);
+    await loadSchedules();
+    // Start naming the copy straight away.
+    renamingTemplate = copy.file;
+    ctx.say(`Made a copy of "${t.title}". Type a name for it.`);
+    render();
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
+async function renameTemplate(t: ScheduleSummary, title: string) {
+  try {
+    const renamed = await api.renameTemplate(t.file, title);
+    if (newTemplate === t.file) newTemplate = renamed.file;
+    ctx.say(`Renamed "${t.title}" to "${renamed.title}".`);
+  } catch (e) {
+    ctx.fail(e);
+  }
+  await loadSchedules();
+}
+
+async function deleteTemplate(t: ScheduleSummary) {
+  const sure = await ask(
+    `Delete the template "${t.title}"? Schedules already made from it are kept. This can't be undone.`,
+    { title: "Delete template", kind: "warning", okLabel: "Delete", cancelLabel: "Keep it" },
+  );
+  if (!sure) return;
+  try {
+    await api.deleteTemplate(t.file);
+    ctx.say(`Deleted the template "${t.title}".`);
+  } catch (e) {
+    ctx.fail(e);
+  }
+  await loadSchedules();
+}
+
+async function deleteSchedule(s: ScheduleSummary) {
+  const name = `${s.date ? s.date + " " : ""}${s.title}`;
+  const sure = await ask(`Delete the schedule "${name}"? This can't be undone.`, {
+    title: "Delete schedule",
+    kind: "warning",
+    okLabel: "Delete",
+    cancelLabel: "Keep it",
+  });
+  if (!sure) return;
+  try {
+    await api.deleteSchedule(s.file);
+    ctx.say(`Deleted the schedule "${name}".`);
+  } catch (e) {
+    ctx.fail(e);
+  }
+  await loadSchedules();
+}
+
+async function removeEntry(entry: ScheduleEntry, index: number) {
+  const sure = await ask(`Remove "${entry.label}" from this schedule?`, {
+    title: "Remove from the schedule",
+    kind: "warning",
+    okLabel: "Remove",
+    cancelLabel: "Keep it",
+  });
+  if (!sure) return;
+  if (focusedId === entry.id) focusedId = null;
+  await edit((s) => s.entries.splice(index, 1));
+}
+
+/** Puts a dragged item or entry where it was dropped on entry `index`. */
+async function dropOnEntry(payload: DragPayload, half: DropHalf, index: number) {
+  const entries = ctx.schedule?.schedule.entries ?? [];
+  const target = entries[index];
+  if (payload.kind === "entry") {
+    const at = half === "top" ? index : index + 1;
+    if (at === payload.index || at === payload.index + 1) return;
+    await edit((s) => {
+      const [moved] = s.entries.splice(payload.index, 1);
+      if (moved) s.entries.splice(at > payload.index ? at - 1 : at, 0, moved);
+    });
+    return;
+  }
+  if (target && !target.item) {
+    // An empty part (such as "Opening hymn") is filled by what is dropped on it.
+    await edit((s) => setEntry(s, index, { item: payload.item }));
+    ctx.say(`Put ${payload.label} in "${target.label}".`);
+    return;
+  }
+  const at = half === "top" ? index : index + 1;
+  await edit((s) => s.entries.splice(at, 0, { id: "", label: payload.label, item: payload.item }));
+}
+
+async function open(file: string, template: boolean) {
+  try {
+    ctx.setSchedule(await api.openSchedule(file, template));
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
+// ---------- a schedule is open ----------
+
+function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
+  const view = ctx.schedule!.entries[index];
+  const live = ctx.live?.scheduleEntry === entry.id;
+  const selected = ctx.selection?.scheduleEntry === entry.id || focusedId === entry.id;
+  const count = ctx.schedule!.schedule.entries.length;
+  const sel = selectedItem();
+
+  let label: HTMLElement;
+  if (renamingId === entry.id) {
+    const input = h("input", {
+      class: "rename",
+      value: entry.label,
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLInputElement).blur();
+        } else if (e.key === "Escape") {
+          renamingId = null;
+          render();
+        }
+      },
+      onblur: (e: FocusEvent) => {
+        const value = (e.target as HTMLInputElement).value.trim();
+        renamingId = null;
+        if (value && value !== entry.label) void edit((s) => setEntry(s, index, { label: value }));
+        else render();
+      },
+    });
+    queueMicrotask(() => {
+      input.focus();
+      input.select();
+    });
+    label = input;
+  } else {
+    label = h("strong", { class: "entry-label" }, entry.label);
+  }
+
+  const detail = view?.problem
+    ? h("span", { class: "entry-problem" }, view.problem)
+    : view?.description && view.description !== entry.label
+      ? h("span", { class: "entry-detail" }, view.description)
+      : !entry.item
+        ? h("span", { class: "entry-detail muted" }, "Nothing in it yet")
+        : null;
+
+  const row = h(
+    "div",
+    {
+      class: `entry ${live ? "is-live" : ""} ${selected ? "selected" : ""} ${entry.item ? "" : "empty"}`,
+      onclick: () => void pick(entry),
+      ondblclick: () => void goLive(entry),
+      title: entry.item ? "Click to see the slides, double-click to go live, drag to move" : "Drag to move",
+    },
+    h(
+      "div",
+      { class: "entry-head" },
+      label,
+      hasOwnLook(entry) && h("span", { class: "badge", title: "Has its own background or transition" }, "Own look"),
+      live && h("span", { class: "badge live" }, "Live"),
+    ),
+    detail,
+    focusedId === entry.id &&
+    h(
+      "div",
+      { class: "entry-tools", onclick: (e: Event) => e.stopPropagation(), ondblclick: (e: Event) => e.stopPropagation() },
+      sel &&
+        (!entry.item || itemKey(entry.item) !== itemKey(sel)) &&
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: "Put the item you picked into this part of the service",
+            onclick: () => void edit((s) => setEntry(s, index, { item: sel })),
+          },
+          "Put here",
+        ),
+      h("button", { class: "btn small", title: "Rename", onclick: () => ((renamingId = entry.id), render()) }, "Rename"),
+      h(
+        "button",
+        { class: "btn small", title: "Move up", disabled: index === 0, onclick: () => void edit((s) => move(s, index, -1)) },
+        "↑",
+      ),
+      h(
+        "button",
+        { class: "btn small", title: "Move down", disabled: index === count - 1, onclick: () => void edit((s) => move(s, index, 1)) },
+        "↓",
+      ),
+      (entry.item?.kind === "hymn" || entry.item?.kind === "song") &&
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: "Show or leave off the small credit line on this song's slides",
+            onclick: () =>
+              void edit((s) => {
+                const e = s.entries[index];
+                if (!e) return;
+                const options = { ...e.options };
+                if (options.hideCredit) delete options.hideCredit;
+                else options.hideCredit = true;
+                e.options = options;
+              }),
+          },
+          entry.options?.hideCredit ? "Show credit" : "Hide credit",
+        ),
+      entry.item &&
+        h(
+          "button",
+          {
+            class: `btn small ${lookOpenId === entry.id ? "on" : ""}`,
+            title: "A background or transition for this part only",
+            onclick: () => ((lookOpenId = lookOpenId === entry.id ? null : entry.id), render()),
+          },
+          "Look",
+        ),
+      entry.item &&
+        h(
+          "button",
+          { class: "btn small", title: "Empty this part (keeps its name)", onclick: () => void edit((s) => setEntry(s, index, { item: undefined })) },
+          "Empty",
+        ),
+      entry.item?.kind !== "defaultSlide" &&
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: "Put the default slide into this part of the service",
+            onclick: () => void edit((s) => setEntry(s, index, { item: DEFAULT_SLIDE })),
+          },
+          "Default slide",
+        ),
+      h(
+        "button",
+        { class: "btn small", title: "Remove from the schedule", onclick: () => void removeEntry(entry, index) },
+        "✕",
+      ),
+    ),
+    focusedId === entry.id && lookOpenId === entry.id && entry.item && entryLookPanel(entry, index, edit),
+  );
+  if (renamingId !== entry.id) draggable(row, () => ({ kind: "entry", index, label: entry.label }));
+  return dropTarget(row, (payload, half) => void dropOnEntry(payload, half, index));
+}
+
+function move(s: Schedule, index: number, by: number) {
+  const [entry] = s.entries.splice(index, 1);
+  if (entry) s.entries.splice(index + by, 0, entry);
+}
+
+function setEntry(s: Schedule, index: number, change: Partial<ScheduleEntry>) {
+  const entry = s.entries[index];
+  if (!entry) return;
+  Object.assign(entry, change);
+  if (!entry.item) delete entry.item;
+}
+
+function openSchedule(): HTMLElement {
+  const view = ctx.schedule!;
+  const s = view.schedule;
+  const sel = selectedItem();
+  const heading = view.template ? `Template: ${s.title}` : `${s.date ? s.date + " · " : ""}${s.title}`;
+  return h(
+    "div",
+    { class: "column" },
+    h(
+      "div",
+      { class: "schedule-head" },
+      h("strong", {}, heading),
+      h(
+        "button",
+        {
+          class: "btn small",
+          title: "Back to the list of schedules",
+          onclick: async () => {
+            await api.closeSchedule();
+            ctx.setSchedule(null);
+            await loadSchedules();
+          },
+        },
+        "Close",
+      ),
+    ),
+    view.template && h("p", { class: "hint" }, "Changes here apply to new schedules made from this template."),
+    syncWarnings(view),
+    ...s.entries.map((e, i) => entryRow(e, i)),
+    dropTarget(
+      h(
+        "div",
+        { class: "schedule-end" },
+        s.entries.length === 0
+          ? "Empty. Drag a hymn, song, passage or other item here, or pick one and press Add picked item."
+          : "Drag items here to add them at the end",
+      ),
+      (payload) =>
+        void edit((x) => {
+          if (payload.kind === "item") x.entries.push({ id: "", label: payload.label, item: payload.item });
+          else {
+            const [moved] = x.entries.splice(payload.index, 1);
+            if (moved) x.entries.push(moved);
+          }
+        }),
+    ),
+    h(
+      "div",
+      { class: "row wrap" },
+      h(
+        "button",
+        {
+          class: "btn",
+          disabled: !sel,
+          title: "Add the item you picked to the end",
+          onclick: () =>
+            void edit((x) => x.entries.push({ id: "", label: ctx.selection!.presentation.title, item: sel! })),
+        },
+        "Add picked item",
+      ),
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Add the default slide to the end",
+          onclick: () => void edit((x) => x.entries.push({ id: "", label: "Default slide", item: DEFAULT_SLIDE })),
+        },
+        "Add default slide",
+      ),
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Add a part to fill in later, such as Prayer",
+          onclick: async () => {
+            await edit((x) => x.entries.push({ id: "", label: "New part" }));
+            const entries = ctx.schedule?.schedule.entries ?? [];
+            const last = entries[entries.length - 1];
+            if (last) {
+              renamingId = last.id;
+              focusedId = last.id;
+              render();
+            }
+          },
+        },
+        "Add part",
+      ),
+      !view.template &&
+        h(
+          "button",
+          {
+            class: "btn",
+            title: "Save this order as a template for later weeks",
+            onclick: async () => {
+              try {
+                const t = await api.saveAsTemplate(s.title);
+                ctx.say(`Saved the template "${t.title}".`);
+              } catch (e) {
+                ctx.fail(e);
+              }
+            },
+          },
+          "Save as template",
+        ),
+    ),
+  );
+}
+
+/** Checks the open schedule's files again. */
+async function checkAgain() {
+  try {
+    ctx.setSchedule(await api.getSchedule());
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
+/**
+ * Warnings for a library shared between computers: the schedule is open on
+ * another computer, or files it needs are missing or still in the cloud.
+ */
+function syncWarnings(view: ScheduleView): HTMLElement | false {
+  const other = view.sync.alsoOpen;
+  const files = view.sync.files;
+  const showOther = other && alsoOpenDismissed !== view.file;
+  if (!showOther && files.length === 0) return false;
+  const waiting = files.filter((f) => f.state === "notDownloaded");
+  return h(
+    "div",
+    { class: "sync-warnings" },
+    showOther &&
+      h(
+        "div",
+        { class: "warning" },
+        h(
+          "p",
+          {},
+          `This schedule is also open on ${other.computerName} (opened ${other.openedAt}). `,
+          "If both computers make changes, the one saved last wins. Make changes on one computer only.",
+        ),
+        h(
+          "button",
+          {
+            class: "btn small",
+            onclick: () => {
+              alsoOpenDismissed = view.file;
+              drawnFor = [];
+              render();
+            },
+          },
+          "OK",
+        ),
+      ),
+    files.length > 0 &&
+      h(
+        "div",
+        { class: "warning" },
+        h(
+          "p",
+          {},
+          files.length === 1
+            ? "A file this service needs is not ready on this computer:"
+            : `${files.length} files this service needs are not ready on this computer:`,
+        ),
+        h(
+          "ul",
+          {},
+          ...files.map((f) =>
+            h(
+              "li",
+              {},
+              h("code", {}, f.path),
+              f.state === "notDownloaded" ? " is still in the cloud" : " is missing",
+              f.usedBy.length > 0 ? ` (${f.usedBy.join(", ")})` : "",
+            ),
+          ),
+        ),
+        waiting.length > 0 &&
+          h(
+            "p",
+            { class: "hint" },
+            "Files in the cloud download when asked. Press Download now, then Check again in a minute.",
+          ),
+        files.length > waiting.length &&
+          h(
+            "p",
+            { class: "hint" },
+            "A missing file may have been moved or renamed, or not be in the library on this computer yet.",
+          ),
+        h(
+          "div",
+          { class: "row" },
+          waiting.length > 0 &&
+            h(
+              "button",
+              {
+                class: "btn small",
+                onclick: async () => {
+                  try {
+                    const n = await api.downloadFiles();
+                    ctx.say(n === 1 ? "Asked for 1 file to download." : `Asked for ${n} files to download.`);
+                    setTimeout(() => void checkAgain(), 5000);
+                  } catch (e) {
+                    ctx.fail(e);
+                  }
+                },
+              },
+              "Download now",
+            ),
+          h("button", { class: "btn small", onclick: () => void checkAgain() }, "Check again"),
+        ),
+      ),
+  );
+}
+
+let drawnFor: unknown[] = [];
+
+/** Redraws the panel when what it shows has changed. */
+export function render() {
+  // Keep a rename box from being thrown away while typing.
+  if ((renamingId || renamingTemplate) && host.querySelector("input.rename") === document.activeElement) return;
+  const key = [
+    ctx.schedule,
+    ctx.live?.scheduleEntry,
+    ctx.selection,
+    list,
+    ctx.overview?.library,
+    renamingId,
+    focusedId,
+    lookOpenId,
+    renamingTemplate,
+  ];
+  if (key.every((k, i) => k === drawnFor[i])) return;
+  drawnFor = key;
+  host.replaceChildren(ctx.schedule ? openSchedule() : chooser());
+}

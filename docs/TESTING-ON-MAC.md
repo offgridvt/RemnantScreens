@@ -1,0 +1,67 @@
+# Trying RemnantScreens on a Mac
+
+There are two ways to run it: download the app that GitHub builds automatically (easiest), or build it yourself from the code.
+
+## Option 1: download the built app
+
+1. Open https://github.com/offgridvt/RemnantScreens/actions and sign in to GitHub.
+2. Click the newest **CI** run for `main`, or for the pull request you want to try. It needs a green check mark.
+3. Scroll to **Artifacts** at the bottom and click **RemnantScreens-macOS**. A zip file downloads.
+4. Double-click the zip, then double-click the `.dmg` inside it, and drag **RemnantScreens** into **Applications**.
+5. The app isn't signed with an Apple Developer ID yet, so the first time you open it macOS will refuse ("Apple could not verify…"). To allow it:
+   - open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the RemnantScreens message, then confirm; or
+   - in Terminal, run `xattr -dr com.apple.quarantine /Applications/RemnantScreens.app` and open it again.
+
+   You only do this once per downloaded version.
+
+The download works on both Apple silicon and Intel Macs.
+
+## Option 2: build it from the code
+
+This installs developer tools on the Mac (about 3 GB).
+
+```sh
+xcode-select --install                                   # Apple's command line tools
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust
+# Install Node.js 22 from https://nodejs.org (or with Homebrew: brew install node)
+
+git clone https://github.com/offgridvt/RemnantScreens.git
+cd RemnantScreens
+npm ci
+npm run tauri dev        # runs the app; the first build takes several minutes
+```
+
+## What to check
+
+With the Mac connected to its own monitor and the sanctuary screen:
+
+1. **Studio window.** It opens as a normal window on the main screen. You can resize and move it. The green button zooms it but does not make it full screen.
+2. **Library.** In **Settings → Choose a different folder…**, pick a folder in iCloud Drive (an empty one, or one where RemnantScreens can make a `RemnantScreens Library` folder). Type the church name and CCLI license number and click **Save**.
+3. **Hymnal.** Click **Import hymnal folder…** and choose the folder with your hymn files. The message tells you how many were added and lists any files it couldn't read. To try with the samples instead, choose `samples/hymnal` from the code.
+4. **Sanctuary display.** In **Settings → Sanctuary display**, click **Use for sanctuary** next to the projector or TV, then **Turn output on**. The sanctuary screen shows the default slide. Check that there is no menu bar, Dock or mouse pointer on it, and that the studio window stays where it was and you can keep typing in it. **Show test picture** in the same place shows the test picture.
+5. **Displays and Spaces.** While the output is on, unplug the sanctuary screen: the output hides and the studio window says so. Plug it back in: the output comes back by itself. Press F3 (Mission Control) or swipe between desktops: the sanctuary output should stay put.
+6. **Hymns and Bible.** Show a hymn: its name is at the top of the first slide and its number is in a corner of every slide. Look up `John 3:16-18`, and try a mistake such as `John 30:1`; the message explains it.
+7. **Background only.** Press Esc, or the Background only button: the sanctuary screen shows the default slide's background with no words or logo. Press Next: the item that was live carries on.
+8. **Schedule.** Drag a hymn and a passage into the order of service, press Add default slide (or Default slide on a part), drag parts to new places, remove a part ("Are you sure?"), and delete an old schedule. Under Templates, use Copy, Rename and Delete on a template.
+9. **Look of the words.** In Settings → Look of the words, change the font, colour and line-up for hymns, Bible passages and announcements, and try a fixed size under 30 pt (a warning shows). Put the hymn number bottom left or bottom right, and the Bible reference in each of the six places. Turn on red letters and show Matthew 5:3-12.
+10. **Fonts.** Settings → Fonts → Load font files…: pick a `.ttf` or `.otf` file. It shows with a sample, and it is offered in every font list (Look of the words, Default slide, freeform text). Remove takes it out.
+11. **Default slide.** Settings → Default slide → Layout → My own: drag the logo, heading and wording on the preview, drag a box near the middle (it snaps, with a line), and try Centre across and Centre up and down. Under Shadow, try strong, outline, glow and none over the real seasonal photo. Then press D.
+12. **Freeform.** In the Freeform tab, make a set, add text (with some words bold and a bullet list), a picture, a shape and a second page, drag and resize them, and go live. Make a picture bigger than the screen and try Fill the screen and Fit on the screen with a tall phone photo. Put the set in the schedule with Put here.
+13. **Announcements.** In the Announcements tab, make an announcement with some words bold, a bullet list, two paragraphs and a photo, and check the preview.
+14. **PowerPoint.** Freeform → Bring in PowerPoint…: pick one of the church's real `.pptx` files. Check what came across and what the message says was left out, then change a text box.
+15. **YouTube.** Media → Add YouTube link…: paste a link, put it in the schedule and go live with the internet on. Also add a YouTube layer on a freeform page. The video should play on the sanctuary screen (the studio shows a placeholder). Check the sound, and whether YouTube shows ads or controls.
+16. **Readings.** Copy a paragraph or two with a reference code at the end of each (such as `{AA 9.1}`), paste it in the Readings tab and save. Go live: each slide shows "The Acts of the Apostles, page 9, paragraph 1". Settings gives readings their own background and reference spot.
+17. **Remote control.** Settings → Remote control → Let a phone or tablet control the slides. If macOS asks whether RemnantScreens may accept incoming network connections, choose Allow. On a phone on the same Wi-Fi as the Mac, open the address shown and type the PIN. Try Next, Previous, Background only, Default slide and tapping a part of the order of service, and check that the studio and the sanctuary screen follow. New PIN should sign the phone out. Church Wi-Fi that keeps devices apart ("guest" or "client isolation") will stop the phone reaching the Mac; then the phone needs the same network as the Mac.
+18. **Restart.** Quit and reopen. The library, church settings and sanctuary display are remembered.
+
+## If the sanctuary output is in the wrong place
+
+Quit RemnantScreens, then open Terminal and run:
+
+```sh
+/Applications/RemnantScreens.app/Contents/MacOS/*
+```
+
+Turn the output on. Terminal prints a line starting with `[sanctuary]` that lists the display's size and position and the screens macOS reports. Copy that line into the issue.
+
+Please report anything odd as an issue on GitHub (Issues → New issue → Report a problem). Screenshots help, but leave out song words and church content.

@@ -1,0 +1,335 @@
+// The studio (operator) window. A normal, resizable window: it is never made
+// full screen, and the operator can keep working here (or in other apps)
+// while something is on the sanctuary screen. Nothing on the sanctuary
+// screen changes until the operator sends something (Go live, Next,
+// Previous, a shortcut).
+//
+// Layout (plan, "Studio window layout"):
+//
+//   toolbar: display status | output on/off | Default slide | Background only | Clear text
+//   +------------------+---------------------------+-----------------+
+//   | Order of service | Library (tabs, search,    | Live            |
+//   |                  |  slides of the selection) +-----------------+
+//   |                  |                           | Next            |
+//   +------------------+---------------------------+-----------------+
+//   message bar
+
+import { listen } from "@tauri-apps/api/event";
+import { api, type LiveView, type OutputContent } from "../shared/api";
+import { plainText, Stage } from "../shared/render";
+import { announcementsTab, leaveAnnouncementsTab, reloadAnnouncements } from "./announcements";
+import { bibleTab, focusBibleSearch, showReference } from "./bible";
+import { ctx } from "./context";
+import { h } from "./dom";
+import { focusHymnSearch, hymnsTab, searchHymns } from "./hymns";
+import { settingsTab } from "./settings";
+import { initSchedulePanel, loadSchedules, render as renderSchedule } from "./schedule";
+import { searchSongs, songsTab } from "./songs";
+import { installShortcuts } from "./shortcuts";
+import { freeformTab, reloadFreeform } from "./freeform";
+import { mediaTab, reloadMedia } from "./media";
+import { videoControls } from "./video-controls";
+import { reloadWritings, writingsTab } from "./writings";
+import "./studio.css";
+
+type Tab = "hymns" | "songs" | "bible" | "writings" | "announcements" | "media" | "freeform" | "settings";
+let tab: Tab = "hymns";
+
+// ---------- layout ----------
+
+const app = document.getElementById("app")!;
+const statusDot = h("span", { class: "dot" });
+const statusText = h("span", { class: "status-text" });
+const outputButton = h("button", { class: "btn", onclick: () => void toggleOutput() });
+// Background only: the default slide's background with no words or logo (Esc).
+// There is no black screen button.
+const backgroundButton = h(
+  "button",
+  {
+    class: "btn",
+    title: "Show the default slide's background with no words or logo (Esc)",
+    onclick: () => void ctx.control({ kind: "defaultBackground" }),
+  },
+  "Background only",
+);
+const clearButton = h(
+  "button",
+  {
+    class: "btn toggle",
+    title: "Take the words off the screen but keep the background (C)",
+    onclick: () => void ctx.control({ kind: "clear", on: !ctx.live?.clear }),
+  },
+  "Clear text",
+);
+const defaultButton = h(
+  "button",
+  { class: "btn", title: "Send the default slide (D)", onclick: () => void ctx.goDefaultSlide() },
+  "Default slide",
+);
+const tabBar = h("nav", { class: "tabs" });
+const tabBody = h("div", { class: "tab-body" });
+const schedulePanel = h(
+  "section",
+  { class: "panel schedule" },
+  h("h2", {}, "Order of service"),
+  initSchedulePanel((item) => {
+    if (item.kind === "hymn") setTab("hymns");
+    else if (item.kind === "song") setTab("songs");
+    else if (item.kind === "announcements") setTab("announcements");
+    else if (item.kind === "media" || item.kind === "deck") setTab("media");
+    else if (item.kind === "freeform") setTab("freeform");
+    else if (item.kind === "writing") setTab("writings");
+    else if (item.kind === "passage") {
+      showReference(item.reference);
+      setTab("bible");
+    }
+  }),
+);
+const livePreviewHost = h("div", { class: "preview live-preview" });
+const liveCaption = h("p", { class: "caption" });
+const nextPreviewHost = h("div", { class: "preview next-preview" });
+const nextCaption = h("p", { class: "caption" });
+const prevButton = h("button", { class: "btn", title: "Previous slide (Left arrow)", onclick: () => void ctx.step(false) }, "◀ Previous");
+const nextButton = h("button", { class: "btn primary", title: "Next slide (Right arrow or Space)", onclick: () => void ctx.step(true) }, "Next ▶");
+const message = h("div", { class: "message" });
+const crashAsk = h("div", { class: "crash-ask", hidden: true });
+// The Live preview plays a live video (muted) so the operator can see it;
+// the Next preview only shows its first picture.
+const livePreview = new Stage(livePreviewHost, true, true);
+const nextPreview = new Stage(nextPreviewHost, true);
+const videoBar = videoControls(livePreview);
+ctx.setMessageElement(message);
+
+app.append(
+  h(
+    "header",
+    { class: "toolbar" },
+    h("div", { class: "status" }, statusDot, statusText),
+    outputButton,
+    h("span", { class: "spacer" }),
+    defaultButton,
+    backgroundButton,
+    clearButton,
+  ),
+  h(
+    "main",
+    { class: "grid" },
+    schedulePanel,
+    h("section", { class: "panel library" }, tabBar, tabBody),
+    h(
+      "aside",
+      { class: "panel live-column" },
+      h("h2", {}, "Live"),
+      livePreviewHost,
+      liveCaption,
+      videoBar.element,
+      h("div", { class: "row nav" }, prevButton, nextButton),
+      h("h2", {}, "Next"),
+      nextPreviewHost,
+      nextCaption,
+    ),
+  ),
+  message,
+  crashAsk,
+);
+
+// ---------- first start: crash reports ----------
+
+/** Asks once per computer whether to send crash reports (plan: opt-in). */
+function renderCrashAsk() {
+  const c = ctx.overview?.crashReports;
+  const ask = !!c && c.available && c.enabled === null;
+  crashAsk.hidden = !ask;
+  if (!ask || crashAsk.childElementCount > 0) return;
+  const answer = async (enabled: boolean) => {
+    try {
+      await api.setCrashReports(enabled);
+      ctx.say(enabled ? "Crash reports are on. You can turn them off in Settings." : "Crash reports are off. You can turn them on in Settings.");
+    } catch (e) {
+      ctx.fail(e);
+    }
+    await ctx.refresh();
+  };
+  crashAsk.append(
+    h("strong", {}, "Send crash reports?"),
+    h(
+      "p",
+      {},
+      "If RemnantScreens crashes, it can send a report to its developers through Sentry: the app's version, your computer's system and where in the app it happened. No songs, schedules, announcements or names are sent.",
+    ),
+    h(
+      "div",
+      { class: "row" },
+      h("button", { class: "btn primary", onclick: () => void answer(true) }, "Send crash reports"),
+      h("button", { class: "btn", onclick: () => void answer(false) }, "Don't send"),
+    ),
+  );
+}
+
+
+// ---------- toolbar ----------
+
+function renderStatus() {
+  const s = ctx.overview?.sanctuary;
+  let text = "Sanctuary display: not chosen yet (see Settings)";
+  let state = "off";
+  if (s?.chosen && !s.connected) {
+    text = "Sanctuary display not connected";
+    state = s.wanted ? "warn" : "off";
+  } else if (s?.chosen && s.connected) {
+    text = `Sanctuary: ${s.label ?? "connected"}${s.showing ? "" : " (output off)"}`;
+    state = s.showing ? "on" : "off";
+  }
+  if (s?.wanted && !s.showing && s.chosen) {
+    text = s.connected
+      ? "Sanctuary output is waiting (is the studio window on the sanctuary display?)"
+      : "Sanctuary display disconnected. Output will come back when it is plugged in.";
+    state = "warn";
+  }
+  statusText.textContent = text;
+  statusDot.className = `dot ${state}`;
+  outputButton.textContent = s?.wanted ? "Turn output off" : "Turn output on";
+  outputButton.disabled = !s?.chosen;
+}
+
+async function toggleOutput() {
+  try {
+    if (ctx.overview?.sanctuary.wanted) {
+      await api.closeOutput();
+      ctx.say("Sanctuary output turned off.");
+    } else {
+      await api.openOutput();
+      ctx.say("Sanctuary output is on.");
+    }
+  } catch (e) {
+    ctx.fail(e);
+  }
+  await ctx.refresh();
+}
+
+// ---------- Live and Next ----------
+
+function describe(content: OutputContent): string {
+  switch (content.kind) {
+    case "black":
+      return "Black screen";
+    case "testPattern":
+      return "Test picture";
+    case "defaultSlide":
+      return content.heading || (content.logo ? "Default slide" : "Default slide's background only");
+    case "text":
+      return content.lines.length === 0 ? "Words cleared" : plainText(content.lines[0]?.text ?? "");
+    case "media":
+      return content.video ? "Video" : "Picture";
+    case "freeform":
+      return "Freeform slide";
+  }
+}
+
+function renderLive(view: LiveView | null) {
+  const content = view?.content ?? { kind: "black" };
+  livePreview.show(content);
+  let caption: string;
+  if (view?.black) caption = "Black screen";
+  else if (view?.clear) caption = `Words cleared (press C to bring them back) · ${view.title ?? ""}`;
+  else if (view?.title && view.slideCount === 1) caption = view.title;
+  else if (view?.title && view.slideLabel)
+    caption = `${view.title} · ${view.slideLabel} (${view.slide + 1} of ${view.slideCount})`;
+  else caption = describe(content);
+  liveCaption.textContent = caption;
+  videoBar.update(view?.black ? null : view);
+  clearButton.classList.toggle("on", !!view?.clear);
+
+  const next = view?.next;
+  nextPreview.show(next?.content ?? { kind: "black" });
+  nextCaption.textContent = next ? next.label : "Nothing after this";
+  nextButton.disabled = !next;
+  prevButton.disabled = !view?.item;
+}
+
+// ---------- tabs ----------
+
+const tabs: [Tab, string][] = [
+  ["hymns", "Hymns"],
+  ["songs", "Songs"],
+  ["bible", "Bible"],
+  ["writings", "Readings"],
+  ["announcements", "Announcements"],
+  ["media", "Media"],
+  ["freeform", "Freeform"],
+  ["settings", "Settings"],
+];
+
+function setTab(id: Tab) {
+  if (id === "announcements" && tab !== id) reloadAnnouncements();
+  if (tab === "announcements" && id !== tab) leaveAnnouncementsTab();
+  if (id === "songs" && tab !== id) void searchSongs();
+  if (id === "media" && tab !== id) void reloadMedia();
+  if (id === "freeform" && tab !== id) void reloadFreeform();
+  if (id === "writings" && tab !== id) void reloadWritings();
+  tab = id;
+  renderTabs();
+  renderTab(true);
+}
+
+function renderTabs() {
+  tabBar.replaceChildren(
+    ...tabs.map(([id, label]) =>
+      h("button", { class: `tab ${tab === id ? "active" : ""} ${id === "settings" ? "end" : ""}`, onclick: () => setTab(id) }, label),
+    ),
+  );
+}
+
+let settingsDrawnFor: unknown = null;
+
+function renderTab(force = false) {
+  let view: HTMLElement;
+  if (tab === "settings") {
+    // Settings has text boxes; only redraw it when its data changes, so
+    // typing is never lost.
+    if (!force && settingsDrawnFor === ctx.overview) return;
+    settingsDrawnFor = ctx.overview;
+    view = settingsTab();
+  } else {
+    view = { hymns: hymnsTab, songs: songsTab, bible: bibleTab, writings: writingsTab, announcements: announcementsTab, media: mediaTab, freeform: freeformTab }[tab]();
+  }
+  // Re-attaching the same view would drop keyboard focus, so only swap when it changes.
+  if (tabBody.firstChild !== view || tabBody.childNodes.length !== 1) tabBody.replaceChildren(view);
+}
+
+// ---------- start ----------
+
+let scheduleLibrary: unknown = undefined;
+
+ctx.onChange(() => {
+  // A different library has different schedules.
+  const library = ctx.overview?.library?.path;
+  if (ctx.overview && library !== scheduleLibrary) {
+    scheduleLibrary = library;
+    void loadSchedules();
+  }
+  renderSchedule();
+  renderStatus();
+  renderCrashAsk();
+  renderLive(ctx.live);
+  renderTab();
+});
+
+installShortcuts({
+  findHymn: () => {
+    setTab("hymns");
+    focusHymnSearch();
+  },
+  findPassage: () => {
+    setTab("bible");
+    focusBibleSearch();
+  },
+});
+
+renderTabs();
+renderTab(true);
+void ctx.refresh().then(async () => {
+  if (ctx.overview?.library) await searchHymns("");
+});
+void listen("displays-changed", () => void ctx.refresh());
+void listen<LiveView>("live-changed", (e) => ctx.liveChanged(e.payload));

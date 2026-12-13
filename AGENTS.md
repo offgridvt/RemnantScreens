@@ -1,0 +1,107 @@
+# AGENTS.md
+
+This is the guide for any AI coding agent (or person) working on RemnantScreens. Read it all before changing code, then read [docs/STATUS.md](docs/STATUS.md) to see where the work stands.
+
+## What RemnantScreens is
+
+RemnantScreens is a free, open-source presentation app for churches. An operator runs it on one computer with two screens: a normal **studio window** on the operator's screen, and a full-screen **sanctuary output** on the projector or TV. It shows the KJV Bible (built in), hymns from a hymnal the church imports itself, songs, announcements and media.
+
+The first user is the first church, which runs it on a Mac mini. Windows support comes later but the code must build and test on Windows from day one.
+
+The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan are the maintainer's decisions; lines marked **(suggestion)** can be changed. Anything that changes a decision goes in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `crates/remnant-core/` | The engine, in plain Rust with no Tauri dependency: hymn and song files, hymnal import and search, library folder, Bible references and lookup, display choice, what the sanctuary shows. Almost all logic and tests live here. |
+| `src-tauri/` | The desktop app: windows, the sanctuary output placement, the display watcher, the commands the web UI calls, and the remote control's web server (`remote.rs`). |
+| `src/studio/` | The studio window UI (TypeScript, no framework). |
+| `src/output/` | The sanctuary output page. It only draws what it is sent. |
+| `src/remote/` | The remote control page for a phone or tablet (`remote.html`). |
+| `src/shared/` | Code both pages use: typed command wrappers (`api.ts`) and the slide renderer (`render.ts`, `slide.css`). |
+| `content/kjv/` | The built-in KJV text (`kjv.tsv`), the red letter marks (`kjv-red.tsv`) and where they came from (`SOURCE.md`). |
+| `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |
+| `samples/hymnal/` | Three public-domain hymns for tests and trying the app. |
+| `docs/` | Plan, architecture, decisions, file formats, status, how to test on a Mac. |
+| `.github/` | CI workflow, issue and pull request templates. |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts talk to each other.
+
+## Setup, build, run and test
+
+You need Rust (stable, 1.94 or newer; `rustup update` gets it) and Node.js 20 or newer. CI always uses the newest stable Rust, whose clippy can add new lints, so run `rustup update` before clippy to see what CI will see.
+
+- **macOS:** install the Xcode command line tools (`xcode-select --install`).
+- **Windows:** install the Visual Studio C++ build tools and WebView2 (already present on Windows 10/11).
+- **Linux:** `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev build-essential`
+
+```sh
+npm ci                       # install the web UI tools
+npm run tauri dev            # run the app with live reload
+npm run tauri build          # build an installable app (macOS .app/.dmg, Windows .msi/.exe)
+
+cargo test --workspace       # all Rust tests
+cargo test -p remnant-core   # engine tests only (fast, no system libraries needed)
+cargo fmt --all -- --check   # formatting
+cargo clippy --workspace --all-targets -- -D warnings
+npm run build                # type-check and bundle the web UI
+```
+
+CI (`.github/workflows/ci.yml`) runs these checks once on Linux for every pull request and builds the Mac app; Windows and Linux apps are built after a merge to `main`, or when the workflow is run by hand (its `apps` input picks which). Pushes to a branch build nothing, and changes to docs alone start nothing. The built apps are uploaded as artifacts on the run's page for 30 days. These limits date from when the repository was private and had a monthly allowance of Actions minutes; in this public repository GitHub's standard runners are free. Whether to build more often is the maintainer's call (see Open questions in [docs/STATUS.md](docs/STATUS.md)); don't change the workflow's triggers without asking.
+
+AI agents usually can't use a Mac. Test what you can on Linux, say in `docs/STATUS.md` what wasn't tried on a Mac, and add it to [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md) for the maintainer.
+
+## Core rules (never break these)
+
+1. **The studio window is never taken over.** It is a normal, resizable window. Never make it full screen, never hide it, never let a slide or pop-up cover it. The operator must always be able to keep working while slides are live.
+2. **The sanctuary screen shows only what the operator sent.** No menus, cursor, dialogs, errors, notifications or debug text ever appear there. If something goes wrong, show it in the studio window.
+3. **The sanctuary output never opens on the studio screen.** If the chosen display is missing, or only one display is connected, the output stays closed and the studio window says why.
+4. **Text is never smaller than 30 pt** on the 1920 × 1080 stage (40 px). Long text splits onto more slides instead. The only exceptions are the CCLI credit line, the superscript Bible verse numbers, and a size the operator fixes on purpose, which may go down to 12 pt with a warning in the studio (the maintainer's choice, 2026-12-13). The app never picks a size under 30 pt by itself.
+5. **One font size per song.** Every slide of a song uses the size that fits its longest section.
+6. **No copyrighted hymn or song text in this repository**, not even in tests. Use the public-domain samples in `samples/hymnal/` or make up text. The app never ships a hymnal; each church imports its own.
+7. **Never put church content in crash or bug reports** (song text, announcements, schedules, file names). Technical details only.
+8. **Library files stay plain and portable.** They sync through iCloud, OneDrive and the like, so write them atomically (temp file, then rename), store paths relative to the library, and never keep a live database in the library folder.
+9. **No hymnal, logo or church trademark ships in the app.** Each church adds its own. Describe the app as presentation software for churches, without naming a denomination.
+10. **This repository is public.** Never commit secrets (the Sentry DSN, keys, tokens) or personal details: no names, email addresses, phone numbers or descriptions of anyone's own computers in code, docs, tests, commit messages or pull requests. Refer to "the maintainer" and "the first church", and use made-up names in tests.
+
+## How to make a change
+
+- Work in small steps. Each step builds, passes tests and leaves the app usable.
+- Put logic in `remnant-core` with unit tests. Keep `src-tauri` thin.
+- Add or update tests with every change. Engine code without tests is not done.
+- Run `cargo fmt`, `cargo clippy` and the tests before committing.
+- Write clear commit messages: a short summary line, then why.
+- Work on a branch and open a pull request for the maintainer to review. Never push straight to `main`, never force-push `main`, never rewrite published history.
+- Update these files as part of the same change:
+  - `CHANGELOG.md`: add a line under **Unreleased** for anything a user or the next agent would notice.
+  - `docs/STATUS.md`: at the end of every working session, say what was done, what is in progress, what is next, and what was and wasn't tested.
+  - `docs/DECISIONS.md`: when you make or change a decision, with the date and why.
+  - `docs/FILE-FORMATS.md`: when any file format changes. Bump the format version if old files would read differently.
+- Ask the maintainer rather than guess when a choice changes what the church sees, costs money, or can't be undone. Open questions are listed at the end of `docs/PLAN.md` and in `docs/STATUS.md`.
+- Version numbers are **major.minor.fix**: the last number for a release that only fixes bugs or glitches, the middle one for new or changed features, the first for a major new version. Numbers don't roll over at 9 (0.11.2 is fine); 0.x is the beta, 1.0.0 leaves beta, and 1.x.y builds on version 1 until 2.0.0. The version is set in `Cargo.toml`, `package.json` and `src-tauri/tauri.conf.json`, which must match. Don't change it unless the maintainer asks for a release; see [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
+
+## Crash reports and the `SENTRY_DSN` secret
+
+Crash reports are built into an app only when the `SENTRY_DSN` setting is present at build time (`option_env!` in `src-tauri/src/crash.rs`); otherwise the app never asks and never sends. CI takes it from the repository's Actions secret `SENTRY_DSN`. To set it up:
+
+1. In Sentry, make a project for the platform Rust and copy its DSN (Project settings → Client Keys).
+2. On GitHub: the repository's Settings → Secrets and variables → Actions → New repository secret, named `SENTRY_DSN`, with the DSN as its value. Only the maintainer can do this.
+3. The next CI build's "Say whether crash reports are built in" step says yes or no, without printing the DSN.
+
+Never write the DSN into the repository, a workflow file or a log. Pull requests from forks don't get the secret, so their builds have no crash reports. To try crash reports in a local build, set the variable for that one build: `SENTRY_DSN=... npm run tauri build`.
+
+## Conventions
+
+- Rust: edition 2021, `cargo fmt` defaults, no `unwrap()` on anything that comes from a file or the user. Errors that reach the operator are plain sentences ("John has 21 chapters, so there is no chapter 30.").
+- TypeScript: strict mode, no framework. Keep UI text plain and friendly.
+- JSON files use camelCase keys.
+- User-facing words: "studio window", "sanctuary screen" or "sanctuary display", "library folder", "hymnal". Avoid "projector mode", "presentation mode".
+
+## Where to find status
+
+- [docs/STATUS.md](docs/STATUS.md): handoff notes, the current version, what wasn't tested, next steps, known issues and open questions.
+- [docs/PLAN.md](docs/PLAN.md), Build phases: what is built and what is still to come.
+- [CHANGELOG.md](CHANGELOG.md): what changed, by version.
+- [docs/DECISIONS.md](docs/DECISIONS.md): why things are the way they are.
+- GitHub issues and pull requests on https://github.com/offgridvt/RemnantScreens.

@@ -1,0 +1,63 @@
+# Status and handoff notes
+
+Update this file at the end of every working session. The next person or agent should be able to pick up from here without any other context.
+
+## Where things stand
+
+**Version:** 0.1.0, the first release. It covers phases 1 and 2 of the Build phases in [PLAN.md](PLAN.md): version 1, "ready for Sabbath". Everything it does is listed in [CHANGELOG.md](../CHANGELOG.md). The code is open source under the MIT license.
+
+**Next:** the first church runs a real Sabbath service with it (the phase 2 gate in the plan), and what they find is fixed. After that comes phase 3 (Pack, a tested Windows installer, code signing, a setup guide for other churches); see Build phases in [PLAN.md](PLAN.md) for what is built and what is left.
+
+## What was tested, and how
+
+Tested by an agent on Linux (the agent cannot use a Mac):
+
+- `cargo test --workspace`: 169 engine tests and 10 app tests pass. `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --check` and `npx tsc --noEmit` are clean.
+- The app was built (`npx tauri build --debug --no-bundle`) and run on a virtual screen with the three sample hymns, and each feature was tried by hand as it was built: schedules and templates, Live and Next, the keyboard shortcuts, backgrounds and the default slide with its own layout, the look of the words, song credits and the CCLI report, added songs, announcements as freeform pages with rich text, freeform slides with every kind of layer, PowerPoint import (with files made for the tests), pictures and PDF slides, readings with reference codes, the sync warnings with made-up iCloud placeholders and another computer's marker, Save problem report, and the crash report question (with a made-up DSN; nothing was sent).
+- YouTube's player page: checked with a stand-in for YouTube; the sanctuary frame loaded the player page from 127.0.0.1 and the request for the video carried a `Referer`.
+- Remote control, from a phone-sized web browser (WebKit's MiniBrowser) on the network address: the PIN page, wrong PINs and the lock-out after five, Next and Previous, Background only, Default slide and tapping parts of the order of service, with the phone's previews, the studio's Live panel and the order of service all following.
+
+**Not tested yet:**
+
+- Anything on a Mac: the layout on a laptop screen, the sanctuary output with real text on a second display, transitions, and the macOS firewall question for the remote.
+- Text fitting with the real fonts on Mac and Windows (the width table is from Liberation Sans Bold; the renderer's shrink-to-fit is the safety net).
+- A schedule made on one computer and opened on another through iCloud Drive, including the "also open on" warning between two real computers.
+- Real iCloud Drive and OneDrive placeholders and Download now (`brctl download` on macOS). macOS dataless files and Windows online-only files are recognised by the flags the systems document, untested.
+- **Video playback.** The Linux test computer's web view played no video, so video files, video backgrounds, their sound and the video controls were not seen working. Try an MP4 (H.264) on the Mac.
+- Real YouTube videos on the sanctuary screen, the church's own PowerPoint files, and the remote on a real phone over church Wi-Fi.
+
+See [TESTING-ON-MAC.md](TESTING-ON-MAC.md) for what to check on a Mac.
+
+## Known issues and limits
+
+- **Crash reports need a Sentry DSN.** Without a `SENTRY_DSN` Actions secret (the DSN of a Sentry project for the platform Rust), builds have no DSN, never ask, and send nothing. How to set it up is in [AGENTS.md](../AGENTS.md#crash-reports-and-the-sentry_dsn-secret). CI's "Say whether crash reports are built in" step shows yes or no for each build without printing the DSN. A report sends: the app version, the operating system and its version, the processor type, the crash message (left out if it names a file) and the stack of the app's code where it happened. It does not send the computer's name, the user, file names, or any song, schedule or announcement text.
+- The church font is loaded in the browser only; text fitting measures with the standard slide font.
+- The app doesn't reopen the last schedule when it starts; pick it from the list.
+- Songs and media can't be deleted in the app yet (each needs an "Are you sure?" step); remove the file from the library folder for now.
+- The remote control uses plain HTTP on the local network; anyone on the same Wi-Fi who knows the PIN can control the slides. Keep it off when not needed, and press New PIN if it was shared too widely.
+- Readings are pasted by hand; the app doesn't fetch them (see DECISIONS.md).
+- PowerPoint import leaves out tables, charts, diagrams, videos and some picture formats, uses the standard font, and places turned shapes unturned.
+- YouTube needs internet during the service, and YouTube may show its own controls or ads.
+- The app is not code-signed, so macOS asks to allow it the first time.
+
+## Next steps
+
+1. The maintainer tries a build on a Mac: see [TESTING-ON-MAC.md](TESTING-ON-MAC.md). Builds are on the repository's Actions page (the newest CI run for `main`).
+2. Fix what they find, in a new pull request; merge only when the maintainer asks. Then answer the open questions below.
+3. Update this file, the changelog, DECISIONS.md, FILE-FORMATS.md and ARCHITECTURE.md with each step.
+4. Do not merge a pull request unless the maintainer asks.
+5. Keep the README's Next steps section current when the roadmap moves.
+
+## Open questions for the maintainer
+
+- Should hymn slides also show which verse it is?
+- The first church's actual order of service, for the starter template.
+- **CI now that the repository is public.** Actions minutes for GitHub's standard runners are free here, so the limits in `ci.yml` (which date from the private repository) could be relaxed. Suggested: build the Mac, Windows and Linux apps for every pull request, and keep the rest (nothing for branch pushes or docs-only changes, a newer push cancels an older run). Not changed yet.
+- **Releases.** There are no GitHub Releases yet; builds are CI artifacts kept 30 days. Suggested: when the maintainer calls a version done, tag it on `main` as `vX.Y.Z` (the version rule is in [CONTRIBUTING.md](../CONTRIBUTING.md#version-numbers)) and attach the three apps to a GitHub Release, built by a workflow run for the tag. Code signing for Mac and Windows is part of phase 3 in the plan.
+
+## How to resume
+
+1. Read `AGENTS.md`, then this file.
+2. `git fetch` and start a new branch from `main`.
+3. Run `npm ci` and `cargo test --workspace` to confirm a clean start.
+4. Pick the next step above, work on a new branch, and keep this file, the changelog and the decisions log current.

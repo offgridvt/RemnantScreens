@@ -1,0 +1,217 @@
+# Decisions
+
+A dated log of decisions and why they were made. Newest at the bottom. Product decisions come from the maintainer (see [PLAN.md](PLAN.md)); implementation decisions were made while coding and can be revisited. When you change one, add a new entry that says what it replaces rather than editing the old one.
+
+## 2026-12-12: The hymnal is not shipped; each church imports its own
+
+**Who:** The maintainer. **Why:** keeps the app simple and avoids hymn copyright questions. The app imports a folder of `NNN - Title.txt` files. No copyrighted hymn text is ever committed to this repository; tests use three public-domain hymns in `samples/hymnal/`.
+
+## 2026-12-12: Show CCLI license information; the credit line may be smaller than 30 pt
+
+**Who:** The maintainer. Hymn files may carry author, music, copyright and CCLI song number lines after the title, and the church's CCLI license number is entered once in Settings. The app reads and stores these and shows them in a small credit line on a song's slides.
+
+## 2026-12-12: Build with Tauri 2, with the engine in a separate Rust crate
+
+**Who:** plan suggestion, adopted. The logic lives in `crates/remnant-core`, which has no Tauri dependency, so it can be tested quickly on any computer and in CI without a window system. `src-tauri` stays thin. The web UI is plain TypeScript with no framework, to keep the build simple and the code easy for any agent to read.
+
+## 2026-12-12: KJV source is the CrossWire KJV module
+
+**Why:** CrossWire's KJV is a widely used, carefully proofed electronic KJV. We take it from the npm package `@metaxia/scriptures-source-crosswire-kjv` 2.1.0 (a JSON conversion) and convert it to a simple tab-separated file compiled into the app. The converter had lost the small-capitals markup for the divine name, so our script restores LORD, GOD, JEHOVAH and JAH from the Strong's numbers. Details and the UK Crown copyright caveat are in `content/kjv/SOURCE.md`.
+
+## 2026-12-12: Church settings live in `settings/church.json`, not in `library.json`
+
+**Why:** the plan suggested putting the church name in `library.json`. We keep `library.json` as a small marker with the format version only, and put every church setting the operator edits (name, CCLI license number, and later fonts, themes and overlay) in `settings/`, so there is one place for them and the marker never changes after it is written.
+
+## 2026-12-12: On macOS the sanctuary output is a borderless window above the menu bar, not macOS full-screen mode
+
+**Why:** macOS full-screen mode moves a window to its own Space, which can switch what the operator sees and makes the output fragile when displays change. "Simple full screen" hides the menu bar and Dock for the whole app, which would also affect the studio window. A borderless window that exactly covers the chosen display, raised above the menu bar and shown on every Space, keeps the studio window untouched. **To verify on the Mac mini:** that the menu bar and Dock don't appear on the sanctuary display, and that Mission Control or switching Spaces leaves the output in place.
+
+## 2026-12-12: The studio window cannot go full screen on macOS
+
+**Why:** core rule: the studio window is never taken over. Its green button zooms instead.
+
+## 2026-12-12: The output never opens on the studio's screen, and hides when its display goes away
+
+**Why:** core rules. If the chosen display is unplugged, only one display is connected, or the studio window is moved onto the chosen display, the output hides and the studio window says why. It comes back by itself when the display returns.
+
+## 2026-12-12: The sanctuary display is remembered by name, position and size
+
+**Why:** monitor names alone can repeat (two identical TVs) and positions change when cables are swapped. Matching tries name + position + size first, then looser matches, and only accepts a unique match.
+
+## 2026-12-12: Agents open pull requests; nothing is pushed to `main` directly
+
+**Why:** The maintainer reviews and merges every change. Each stage is built on its own branch.
+
+## 2026-12-13: On macOS the sanctuary window's frame is set in one step
+
+**Why:** The first test on a Mac with a second display showed the output mostly above that display's top edge. Setting the position and then the size fails on macOS because AppKit keeps a window's bottom edge fixed when it resizes, so the window grew upwards. The app now finds the matching screen in AppKit's list and sets the window's frame to that screen's frame with one call (`setFrame:display:`). The geometry maths is in `remnant_core::displays` with tests for Retina and non-Retina screens placed beside, above, left of and below the main one.
+
+## 2026-12-13: Bible verse numbers are superscript, and may be smaller than 30 pt
+
+**Who:** The maintainer asked for superscript verse numbers. A superscript is smaller than the text around it by nature, so the verse number (0.55 of the text size) is a second exception to the 30 pt rule, beside the CCLI credit line. The verse text itself still follows the rule. The number is kept apart from the text in `SlideLine.verse`, so the renderer can draw it as `<sup>`.
+
+## 2026-12-13: Text is measured in the engine with a width table, and the renderer only checks
+
+**Why:** one size per song and splitting a long verse need to know how much text fits before anything is drawn, and the result must be testable without a window. The engine measures text with the character widths of Liberation Sans Bold (metric-compatible with Helvetica Bold and Arial Bold, the fonts the slides use on Mac and Windows), adds 6% to spare and wraps like the browser. The renderer still shrinks text that overflows (for a font that is wider than expected), but never below 40 px, so the 30 pt rule holds either way. The width table is in `remnant_core::fit`; if the slide font changes, the table must change with it.
+
+## 2026-12-13: A song's sections are split until each part fits at 30 pt, then the whole song shares one size
+
+**Why:** the plan says one font size per song and never below 30 pt. Splitting first means no part ever needs less than 30 pt; taking the smallest of the parts' best sizes means the size doesn't jump from verse to verse. Bible passages instead aim for 64 px and put as many whole verses on a slide as fit, because a reading is easier to follow with a few verses at a time than one verse per slide at a huge size.
+
+## 2026-12-13: Schedule entries have ids, and the live item remembers its entry by id
+
+**Why:** the operator may reorder the schedule during a service. Remembering the live entry by position would make Next jump to the wrong item after a move; an id follows the entry wherever it goes. Ids are random hex strings made by the app; a hand-edited file with missing or repeated ids gets new ones when it is read.
+
+## 2026-12-13: The open schedule is saved after every change
+
+**Why:** a schedule is usually made at home and used at church through a synced folder. Saving after every edit (atomically) means there is no Save button to forget and nothing is lost if the app or the computer stops.
+
+## 2026-12-13: Picked pictures, videos and fonts are copied into the library
+
+**Why:** the plan keeps everything the church adds in the library folder so the home and church computers share it, and paths are stored relative to the library. A photo picked from the Desktop at home would be missing at church, so the app copies it into `backgrounds/` (or `settings/` for the logo and fonts) and stores that path. A file already in the library is used where it is, and picking the same file twice doesn't copy it twice.
+
+## 2026-12-13: The windows may load files only from the open library
+
+**Why:** backgrounds, logos and fonts are local files, which a web page can't load without Tauri's asset protocol. Its scope starts empty and the app allows only the open library folder, so the windows can't read other files on the computer.
+
+## 2026-12-13: The look lives in its own file, `settings/look.json`
+
+**Why:** it changes more often than the church name and licence (a new season's photo), and keeping it apart from `church.json` means an older app reading `church.json` is never confused by it. Every field has a default, so an empty or partial file works.
+
+## 2026-12-13: The credit line shows the license number only next to a CCLI song number
+
+**Why:** CCLI asks churches to show the song's credits and the church's license number with songs covered by the license. A public-domain hymn has no CCLI song number, and printing the church's license number under it would suggest a license is involved when it isn't. Words and music credits still show for any song that has them. When the words and music are by the same person the line says "Words and music:". The line is built in the engine (`remnant_core::ccli::credit_line`) so it is tested and the same on every screen.
+
+## 2026-12-13: CCLI usage is noted once per song per day, when it goes live, in the library
+
+**Why:** CCLI's report asks how many times each song was used; showing a song in a service is one use however many slides are shown, and a song repeated later the same day (for example in Sabbath School and the Divine Service) is rare enough that counting days is the safest reading. It is noted when the song goes on the screen, not when it is put in a schedule, because schedules change. Hiding the credit line doesn't stop a song from being counted. The log lives in the library (`settings/ccli-usage.json`) so the report covers both computers; the date comes from the local clock (the `chrono` crate in the app; the engine is given the date so its tests don't depend on the clock). CCLI has no way for this kind of app to send the report, so the app lists the songs and saves a CSV for the church to copy into CCLI's site; nothing is sent anywhere.
+
+## 2026-12-13: Added songs are plain text files, and a song is known by its file name
+
+**Why:** songs that aren't in the hymnal (choruses, special music) use the same text format as hymn files, so a church can write them in any text editor or bring in files it already has, and they sync like everything else. A schedule refers to a song by its file name in `songs/`, which the app never changes when the song is edited, so fixing a typo in the title doesn't break this week's schedule. A new song typed in the app is named after its title. Deleting songs is not in the app yet; it needs a "Are you sure?" step and a check of which schedules use the song.
+
+## 2026-12-13: A guest's slides come in as a PDF, drawn into pictures by pdf.js in the studio window
+
+**Why:** the plan's suggestion: the guest exports from Keynote or PowerPoint as a PDF, which every presentation app can do, so the church needs neither app. pdf.js (Mozilla's PDF reader, Apache 2.0, npm `pdfjs-dist`) draws each page in the studio window's web view at the size of the screen, and the app saves each page as a PNG in a folder in `media/`. Drawing once at import, rather than every time a slide shows, means a page appears instantly on Sabbath, looks the same on both computers, and the sanctuary window never runs a PDF reader. Nothing in the PDF runs (no scripts or forms). Version 6 is used because version 5 had a security problem with malicious PDFs (GHSA-hq66-cqwq-w95j). The legacy build is used so older Safari versions work. A Rust PDF renderer was not used because the good ones need the PDFium library shipped for each platform.
+
+## 2026-12-13: Pictures, videos and guest slides show whole, with black bars
+
+**Why:** a photo or a 4:3 slide deck cropped to fill a 16:9 screen loses its edges, which for a guest's slides can be words. Backgrounds behind words still fill the screen (cropped), because there nothing important is at the edge.
+
+## 2026-12-13: A video plays once, with sound, and the studio has the controls
+
+**Why:** a video in a service (a mission story, a baptism) is watched once and should end on its last frame rather than start again. The sanctuary window plays it; the studio window's Play/Pause, Restart and volume send a `media-control` event to both windows, and the Live preview plays the same video muted so its clock shows how far it has got. The volume applies to every video until the app is closed. Sending the same video again doesn't restart it; Restart does. Black takes the video off the screen (and stops its sound); bringing the slide back starts it again from the beginning.
+
+## 2026-12-13: A schedule open on another computer is noticed with a marker file next to it
+
+**Decision:** while a schedule (or template) is open, the app writes `<schedule file>.open` next to it with a random id for this computer, its name and the time. Opening a schedule with another computer's marker shows a warning naming that computer; the app then writes its own marker. Closing the schedule, opening another one, choosing another library or quitting removes this computer's marker only.
+
+**Why:** the plan asks for a warning when the library is open on another computer, and iCloud Drive and OneDrive give no locks. A plain file next to the schedule syncs like the schedule does. The marker is not hidden (no leading dot) because some sync services skip hidden files. A random id, not the computer's name, tells the computers apart, because two Macs can have the same name. If the app crashes the marker stays; the warning shows when it was opened, so a stale one is easy to judge, and it goes away the next time that computer opens and closes the schedule. The warning is a warning, not a lock, so a forgotten marker never stops a service.
+
+## 2026-12-13: Files still in the cloud are found by their placeholders, and downloaded only when the operator asks
+
+**Decision:** a file counts as "still in the cloud" when iCloud's `.Name.icloud` placeholder is there instead, when macOS marks it dataless (`SF_DATALESS`), or when Windows marks it offline or recall-on-open (OneDrive's online-only files). The schedule panel lists them; Download now asks the system for them (`brctl download` on macOS, otherwise reading the file, which makes OneDrive fetch it).
+
+**Why:** a missing background on Sabbath morning should be found when the schedule opens, not when the hymn goes live. Downloading only on a button keeps the app from pulling large videos over a church's connection without the operator knowing.
+
+## 2026-12-13: Problem reports are a local file and a prefilled GitHub issue
+
+**Decision:** the app keeps its own log (warnings and crashes, never church content) in the system's log folder. Settings → Report a problem saves it with the version and system as a `.txt` file and opens a new issue on GitHub with a short form. The operator attaches the file themselves.
+
+**Why:** nothing leaves the computer unless the operator attaches the report, and they can read it first.
+
+## 2026-12-13: Crash reports go to Sentry only after a yes, with the DSN set at build time
+
+**Decision:** the `sentry` crate (panics only; `ureq` with rustls, no debug images, logs or breadcrumbs) is turned on only when the build has a DSN and the operator said yes on that computer. The DSN comes from the `SENTRY_DSN` setting at build time; CI passes the repository's `SENTRY_DSN` secret to the Build the app step. Before an event is sent, the computer's name, user, request, breadcrumbs and extras are removed, and a crash message with any word that looks like a file path or file name is replaced with "(message left out: it named a file)".
+
+**Why:** the plan asks for opt-in crash reports with no church content. A DSN only lets someone send events to the project, so it can live in a build, but keeping it in a secret keeps it out of the repository and lets the maintainer change it without a code change. Developer builds have no DSN and never ask. File names can hold song and schedule names, and a name can have spaces, so a message that names a file is dropped whole rather than trimmed. The maintainer's Sentry account was not connected from the agent's side: the Sentry project and its DSN are his to make.
+
+## 2026-12-13: Esc shows the default slide's background, and there is no black screen
+
+**Decision:** there is no Black button or black-screen key. A Background only button and the Esc key show the default slide's background with no words and no logo, without leaving the live item, so Next carries on. Esc works even while typing in a search box (it is the operator's way out), but not while renaming or in a multi-line text box, where Esc is expected to cancel.
+
+**Why:** The maintainer chose the default background with no words or logo in place of a black screen, and no keyboard shortcut for a black screen. Keeping the live item means pressing Esc during a hymn and then Next goes on with the hymn.
+
+## 2026-12-13: The look of the words can be changed; only a size the operator fixes may go below 30 pt
+
+**Decision:** each kind of slide (hymns and songs, Bible passages, announcements) has its own look of the words: font, colour, bold, italic, shadow, line-up, up-and-down placement, and size. The size either fits the screen up to a largest size (the default) or is fixed. A schedule part and an announcement slide can override it. Automatic sizing and a hymn's name keep the 30 pt (40 px) floor. A size the operator fixes (in the look of the words, a part's or an announcement slide's own look, or the default slide layout) may go down to 12 pt (16 px), and the studio shows a warning while it is under 30 pt. Apart from that, the credit line and verse numbers are still the only smaller text. A serif or church font is measured as a little wider than the standard font, so the fitting stays safe.
+
+**Why:** The maintainer asked for formatting options, with a choice between the default sizing and a fixed size, and then for a fixed size to be allowed under 30 pt. The 30 pt floor still protects everything the app sizes by itself; going under it is always the operator's own choice, made in plain view with a warning. 12 pt is a sanity limit so a typo can't make words vanish.
+
+## 2026-12-13: A hymn's name goes on its first slide, at its own size, without changing the one-size rule
+
+**Decision:** the name is a heading at the top of the first slide (up to 72 px, at least 40 px, wrapping when long). The first verse gets the space below it, is split if it has to be, and the one size for the whole hymn is worked out with that smaller space included. The hymn number stays in the corner of every slide and can be moved to the top left or turned off.
+
+**Why:** The maintainer asked for the name at the top of the first slide and the number on each slide. Working the size out over every slide, the first one included, keeps every slide of a hymn the same size.
+
+## 2026-12-13: The default slide can have its own layout
+
+**Decision:** Settings → Default slide → Layout → My own stores a place for the logo (left, top, width, height) and the heading and wording (left, top, width, size, line-up), set by dragging on a preview or typing numbers. Standard keeps everything centred. The app keeps every part on the stage and sizes at least 12 pt, with a warning under 30 pt.
+
+**Why:** The maintainer asked for custom size and placement of the logo, heading and wording.
+
+## 2026-12-13: Freeform slides are their own files, with layers on the stage, and YouTube plays only on the sanctuary screen
+
+**Decision:** a freeform set is a `.rsfree` file in `freeform/`, named once when it is made; renaming changes only its title, so schedules that use it keep working. A page is a background plus layers (text, picture, shape, YouTube) placed in stage pixels, the same coordinates the renderer uses, so the editor's preview is the slide. The page background goes in the renderer's background layer, so a video background keeps playing from page to page, and Clear text takes the text layers away. A YouTube layer is an iframe from `www.youtube-nocookie.com` (the content security policy allows only that site in frames) and plays only in the sanctuary window; the studio's previews show a placeholder so the sound doesn't play twice.
+
+**Why:** The maintainer asked for a freeform section where people make their own slides with their own layout and layers, and chose YouTube links for video. Keeping YouTube to one site and one window keeps the rest of the app offline and the operator's screen quiet. The cost, to tell the church: YouTube needs internet during the service and may show its own controls or ads.
+
+## 2026-12-13: YouTube plays through a player page the app serves on 127.0.0.1
+
+**Decision:** a YouTube layer on the sanctuary screen loads `http://127.0.0.1:<port>/youtube?v=<id>&start=<s>`, a page the app serves itself (`src-tauri/src/youtube.rs`), and that page embeds `youtube-nocookie.com` with the referrer policy `strict-origin-when-cross-origin`. The server binds to 127.0.0.1 only, on a port the system picks, starts the first time a YouTube layer is shown, answers only GET requests for that one path with a valid 11-character video id and its own `Host`, and serves no files. The app's content security policy allows frames from `http://127.0.0.1:*` as well as `https://www.youtube-nocookie.com`.
+
+**Why:** YouTube now refuses embedded videos whose request has no `Referer` ("Error 153"), and the app's pages on macOS and Linux come from `tauri://localhost`, from which the web view sends none (the maintainer saw Error 153 on a Mac). Serving only the player page from a normal web origin fixes it without moving the whole app off `tauri://`, which would weaken its isolation. `127.0.0.1` rather than `localhost`, because macOS's App Transport Security doesn't apply to IP addresses.
+
+## 2026-12-13: Red letters come from CrossWire's KJV, lined up with our KJV text
+
+**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen colour. The option is off by default (Settings → Look of the words).
+
+**Why:** The maintainer asked for red letters as an option. Keeping the marks in a separate file leaves the verse text, its tests and its fitting unchanged, and the build script stops if the two texts ever differ.
+
+## 2026-12-13: Font lists offer only the fonts kept in the library
+
+**Decision:** Settings → Fonts loads font files into `settings/fonts/`, and every font list offers the standard font, the serif font and those, named by the full name inside each file (`remnant_core::fonts`). The computer's own fonts are not listed.
+
+**Why:** The maintainer wanted only a few chosen fonts, loaded into the shared library, rather than every font on the computer. It also means both computers always have every font a slide asks for.
+
+## 2026-12-13: Announcements are freeform pages, and text boxes take rich text as marked plain text
+
+**Decision:** each announcement is one page of a freeform set kept in `announcements/announcements.rsfree`, edited in the freeform editor, with a `usual` page background that means the announcements background from Settings. Text layers take rich text kept as plain text with a few marks (`**bold**`, `*italic*`, `• ` bullets, blank lines between paragraphs; `src/shared/rich.ts` and `freeform::write_rich`). The old `announcements.json` is read once to make the pages, escaping any stars so the words show as typed.
+
+**Why:** The maintainer wanted each announcement to become a small freeform slide with formatting options: parts of the text bold and others not, bullets, paragraphs and a photo. One editor for both keeps one set of code and one file format. Marks in plain text rather than HTML keep the files readable, keep older text boxes looking the same, and leave nothing that a web page could run.
+
+## 2026-12-13: PowerPoint files are read by our own small reader, with miniz_oxide
+
+**Decision:** `remnant_core::pptx` reads a `.pptx` (a zip of XML parts) into a freeform set: text boxes, shapes, pictures and the background, scaled to the stage. It unzips with `miniz_oxide`, which Tauri already brings in, and reads the XML with a small reader of its own, with limits on part size, number of parts and nesting. Nothing in the file is run. Tables, charts, diagrams, videos and other picture formats are left out and counted.
+
+**Why:** The maintainer wanted PowerPoint files to come in as freeform slides that can be changed, like the PDF import but editable. A full PowerPoint library would add a large dependency for the few things a freeform page can show; the limits keep a broken or hostile file from using up memory.
+
+## 2026-12-13: Readings are pasted; the app doesn't fetch text from outside sites
+
+**Decision:** the Readings tab keeps passages the operator pastes, reading a reference code at the end of each paragraph when there is one (`{AA 9.1}`). The app does not fetch text from any outside site. Readings have their own background, look, transition and reference spot.
+
+**Why:** the maintainer chose pasting, and asked us to look into fetching. Sites that hold such texts generally offer no public, documented way to fetch them, and their terms allow little more than brief quotations without permission. Pasting brief passages for a service stays within that, and keeps the app offline.
+
+## 2026-12-13: The remote control is a small web page served by the app, behind a PIN
+
+**Decision:** `src-tauri/src/remote.rs` serves the remote page (`remote.html`, built by Vite with the app) and a small JSON interface on the local network, on port 8484 unless changed, only while Settings → Remote control is on (off by default, kept per computer). It uses the standard library's TCP listener, not a web framework. A phone signs in with a six-digit PIN and gets a random session cookie (HttpOnly, SameSite=Strict, 12 hours); five wrong PINs from one address lock it out for a minute, and New PIN signs every phone out. POST requests must come from the page's own origin. Library files are served only from inside the library and only if they are pictures, videos or fonts. The page polls for changes once a second and draws its previews with the same renderer as the studio; videos show as stills. PINs and session ids come from the system's random numbers (`getrandom`, which the app already used through other crates). Actions go through the same commands as the studio's buttons, so the studio and the sanctuary screen follow.
+
+**Why:** The maintainer asked for work to start on a web server for remote control, with a large preview of what is showing and the next slide. A web page needs nothing installed on the phone. Plain HTTP on the local network is all a church's Wi-Fi allows without certificates, so the PIN, the cookie rules and the origin check are what keep a visitor on the same Wi-Fi from taking over the screen; anyone who can see the PIN can still use it. The remote is off unless turned on, and where the computer's firewall is on, it asks before the first phone can connect.
+
+## 2026-12-13: CI spends as few Actions minutes as it can
+
+**Decision:** pushes to a branch build nothing. A pull request runs the checks once on Linux and builds only the Mac app. Windows and Linux apps are built after a merge to `main`, or when the workflow is run by hand (its `apps` input picks which). Changes to docs alone start nothing, and the app builds don't repeat the checks.
+
+**Why:** the repository was private then, with a monthly allowance of Actions minutes that was running out in December 2026 (macOS minutes count ten times). In a public repository GitHub's standard runners are free, so this can be loosened. The maintainer tries the Mac build, so that is the one a pull request needs.
+
+## 2026-12-13: The code is open source under the MIT license, in a public repository
+
+**Decision:** RemnantScreens is released under the MIT license (`LICENSE`, copyright "RemnantScreens contributors"). The code moved to a new public repository with a fresh history; the earlier history stays private.
+
+**Why:** the maintainer chose MIT so other churches can use and change the app freely. Starting the public repository with a fresh history keeps personal details from the early work out of it.
+
+## 2026-12-13: Version numbers are major.minor.fix, starting at 0.1.0
+
+**Decision:** the last number goes up for a release that only fixes bugs or glitches, the middle number for new or changed features, and the first for a major new version. Numbers don't roll over at 9, so 0.11.2 is a normal version. Versions starting with 0 are the beta; 1.0.0 is the first version out of beta, and 1.x.y versions build on version 1 until version 2. The public repository starts at 0.1.0, with everything built so far as the first release.
+
+**Why:** the maintainer's rule. It tells everyone from the number alone whether a release only fixes problems. The version is kept the same in `Cargo.toml`, `package.json` and `src-tauri/tauri.conf.json`.

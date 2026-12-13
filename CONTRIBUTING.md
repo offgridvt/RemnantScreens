@@ -1,0 +1,46 @@
+# Contributing to RemnantScreens
+
+Thank you for helping. RemnantScreens is built in small, reviewed steps, mostly by AI coding agents working for the maintainer, so the process is written down to keep every change easy to follow.
+
+## Reporting a problem or an idea
+
+Open an issue on GitHub and pick **Report a problem** or **Suggest an idea**. Please don't paste song lyrics, announcements, names or other church content into issues.
+
+## Making a change
+
+1. Read [AGENTS.md](AGENTS.md), especially the core rules, and [docs/STATUS.md](docs/STATUS.md).
+2. Create a branch from `main`.
+3. Make a small change with tests. Engine logic goes in `crates/remnant-core` with unit tests.
+4. Run the checks:
+   ```sh
+   cargo fmt --all
+   cargo clippy --workspace --all-targets -- -D warnings
+   cargo test --workspace
+   npm run build
+   ```
+5. Update `CHANGELOG.md` (under Unreleased), `docs/STATUS.md`, and `docs/DECISIONS.md` or `docs/FILE-FORMATS.md` if a decision or a format changed.
+6. Open a pull request and fill in the template. CI must pass. The maintainer reviews and merges.
+
+Never push straight to `main` or rewrite its history.
+
+## Version numbers
+
+Versions are **major.minor.fix**, such as 0.1.0:
+
+- **fix** (the last number) goes up for a release that only fixes bugs or glitches, such as 0.1.0 to 0.1.1.
+- **minor** (the middle number) goes up for a release that adds or changes features, and the last number goes back to 0, such as 0.1.1 to 0.2.0.
+- **major** (the first number) goes up for a major new version, and the other two go back to 0.
+
+No number rolls over at 9: 0.11.2 comes after 0.10.4. Versions starting with 0 are the beta. 1.0.0 is the first version out of beta, and 1.x.y versions build on version 1 until version 2 (2.0.0) is built.
+
+The maintainer decides when to release. At a release, set the same version in `Cargo.toml` (`[workspace.package]`), `package.json` and `src-tauri/tauri.conf.json`, and move the changelog's **Unreleased** lines under a heading with the new version and the date.
+
+## Content rules
+
+- No copyrighted hymn or song text, ever, including in tests. Use `samples/hymnal/` or made-up text.
+- No church logos or church trademarks inside the app.
+- Bible text other than the public-domain KJV needs a license that allows redistribution; ask first.
+
+## Commit messages
+
+A short summary line in the imperative ("Add hymnal import"), a blank line, then what and why. Reference issues as `#12`.

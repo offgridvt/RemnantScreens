@@ -1,0 +1,861 @@
+//! How the slides look: the default slide, a background for each kind of
+//! content and a transition for each kind of content (plan, "Backgrounds"
+//! and "Transitions"). Saved in the library as `settings/look.json`, so the
+//! home and church computers look the same. Paths are relative to the
+//! library folder.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::library::{read_json, write_json, LibraryError};
+use crate::output::{Transition, TransitionKind};
+
+/// The kinds of content, each with its own background and transition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ContentKind {
+    DefaultSlide,
+    Announcements,
+    Songs,
+    Bible,
+    Media,
+    /// Readings, passages pasted from books (the Readings tab).
+    Writings,
+}
+
+/// The default slide: shown whenever nothing else is on screen.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DefaultSlideLook {
+    /// The season's photo (or a video), relative to the library.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    /// The church's logo, relative to the library. Each church adds its own;
+    /// none ships with the app.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logo: Option<String>,
+    /// The big line. Empty means the church name from Settings.
+    pub heading: String,
+    /// The church's wording under it, one entry per line.
+    pub wording: Vec<String>,
+    /// A font file for the default slide (TTF, OTF, WOFF or WOFF2),
+    /// relative to the library.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// Colour of the heading and wording, `#rrggbb`. Empty is white.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub color: String,
+    /// Where the logo, heading and wording go and how big they are. `None`
+    /// is the standard layout: everything centred in a column.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<DefaultLayout>,
+    /// The shadow behind the heading and wording.
+    #[serde(skip_serializing_if = "TextShadow::is_default")]
+    pub shadow: TextShadow,
+}
+
+/// What kind of shadow sits behind the default slide's words.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ShadowKind {
+    /// A soft shadow just below the letters (the default).
+    #[default]
+    Soft,
+    /// A darker, wider shadow, for busy photos.
+    Strong,
+    /// A thin line all round each letter.
+    Outline,
+    /// A soft haze all round the letters.
+    Glow,
+    /// No shadow.
+    None,
+}
+
+/// The shadow behind the default slide's words: its kind and colour.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextShadow {
+    pub kind: ShadowKind,
+    /// `#rrggbb`; black when missing or not a colour.
+    pub color: String,
+}
+
+impl Default for TextShadow {
+    fn default() -> Self {
+        TextShadow {
+            kind: ShadowKind::Soft,
+            color: "#000000".into(),
+        }
+    }
+}
+
+impl TextShadow {
+    fn is_default(&self) -> bool {
+        *self == TextShadow::default()
+    }
+
+    /// The same shadow with its colour checked (black if it isn't one).
+    pub fn checked(&self) -> TextShadow {
+        let hex = self.color.strip_prefix('#').unwrap_or("");
+        let ok = hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit());
+        TextShadow {
+            kind: self.kind,
+            color: if ok {
+                self.color.to_ascii_lowercase()
+            } else {
+                "#000000".into()
+            },
+        }
+    }
+}
+
+/// A box on the 1920 × 1080 stage, in px from the top left corner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoxPlace {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Where a block of text goes: its top left corner and width on the
+/// 1920 × 1080 stage, its size and how its lines are lined up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextPlace {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    /// Font size in px, never below 30 pt (40 px).
+    pub size: u32,
+    #[serde(default)]
+    pub align: Align,
+}
+
+/// The default slide's own layout (size and place of the logo,
+/// and size, lining up and place of the heading and the wording).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DefaultLayout {
+    pub logo: BoxPlace,
+    pub heading: TextPlace,
+    pub wording: TextPlace,
+}
+
+impl Default for DefaultLayout {
+    /// About where the standard layout puts things, as a starting point.
+    fn default() -> Self {
+        DefaultLayout {
+            logo: BoxPlace {
+                x: 610,
+                y: 110,
+                width: 700,
+                height: 340,
+            },
+            heading: TextPlace {
+                x: 120,
+                y: 500,
+                width: 1680,
+                size: 100,
+                align: Align::Center,
+            },
+            wording: TextPlace {
+                x: 120,
+                y: 650,
+                width: 1680,
+                size: 56,
+                align: Align::Center,
+            },
+        }
+    }
+}
+
+impl DefaultLayout {
+    /// The same layout with every box kept on the stage, at least 40 px
+    /// across, and every text size between 12 pt (the operator's own choice
+    /// may go under 30 pt) and the largest allowed.
+    pub fn checked(&self) -> DefaultLayout {
+        let place_box = |b: BoxPlace| {
+            let width = b.width.clamp(40, 1920);
+            let height = b.height.clamp(40, 1080);
+            BoxPlace {
+                x: b.x.clamp(0, 1920 - width as i32),
+                y: b.y.clamp(0, 1080 - height as i32),
+                width,
+                height,
+            }
+        };
+        let place_text = |t: TextPlace| {
+            let width = t.width.clamp(80, 1920);
+            TextPlace {
+                x: t.x.clamp(0, 1920 - width as i32),
+                y: t.y.clamp(0, 1080 - MIN_CHOSEN_SIZE as i32),
+                width,
+                size: t.size.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE),
+                align: t.align,
+            }
+        };
+        DefaultLayout {
+            logo: place_box(self.logo),
+            heading: place_text(self.heading),
+            wording: place_text(self.wording),
+        }
+    }
+}
+
+/// One background per kind of content. Relative paths; `None` is black.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Backgrounds {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub songs: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bible: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub announcements: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub writings: Option<String>,
+}
+
+/// One transition per kind of content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Transitions {
+    pub default_slide: Transition,
+    pub announcements: Transition,
+    pub songs: Transition,
+    pub bible: Transition,
+    pub media: Transition,
+    pub writings: Transition,
+}
+
+impl Default for Transitions {
+    /// The plan's suggested defaults: a 1 s fade for the default slide,
+    /// 0.5 s fades for everything else.
+    fn default() -> Self {
+        let fade = |millis| Transition {
+            kind: TransitionKind::Fade,
+            millis,
+        };
+        Transitions {
+            default_slide: fade(1000),
+            announcements: fade(500),
+            songs: fade(500),
+            bible: fade(500),
+            media: fade(500),
+            writings: fade(500),
+        }
+    }
+}
+
+impl Transitions {
+    pub fn for_kind(&self, kind: ContentKind) -> Transition {
+        match kind {
+            ContentKind::DefaultSlide => self.default_slide,
+            ContentKind::Announcements => self.announcements,
+            ContentKind::Songs => self.songs,
+            ContentKind::Bible => self.bible,
+            ContentKind::Media => self.media,
+            ContentKind::Writings => self.writings,
+        }
+    }
+}
+
+/// Where a song's CCLI credit line goes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CreditPlacement {
+    /// On the song's first slide.
+    #[default]
+    First,
+    /// On the song's last slide.
+    Last,
+    /// Not shown on any song.
+    Off,
+}
+
+/// The font for slide words.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FontChoice {
+    /// Helvetica on a Mac, Arial on Windows: the font the text fitting
+    /// measures with.
+    #[default]
+    Standard,
+    /// A serif font (Georgia, Times New Roman).
+    Serif,
+    /// A font file the church added, relative to the library.
+    File { path: String },
+}
+
+impl FontChoice {
+    /// How much wider than the standard font's widths text may run, so the
+    /// fitting leaves room. Georgia Bold runs about 8% wider than Helvetica
+    /// Bold; an unknown font file gets 12%. The renderer still shrinks text
+    /// that overflows (never below 30 pt) if a font is wider still.
+    pub fn width_scale(&self) -> f64 {
+        match self {
+            FontChoice::Standard => 1.0,
+            FontChoice::Serif => 1.08,
+            FontChoice::File { .. } => 1.12,
+        }
+    }
+}
+
+/// Left, centre or right.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Align {
+    Left,
+    #[default]
+    Center,
+    Right,
+}
+
+/// Where the words sit up and down the screen.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Vertical {
+    Top,
+    #[default]
+    Middle,
+    Bottom,
+}
+
+/// The smallest size the app sizes slide words to by itself, in px on the
+/// 1920 × 1080 stage (30 pt).
+pub const MIN_TEXT_SIZE: u32 = crate::fit::MIN_SIZE;
+/// The smallest size the operator can choose on purpose (12 pt), when they
+/// override a size. The studio warns about any size under 30 pt.
+pub const MIN_CHOSEN_SIZE: u32 = crate::fit::SMALLEST_CHOSEN_SIZE;
+/// The largest size the settings allow, in px.
+pub const MAX_TEXT_SIZE: u32 = 200;
+
+/// How the words of one kind of slide look (font, colour,
+/// alignment and so on). Every field has a default, so a partial file reads.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextStyle {
+    pub font: FontChoice,
+    /// `#rrggbb`.
+    pub color: String,
+    pub bold: bool,
+    pub italic: bool,
+    pub align: Align,
+    pub vertical: Vertical,
+    /// A soft shadow behind the words, so they read over a busy photo.
+    pub shadow: bool,
+    /// Automatic sizing: the largest size the words may grow to, in px.
+    pub max_size: u32,
+    /// A fixed size in px instead of automatic sizing. The operator may
+    /// choose one under 30 pt (down to 12 pt, [`MIN_CHOSEN_SIZE`]); words
+    /// that don't fit at this size go onto more slides.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u32>,
+}
+
+impl Default for TextStyle {
+    fn default() -> Self {
+        TextStyle {
+            font: FontChoice::Standard,
+            color: "#ffffff".to_string(),
+            bold: true,
+            italic: false,
+            align: Align::Center,
+            vertical: Vertical::Middle,
+            shadow: true,
+            max_size: crate::fit::TextBox::SLIDE.max_size,
+            size: None,
+        }
+    }
+}
+
+impl TextStyle {
+    /// The text area to fit words into with this style: narrower for wider
+    /// fonts, and with the sizes this style allows. Automatic sizes stay
+    /// between 30 pt and [`MAX_TEXT_SIZE`]; a fixed size may go down to
+    /// [`MIN_CHOSEN_SIZE`].
+    pub fn text_box(&self, base: crate::fit::TextBox) -> crate::fit::TextBox {
+        let (min, max) = match self.size {
+            Some(s) => {
+                let s = s.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE);
+                (s, s)
+            }
+            None => (
+                base.min_size.max(MIN_TEXT_SIZE),
+                self.max_size.clamp(MIN_TEXT_SIZE, MAX_TEXT_SIZE),
+            ),
+        };
+        crate::fit::TextBox {
+            width: base.width / self.font.width_scale(),
+            height: base.height,
+            min_size: min,
+            max_size: max,
+        }
+    }
+
+    /// The colour if it is a valid `#rrggbb`, else white.
+    pub fn safe_color(&self) -> String {
+        safe_color(&self.color)
+    }
+
+    /// This style for the renderer. `resolve` turns a library path into a
+    /// full path on this computer (`None` if it can't, and then the
+    /// standard font is used).
+    pub fn text_look(&self, resolve: impl Fn(&str) -> Option<String>) -> crate::output::TextLook {
+        let (family, font_file) = match &self.font {
+            FontChoice::Standard => (String::new(), None),
+            FontChoice::Serif => ("serif".to_string(), None),
+            FontChoice::File { path } => (String::new(), resolve(path)),
+        };
+        crate::output::TextLook {
+            family,
+            font_file,
+            color: self.safe_color(),
+            bold: self.bold,
+            italic: self.italic,
+            align: self.align,
+            vertical: self.vertical,
+            shadow: self.shadow,
+            corner_spot: Spot::TopRight,
+            footer_spot: Spot::BottomCenter,
+            red_color: String::new(),
+        }
+    }
+}
+
+/// `color` if it is `#rgb` or `#rrggbb`, else white.
+pub fn safe_color(color: &str) -> String {
+    let hex = color.strip_prefix('#').unwrap_or("");
+    if (hex.len() == 6 || hex.len() == 3) && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        color.to_ascii_lowercase()
+    } else {
+        "#ffffff".to_string()
+    }
+}
+
+/// One style for each kind of slide with words.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextStyles {
+    pub songs: TextStyle,
+    pub bible: TextStyle,
+    pub announcements: TextStyle,
+    pub writings: TextStyle,
+}
+
+impl TextStyles {
+    /// The style for a kind of content (the songs style for anything else).
+    pub fn for_kind(&self, kind: ContentKind) -> &TextStyle {
+        match kind {
+            ContentKind::Bible => &self.bible,
+            ContentKind::Announcements => &self.announcements,
+            ContentKind::Writings => &self.writings,
+            _ => &self.songs,
+        }
+    }
+}
+
+/// Where the hymn number goes on each slide of a hymn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NumberPlace {
+    #[default]
+    TopRight,
+    TopLeft,
+    BottomLeft,
+    BottomRight,
+    /// Not shown.
+    Off,
+}
+
+impl NumberPlace {
+    /// Where on the slide, or `None` when it isn't shown.
+    pub fn spot(self) -> Option<Spot> {
+        match self {
+            NumberPlace::TopRight => Some(Spot::TopRight),
+            NumberPlace::TopLeft => Some(Spot::TopLeft),
+            NumberPlace::BottomLeft => Some(Spot::BottomLeft),
+            NumberPlace::BottomRight => Some(Spot::BottomRight),
+            NumberPlace::Off => None,
+        }
+    }
+}
+
+/// One of six places along the top or bottom edge of a slide, for a small
+/// label such as the hymn number or the Bible reference.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Spot {
+    TopLeft,
+    TopCenter,
+    TopRight,
+    BottomLeft,
+    #[default]
+    BottomCenter,
+    BottomRight,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// The red letters option: show the words of Jesus in a colour, in Bible
+/// passages from the built-in KJV.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RedLetters {
+    pub on: bool,
+    /// `#rrggbb`.
+    pub color: String,
+}
+
+/// The colour red letter Bibles use, made a little lighter to read on a
+/// dark background.
+pub const RED_LETTERS_COLOR: &str = "#ff5c5c";
+
+impl Default for RedLetters {
+    fn default() -> Self {
+        RedLetters {
+            on: false,
+            color: RED_LETTERS_COLOR.to_string(),
+        }
+    }
+}
+
+impl RedLetters {
+    /// The colour, or the usual red if the one saved isn't a colour.
+    pub fn safe_color(&self) -> String {
+        let hex = self.color.strip_prefix('#').unwrap_or("");
+        if (hex.len() == 6 || hex.len() == 3) && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            self.color.to_ascii_lowercase()
+        } else {
+            RED_LETTERS_COLOR.to_string()
+        }
+    }
+
+    fn is_default(&self) -> bool {
+        *self == RedLetters::default()
+    }
+}
+
+/// Everything about how slides look. `settings/look.json` in the library.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Look {
+    pub default_slide: DefaultSlideLook,
+    pub backgrounds: Backgrounds,
+    pub transitions: Transitions,
+    pub credit_placement: CreditPlacement,
+    /// How the words look on each kind of slide.
+    pub text_styles: TextStyles,
+    /// Show the hymn or song's name at the top of its first slide.
+    #[serde(default = "yes")]
+    pub song_title: bool,
+    /// Where the hymn number goes.
+    pub hymn_number: NumberPlace,
+    /// Where a Bible passage's reference goes.
+    pub bible_reference: Spot,
+    /// Where a reading's reference goes.
+    pub writing_reference: Spot,
+    /// Show the words of Jesus in red.
+    #[serde(skip_serializing_if = "RedLetters::is_default")]
+    pub red_letters: RedLetters,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Look {
+            default_slide: DefaultSlideLook::default(),
+            backgrounds: Backgrounds::default(),
+            transitions: Transitions::default(),
+            credit_placement: CreditPlacement::default(),
+            text_styles: TextStyles::default(),
+            song_title: true,
+            hymn_number: NumberPlace::default(),
+            bible_reference: Spot::default(),
+            writing_reference: Spot::default(),
+            red_letters: RedLetters::default(),
+        }
+    }
+}
+
+impl Look {
+    /// The background for a kind of content, relative to the library.
+    pub fn background_for(&self, kind: ContentKind) -> Option<&str> {
+        match kind {
+            ContentKind::DefaultSlide => self.default_slide.background.as_deref(),
+            ContentKind::Announcements => self.backgrounds.announcements.as_deref(),
+            ContentKind::Songs => self.backgrounds.songs.as_deref(),
+            ContentKind::Bible => self.backgrounds.bible.as_deref(),
+            ContentKind::Media => None,
+            ContentKind::Writings => self.backgrounds.writings.as_deref(),
+        }
+    }
+
+    /// Reads `look.json`; a missing file is the default look.
+    pub fn load(path: &Path) -> Result<Look, LibraryError> {
+        Ok(read_json(path)?.unwrap_or_default())
+    }
+
+    pub fn save(&self, path: &Path) -> Result<(), LibraryError> {
+        write_json(path, self)
+    }
+}
+
+/// Picture, video and font files the app accepts, by extension.
+pub const PICTURE_EXTENSIONS: [&str; 5] = ["jpg", "jpeg", "png", "webp", "gif"];
+pub const VIDEO_EXTENSIONS: [&str; 4] = ["mp4", "m4v", "mov", "webm"];
+pub const FONT_EXTENSIONS: [&str; 4] = ["ttf", "otf", "woff", "woff2"];
+
+fn extension(path: &Path) -> String {
+    path.extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default()
+}
+
+pub fn is_picture(path: &Path) -> bool {
+    PICTURE_EXTENSIONS.contains(&extension(path).as_str())
+}
+
+pub fn is_video(path: &Path) -> bool {
+    VIDEO_EXTENSIONS.contains(&extension(path).as_str())
+}
+
+pub fn is_font(path: &Path) -> bool {
+    FONT_EXTENSIONS.contains(&extension(path).as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn red_letters_are_off_until_turned_on_and_keep_a_safe_colour() {
+        let look = Look::default();
+        assert!(!look.red_letters.on);
+        // Left out of the file while unchanged.
+        let json = serde_json::to_string(&look).unwrap();
+        assert!(!json.contains("redLetters"));
+        let look: Look =
+            serde_json::from_str(r##"{"redLetters":{"on":true,"color":"#C00000"}}"##).unwrap();
+        assert!(look.red_letters.on);
+        assert_eq!(look.red_letters.safe_color(), "#c00000");
+        let odd = RedLetters {
+            on: true,
+            color: "red; x".into(),
+        };
+        assert_eq!(odd.safe_color(), RED_LETTERS_COLOR);
+    }
+
+    #[test]
+    fn missing_file_is_the_default_look() {
+        let tmp = tempfile::tempdir().unwrap();
+        let look = Look::load(&tmp.path().join("look.json")).unwrap();
+        assert_eq!(look, Look::default());
+        assert_eq!(look.transitions.default_slide.millis, 1000);
+        assert_eq!(look.transitions.songs.millis, 500);
+        assert_eq!(look.credit_placement, CreditPlacement::First);
+        assert!(look.song_title);
+        assert_eq!(look.hymn_number, NumberPlace::TopRight);
+        assert_eq!(look.text_styles.songs.color, "#ffffff");
+        assert!(look.text_styles.bible.bold);
+    }
+
+    #[test]
+    fn text_styles_read_from_partial_files_and_round_trip() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("look.json");
+        std::fs::write(
+            &path,
+            r##"{"songTitle":false,"textStyles":{"bible":{"color":"#FFEE00","align":"left","font":{"kind":"serif"}}}}"##,
+        )
+        .unwrap();
+        let look = Look::load(&path).unwrap();
+        assert!(!look.song_title);
+        let bible = &look.text_styles.bible;
+        assert_eq!(bible.align, Align::Left);
+        assert_eq!(bible.font, FontChoice::Serif);
+        assert!(bible.bold, "fields left out keep their defaults");
+        assert_eq!(bible.safe_color(), "#ffee00");
+        assert_eq!(look.text_styles.songs, TextStyle::default());
+
+        let mut look = look;
+        look.text_styles.announcements.font = FontChoice::File {
+            path: "settings/fonts/Church.otf".into(),
+        };
+        look.text_styles.announcements.size = Some(60);
+        look.save(&path).unwrap();
+        assert_eq!(Look::load(&path).unwrap(), look);
+    }
+
+    #[test]
+    fn only_a_chosen_size_may_go_under_30_pt() {
+        use crate::fit::{TextBox, MIN_SIZE};
+        // A fixed size the operator chose may be under 30 pt (the maintainer's choice),
+        // down to 12 pt.
+        let mut style = TextStyle {
+            size: Some(28),
+            ..TextStyle::default()
+        };
+        let b = style.text_box(TextBox::SLIDE);
+        assert_eq!((b.min_size, b.max_size), (28, 28));
+        style.size = Some(2);
+        let b = style.text_box(TextBox::SLIDE);
+        assert_eq!((b.min_size, b.max_size), (MIN_CHOSEN_SIZE, MIN_CHOSEN_SIZE));
+        style.size = Some(72);
+        let b = style.text_box(TextBox::SLIDE);
+        assert_eq!((b.min_size, b.max_size), (72, 72));
+        // Automatic sizing never goes under 30 pt, whatever the largest size.
+        style.size = None;
+        style.max_size = 10;
+        let b = style.text_box(TextBox::SLIDE);
+        assert_eq!((b.min_size, b.max_size), (MIN_SIZE, MIN_SIZE));
+        style.max_size = 5000;
+        assert_eq!(style.text_box(TextBox::SLIDE).max_size, MAX_TEXT_SIZE);
+        // A wider font gets a narrower box, so the words still fit.
+        style.font = FontChoice::Serif;
+        assert!(style.text_box(TextBox::SLIDE).width < TextBox::SLIDE.width);
+    }
+
+    #[test]
+    fn a_style_becomes_a_text_look_with_full_paths() {
+        let style = TextStyle {
+            font: FontChoice::File {
+                path: "settings/fonts/Church.otf".into(),
+            },
+            color: "#FF0000".into(),
+            align: Align::Right,
+            ..TextStyle::default()
+        };
+        let look = style.text_look(|p| Some(format!("/lib/{p}")));
+        assert_eq!(
+            look.font_file.as_deref(),
+            Some("/lib/settings/fonts/Church.otf")
+        );
+        assert_eq!(look.color, "#ff0000");
+        assert_eq!(look.align, Align::Right);
+        let serif = TextStyle {
+            font: FontChoice::Serif,
+            ..TextStyle::default()
+        };
+        assert_eq!(serif.text_look(|_| None).family, "serif");
+        assert_eq!(
+            TextStyle::default().text_look(|_| None),
+            crate::output::TextLook::default()
+        );
+    }
+
+    #[test]
+    fn a_custom_default_layout_stays_on_the_stage_and_at_least_12_pt() {
+        let mut layout = DefaultLayout::default();
+        assert_eq!(
+            layout.checked(),
+            layout,
+            "the starting layout is already fine"
+        );
+        layout.heading.size = 30;
+        assert_eq!(
+            layout.checked().heading.size,
+            30,
+            "a chosen size under 30 pt stays"
+        );
+        layout.heading.size = 4;
+        layout.wording.x = -50;
+        layout.wording.width = 5000;
+        layout.logo = BoxPlace {
+            x: 1900,
+            y: 1070,
+            width: 300,
+            height: 2,
+        };
+        let c = layout.checked();
+        assert_eq!(c.heading.size, MIN_CHOSEN_SIZE);
+        assert_eq!((c.wording.x, c.wording.width), (0, 1920));
+        assert_eq!(
+            (c.logo.x, c.logo.y, c.logo.width, c.logo.height),
+            (1620, 1040, 300, 40)
+        );
+
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("look.json");
+        let mut look = Look::default();
+        look.default_slide.layout = Some(c);
+        look.default_slide.color = "#ffeedd".into();
+        look.save(&path).unwrap();
+        assert_eq!(Look::load(&path).unwrap(), look);
+    }
+
+    #[test]
+    fn bad_colours_become_white() {
+        assert_eq!(safe_color("#00ff00"), "#00ff00");
+        assert_eq!(safe_color("#abc"), "#abc");
+        assert_eq!(safe_color("red; background: url(x)"), "#ffffff");
+        assert_eq!(safe_color("#12345g"), "#ffffff");
+    }
+
+    #[test]
+    fn round_trips_and_reads_partial_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("look.json");
+        let mut look = Look::default();
+        look.default_slide.background = Some("backgrounds/winter.jpg".into());
+        look.default_slide.wording = vec!["Welcome".into(), "Sabbath School 9:30".into()];
+        look.backgrounds.songs = Some("backgrounds/clouds.mp4".into());
+        look.transitions.bible.kind = TransitionKind::Cut;
+        look.save(&path).unwrap();
+        assert_eq!(Look::load(&path).unwrap(), look);
+
+        // A file from an older version with only some fields still reads.
+        std::fs::write(&path, r#"{"backgrounds":{"bible":"backgrounds/b.png"}}"#).unwrap();
+        let old = Look::load(&path).unwrap();
+        assert_eq!(
+            old.background_for(ContentKind::Bible),
+            Some("backgrounds/b.png")
+        );
+        assert_eq!(old.transitions, Transitions::default());
+    }
+
+    #[test]
+    fn file_kinds() {
+        assert!(is_picture(Path::new("a/Winter.JPG")));
+        assert!(is_video(Path::new("clouds.mov")));
+        assert!(is_font(Path::new("Church.otf")));
+        assert!(!is_picture(Path::new("notes.txt")));
+        assert!(!is_video(Path::new("photo.png")));
+    }
+
+    #[test]
+    fn hymn_number_and_bible_reference_places() {
+        let old: Look = serde_json::from_str(r#"{"hymnNumber":"topLeft"}"#).unwrap();
+        assert_eq!(
+            old.bible_reference,
+            Spot::BottomCenter,
+            "older files keep the reference centred at the bottom"
+        );
+        assert_eq!(old.hymn_number.spot(), Some(Spot::TopLeft));
+        let new: Look =
+            serde_json::from_str(r#"{"hymnNumber":"bottomRight","bibleReference":"topCenter"}"#)
+                .unwrap();
+        assert_eq!(new.hymn_number.spot(), Some(Spot::BottomRight));
+        assert_eq!(new.bible_reference, Spot::TopCenter);
+        assert_eq!(NumberPlace::Off.spot(), None);
+    }
+
+    #[test]
+    fn the_default_slide_shadow_is_soft_black_unless_chosen() {
+        let old: Look =
+            serde_json::from_str(r#"{"defaultSlide":{"heading":"","wording":[]}}"#).unwrap();
+        assert_eq!(old.default_slide.shadow, TextShadow::default());
+        let raw = serde_json::to_string(&old.default_slide).unwrap();
+        assert!(!raw.contains("shadow"), "the usual shadow isn't written");
+        let chosen = TextShadow {
+            kind: ShadowKind::Outline,
+            color: "not a colour".into(),
+        };
+        assert_eq!(chosen.checked().color, "#000000");
+        assert_eq!(chosen.checked().kind, ShadowKind::Outline);
+    }
+}

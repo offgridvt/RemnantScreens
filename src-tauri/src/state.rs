@@ -1,0 +1,163 @@
+//! App state shared by commands, the display watcher and the output window.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use remnant_core::displays::{DisplayInfo, SavedDisplay};
+use remnant_core::hymnal::Hymnal;
+use remnant_core::library::Library;
+use remnant_core::live::LiveState;
+use remnant_core::look::Look;
+use remnant_core::songbook::Songbook;
+use serde::{Deserialize, Serialize};
+
+/// Settings that belong to this computer only (not the shared library),
+/// because the home computer and the church computer have different screens
+/// and folders. Saved as `computer-settings.json` in the app's config folder.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ComputerSettings {
+    /// The library folder last opened on this computer.
+    pub library_path: Option<PathBuf>,
+    /// The display chosen as the sanctuary output.
+    pub sanctuary_display: Option<SavedDisplay>,
+    /// A random id for this computer, made once, so the marker left next to
+    /// an open schedule tells two computers apart even with the same name.
+    pub computer_id: Option<String>,
+    /// The operator's answer to "Send crash reports?" on this computer;
+    /// `None` until asked.
+    pub crash_reports: Option<bool>,
+    /// The remote control page for a phone or tablet (off until turned on).
+    pub remote: crate::remote::RemoteSettings,
+}
+
+impl ComputerSettings {
+    pub fn load(path: &Path) -> ComputerSettings {
+        fs::read_to_string(path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        remnant_core::library::write_atomic(path, format!("{json}\n").as_bytes())
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// Everything the app keeps in memory.
+#[derive(Default)]
+pub struct Inner {
+    pub computer: ComputerSettings,
+    pub library: Option<Library>,
+    pub hymnal: Hymnal,
+    /// Added songs from the library's `songs/` folder.
+    pub songbook: Songbook,
+    /// Backgrounds, the default slide and transitions, from the library.
+    pub look: Look,
+    /// What the sanctuary screen shows now. Only changed by an explicit send.
+    pub live: LiveState,
+    /// The schedule or template open in the studio window.
+    pub schedule: Option<crate::schedules::OpenSchedule>,
+    /// The operator wants the output window open (it may still be hidden
+    /// while its display is unplugged).
+    pub output_wanted: bool,
+    /// The display the output window was last placed on.
+    pub placed_on: Option<DisplayInfo>,
+    /// Displays seen by the last check, to notice plugging and unplugging.
+    pub last_displays: Vec<DisplayInfo>,
+    /// Video volume set in the studio, in percent; `None` is full volume.
+    pub media_volume: Option<u8>,
+}
+
+pub struct AppState {
+    pub inner: Mutex<Inner>,
+    pub computer_settings_path: PathBuf,
+}
+
+impl AppState {
+    pub fn new(computer_settings_path: PathBuf) -> AppState {
+        let computer = ComputerSettings::load(&computer_settings_path);
+        let state = AppState {
+            inner: Mutex::new(Inner {
+                computer,
+                ..Inner::default()
+            }),
+            computer_settings_path,
+        };
+        {
+            let mut inner = state.lock();
+            if crate::sync::ensure_computer_id(&mut inner) {
+                if let Err(e) = state.save_computer_settings(&inner) {
+                    crate::log::warn(&format!("could not save computer settings: {e}"));
+                }
+            }
+        }
+        state
+    }
+
+    pub fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
+        // A panic while holding the lock must not take the whole app down
+        // during a service, so recover the data.
+        self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn save_computer_settings(&self, inner: &Inner) -> Result<(), String> {
+        inner.computer.save(&self.computer_settings_path)
+    }
+}
+
+/// Opens a library and loads its hymnal into `inner`.
+pub fn load_library(inner: &mut Inner, library: Library) {
+    inner.hymnal = Hymnal::load(&library.hymnal_dir()).unwrap_or_default();
+    inner.songbook = Songbook::load(&library.songs_dir()).unwrap_or_default();
+    inner.look = Look::load(&library.look_path()).unwrap_or_default();
+    inner.computer.library_path = Some(library.root().to_path_buf());
+    // A schedule belongs to the library it came from.
+    crate::sync::release(inner);
+    inner.schedule = None;
+    inner.library = Some(library);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn computer_settings_round_trip() {
+        let tmp = tempfile_dir();
+        let path = tmp.join("nested/computer-settings.json");
+        assert_eq!(ComputerSettings::load(&path), ComputerSettings::default());
+        let s = ComputerSettings {
+            library_path: Some(PathBuf::from("/Users/x/Library")),
+            sanctuary_display: Some(SavedDisplay {
+                name: Some("Projector".into()),
+                x: 1920,
+                y: 0,
+                width: 1920,
+                height: 1080,
+            }),
+            computer_id: Some("3f9a".into()),
+            crash_reports: Some(false),
+            remote: crate::remote::RemoteSettings {
+                on: true,
+                pin: "042917".into(),
+                port: 9000,
+            },
+        };
+        s.save(&path).unwrap();
+        assert_eq!(ComputerSettings::load(&path), s);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    fn tempfile_dir() -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("rs-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+}

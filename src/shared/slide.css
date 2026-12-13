@@ -1,0 +1,326 @@
+/* The 1920 × 1080 slide stage. Sizes are in stage pixels; the stage is
+   scaled to its window. 30 pt on the 1920 × 1080 output is 40 px here, and
+   no slide text may be smaller than that (the CCLI credit line is
+   the one exception). */
+
+.stage-host {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background: #000;
+  color: #fff;
+  font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  overflow: hidden;
+}
+
+/* Each slide has a background layer and a text layer stacked on top. */
+.slide-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.slide-background {
+  background: #000;
+}
+
+.slide-background-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Pictures, videos and guest slides show whole, with black bars if needed. */
+.slide-media-layer {
+  background: #000;
+}
+
+.slide-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.slide-text {
+  position: absolute;
+  inset: 90px 120px 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  /* The engine (remnant_core::fit) chooses the size, never below 40 px
+     (30 pt); this is only a fallback. Keep the box, line height and
+     weight in step with remnant_core::fit::TextBox::SLIDE and LINE_HEIGHT. */
+  font-size: 64px;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Bible verse numbers inside the passage text: superscript, like a printed
+   Bible. They are the one piece of slide text that may be smaller than the
+   body text, because the number is not read aloud. */
+.slide-verse-number {
+  font-size: 0.55em;
+  line-height: 0;
+  vertical-align: super;
+  margin-right: 0.2em;
+  opacity: 0.85;
+}
+
+/* A hymn or song's name at the top of its first slide. The engine sizes it
+   (never below 40 px) and moves the words down by its height. */
+.slide-heading {
+  position: absolute;
+  top: 90px;
+  left: 120px;
+  right: 120px;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* A text style with the shadow turned off. */
+.no-shadow,
+.no-shadow * {
+  text-shadow: none !important;
+}
+
+.slide-corner {
+  position: absolute;
+  font-size: 48px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.slide-footer {
+  position: absolute;
+  font-size: 44px;
+  opacity: 0.9;
+}
+
+/* Six places for the hymn number and the Bible reference. The bottom ones
+   sit above the credit line. */
+.slide-corner.spot-top-left,
+.slide-corner.spot-top-center,
+.slide-corner.spot-top-right,
+.slide-footer.spot-top-left,
+.slide-footer.spot-top-center,
+.slide-footer.spot-top-right {
+  top: 40px;
+}
+.slide-corner.spot-bottom-left,
+.slide-corner.spot-bottom-center,
+.slide-corner.spot-bottom-right,
+.slide-footer.spot-bottom-left,
+.slide-footer.spot-bottom-center,
+.slide-footer.spot-bottom-right {
+  bottom: 60px;
+}
+.spot-top-left,
+.spot-bottom-left {
+  left: 60px;
+  text-align: left;
+}
+.spot-top-right,
+.spot-bottom-right {
+  right: 60px;
+  text-align: right;
+}
+.spot-top-center,
+.spot-bottom-center {
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+/* The CCLI credit line: the one piece of slide text allowed below 30 pt. */
+.slide-credit {
+  position: absolute;
+  left: 60px;
+  right: 60px;
+  bottom: 20px;
+  text-align: center;
+  font-size: 26px;
+  line-height: 1.25;
+  opacity: 0.8;
+  /* A long credit wraps to a second line, below the text box, and is cut
+     after that. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+/* The default slide: the church's logo, name and wording over the
+   season's photo. Every line is at least 40 px (30 pt). */
+.default-slide {
+  position: absolute;
+  inset: 90px 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  text-shadow: var(--words-shadow, 0 2px 8px rgba(0, 0, 0, 0.7));
+  overflow: hidden;
+}
+
+.default-slide-logo {
+  max-width: 900px;
+  max-height: 360px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+.default-slide-heading {
+  font-size: 100px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.default-slide-wording {
+  font-size: 56px;
+  line-height: 1.25;
+}
+
+/* The default slide in the church's own layout: each part placed in stage
+   pixels by the renderer. */
+.placed {
+  position: absolute;
+  box-sizing: border-box;
+}
+img.default-slide-logo.placed {
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+.default-slide-heading.placed,
+.default-slide-wording-block.placed {
+  text-shadow: var(--words-shadow, 0 2px 8px rgba(0, 0, 0, 0.7));
+  overflow-wrap: anywhere;
+}
+.default-slide-wording-block.placed .default-slide-wording {
+  font-size: inherit;
+}
+
+.slide-test {
+  position: absolute;
+  inset: 0;
+  border: 8px solid #fff;
+  box-sizing: border-box;
+}
+
+.slide-test-bars {
+  position: absolute;
+  inset: 120px 160px 360px;
+  display: flex;
+}
+
+.slide-test-bar {
+  flex: 1;
+}
+
+.slide-test-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 600px;
+  height: 600px;
+  margin: -300px 0 0 -300px;
+  border: 8px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.slide-test-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 140px;
+  text-align: center;
+  font-size: 56px;
+}
+
+/* Freeform slides: each layer is a box placed on the stage. */
+.freeform .free-layer {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.free-text {
+  width: 100%;
+  white-space: pre-wrap;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.free-layer.free-text {
+  display: flex;
+}
+.free-layer.free-text > .free-text {
+  flex: 1;
+}
+/* Rich text: one block per line; a bullet hangs in front of its line. */
+.rich-bullet::before {
+  content: "•";
+  display: inline-block;
+  width: 1em;
+  text-indent: 0;
+}
+.free-text.align-left .rich-bullet {
+  padding-left: 1em;
+  text-indent: -1em;
+}
+.free-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.free-shape-rectangle,
+.free-shape-rounded,
+.free-shape-ellipse,
+.free-shape-line {
+  width: 100%;
+  height: 100%;
+}
+.free-shape-rounded {
+  border-radius: 48px;
+}
+.free-shape-ellipse {
+  border-radius: 50%;
+}
+.free-youtube-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.free-youtube-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1a1a;
+  color: #fff;
+  font: 600 48px "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  border: 4px dashed #c00;
+  box-sizing: border-box;
+}
