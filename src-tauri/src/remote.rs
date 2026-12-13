@@ -872,6 +872,104 @@ pub async fn new_remote_pin(state: State<'_, AppState>) -> Result<RemoteInfo, St
     Ok(info(&settings))
 }
 
+// ---------- the QR code ----------
+
+/// Light squares kept around a QR code, so a camera can find its edges.
+const QR_MARGIN: usize = 4;
+/// Pixels per square in the saved picture.
+const QR_SCALE: usize = 12;
+
+/// The address a phone opens from the QR code: the remote page with the
+/// PIN after a `#`. The phone's browser reads the part after the `#` itself
+/// and never sends it to this computer, and the page takes it out of the
+/// address once it has signed in.
+fn remote_link(settings: &RemoteSettings) -> Result<String, String> {
+    let address = info(settings)
+        .address
+        .ok_or("Turn on the remote control first. The QR code needs its address.")?;
+    Ok(qr_link(&address, &settings.pin))
+}
+
+fn qr_link(address: &str, pin: &str) -> String {
+    format!("{address}/#pin={pin}")
+}
+
+/// The QR code for `text`: its width in squares, and which squares are dark,
+/// row by row, with the margin around it.
+fn qr_squares(text: &str) -> Result<(usize, Vec<bool>), String> {
+    let code = qrcode::QrCode::new(text.as_bytes())
+        .map_err(|e| format!("The QR code could not be made ({e})."))?;
+    let inner = code.width();
+    let colors = code.to_colors();
+    let width = inner + 2 * QR_MARGIN;
+    let mut dark = vec![false; width * width];
+    for y in 0..inner {
+        for x in 0..inner {
+            dark[(y + QR_MARGIN) * width + x + QR_MARGIN] =
+                colors[y * inner + x] == qrcode::Color::Dark;
+        }
+    }
+    Ok((width, dark))
+}
+
+/// The QR code as an SVG picture, black on white.
+fn qr_svg(width: usize, dark: &[bool]) -> String {
+    let mut path = String::new();
+    for (i, _) in dark.iter().enumerate().filter(|(_, d)| **d) {
+        path.push_str(&format!("M{},{}h1v1h-1z", i % width, i / width));
+    }
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {width}\" \
+         shape-rendering=\"crispEdges\"><rect width=\"{width}\" height=\"{width}\" \
+         fill=\"#fff\"/><path d=\"{path}\" fill=\"#000\"/></svg>"
+    )
+}
+
+/// The QR code as a PNG picture, black on white.
+fn qr_png(width: usize, dark: &[bool]) -> Result<Vec<u8>, String> {
+    let side = width * QR_SCALE;
+    let mut pixels = Vec::with_capacity(side * side);
+    for y in 0..side {
+        for x in 0..side {
+            let on = dark[(y / QR_SCALE) * width + x / QR_SCALE];
+            pixels.push(if on { 0 } else { 255 });
+        }
+    }
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, side as u32, side as u32);
+    encoder.set_color(png::ColorType::Grayscale);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
+    writer
+        .write_image_data(&pixels)
+        .map_err(|e| e.to_string())?;
+    writer.finish().map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+/// The QR code that opens the remote page with the PIN filled in, as an SVG
+/// picture for Settings.
+#[tauri::command]
+pub async fn remote_qr(state: State<'_, AppState>) -> Result<String, String> {
+    let settings = state.lock().computer.remote.clone();
+    let (width, dark) = qr_squares(&remote_link(&settings)?)?;
+    Ok(qr_svg(width, &dark))
+}
+
+/// Saves the QR code as a PNG picture at `path`, to print or send.
+#[tauri::command]
+pub async fn save_remote_qr(state: State<'_, AppState>, path: PathBuf) -> Result<(), String> {
+    let is_png = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    if !is_png {
+        return Err("The QR code can only be saved as a .png picture.".into());
+    }
+    let settings = state.lock().computer.remote.clone();
+    let (width, dark) = qr_squares(&remote_link(&settings)?)?;
+    remnant_core::library::write_atomic(&path, &qr_png(width, &dark)?).map_err(|e| e.to_string())
+}
+
 /// Starts the remote when the app opens, if it was left on.
 pub fn start(app: &AppHandle, settings: &RemoteSettings) {
     set_pin(&settings.pin);
@@ -881,6 +979,21 @@ pub fn start(app: &AppHandle, settings: &RemoteSettings) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_qr_code_holds_the_address_and_pin() {
+        let link = qr_link("http://192.168.1.20:8484", "123456");
+        assert_eq!(link, "http://192.168.1.20:8484/#pin=123456");
+        let (width, dark) = qr_squares(&link).unwrap();
+        assert_eq!(dark.len(), width * width);
+        // The margin is light and the corner finder squares are dark.
+        assert!(!dark[0] && !dark[QR_MARGIN - 1]);
+        assert!(dark[QR_MARGIN * width + QR_MARGIN]);
+        let svg = qr_svg(width, &dark);
+        assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"));
+        let png = qr_png(width, &dark).unwrap();
+        assert_eq!(&png[1..4], b"PNG");
+    }
 
     #[test]
     fn pins_are_six_digits() {

@@ -1057,3 +1057,14 @@ input.narrow-text { width: 10em; }
 .remote-info p.error {
   color: var(--error);
 }
+
+/* The remote control's QR code: white around it, so a camera reads it in
+   the dark look too. */
+.remote-qr img {
+  display: block;
+  width: 220px;
+  height: 220px;
+  background: #fff;
+  border-radius: 4px;
+  image-rendering: pixelated;
+}

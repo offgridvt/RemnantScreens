@@ -28,6 +28,21 @@ async function saveProblemReport() {
   }
 }
 
+async function saveSampleHymn() {
+  const path = await save({
+    title: "Save a sample hymn file",
+    defaultPath: "462 - Blessed Assurance.txt",
+    filters: [{ name: "Text", extensions: ["txt"] }],
+  });
+  if (!path) return;
+  try {
+    await api.saveSampleHymn(path);
+    ctx.say("Sample hymn file saved. Open it in a text editor to see the layout.", "ok");
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
+
 async function chooseLibrary() {
   const path = await open({ directory: true, title: "Choose or create the RemnantScreens library folder" });
   if (typeof path !== "string") return;
@@ -182,7 +197,17 @@ export function settingsTab(): HTMLElement {
           { class: "hint" },
           `${lib.hymnCount} hymns in the library. Import a folder of hymn files named like "024 - Title.txt". Importing the same folder again updates changed hymns.`,
         ),
-        h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
+        h(
+          "p",
+          { class: "hint" },
+          "To see how a hymn file is laid out, save the sample: a public-domain hymn with its title, credit lines, then each verse and refrain under its own heading. Open it in a text editor and use it as a pattern for your own files.",
+        ),
+        h(
+          "div",
+          { class: "row" },
+          h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
+          h("button", { class: "btn", onclick: () => void saveSampleHymn() }, "Save sample hymn file…"),
+        ),
         problems.length > 0 &&
           h(
             "div",

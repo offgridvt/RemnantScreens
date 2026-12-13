@@ -216,6 +216,22 @@ pub async fn save_church_settings(
         .map_err(|e| e.to_string())
 }
 
+/// A public-domain hymn in the hymn file format, to show how a hymn file is
+/// laid out (Settings > Hymnal > Save sample hymn file).
+const SAMPLE_HYMN: &str = include_str!("../../samples/hymnal/462 - Blessed Assurance.txt");
+
+/// Saves the sample hymn file at `path`, a `.txt` file the operator chose.
+#[tauri::command]
+pub async fn save_sample_hymn(path: PathBuf) -> Result<(), String> {
+    let is_txt = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("txt"));
+    if !is_txt {
+        return Err("The sample hymn can only be saved as a .txt file.".into());
+    }
+    remnant_core::library::write_atomic(&path, SAMPLE_HYMN.as_bytes()).map_err(|e| e.to_string())
+}
+
 /// Imports (or re-imports) a folder of hymn files into the library.
 #[tauri::command]
 pub async fn import_hymnal(

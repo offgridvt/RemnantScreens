@@ -620,6 +620,8 @@ export const api = {
   getSchedule: () => invoke<ScheduleView | null>("get_schedule"),
   downloadFiles: () => invoke<number>("download_files"),
   saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
+  /** Saves a sample hymn file, to show the hymn file format. */
+  saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),
   searchSongs: (query: string) => invoke<SongSummary[]>("search_songs", { query }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),
@@ -639,6 +641,10 @@ export const api = {
   getRemote: () => invoke<RemoteInfo>("get_remote"),
   setRemote: (on: boolean, port: number) => invoke<RemoteInfo>("set_remote", { on, port }),
   newRemotePin: () => invoke<RemoteInfo>("new_remote_pin"),
+  /** The QR code that opens the remote page with the PIN, as an SVG picture. */
+  remoteQr: () => invoke<string>("remote_qr"),
+  /** Saves that QR code as a PNG picture. */
+  saveRemoteQr: (path: string) => invoke<void>("save_remote_qr", { path }),
   listWritings: () => invoke<WritingSummary[]>("list_writings"),
   writingBooks: () => invoke<string[]>("writing_books"),
   /** A passage as text, each paragraph ending with {Book page.paragraph}. */
