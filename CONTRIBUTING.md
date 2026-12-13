@@ -33,7 +33,7 @@ Versions are **major.minor.fix**, such as 0.1.0:
 
 No number rolls over at 9: 0.11.2 comes after 0.10.4. Versions starting with 0 are the beta. 1.0.0 is the first version out of beta, and 1.x.y versions build on version 1 until version 2 (2.0.0) is built.
 
-The maintainer decides when to release. At a release, set the same version in `Cargo.toml` (`[workspace.package]`), `package.json` and `src-tauri/tauri.conf.json`, and move the changelog's **Unreleased** lines under a heading with the new version and the date.
+The maintainer decides when to release. At a release, set the same version in `Cargo.toml` (`[workspace.package]`), `package.json` and `src-tauri/tauri.conf.json`, and move the changelog's **Unreleased** lines under a heading with the new version and the date. Once that is merged to `main`, run the **Release** workflow from the Actions page: it builds the three apps and makes a draft GitHub Release. Read it over and press **Publish release**; the app's update check offers a version only once it is published.
 
 ## Content rules
 

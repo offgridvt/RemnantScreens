@@ -4,16 +4,16 @@ Update this file at the end of every working session. The next person or agent s
 
 ## Where things stand
 
-**Version:** 0.1.0, the first release. It covers phases 1 and 2 of the Build phases in [PLAN.md](PLAN.md): version 1, "ready for Sabbath". Everything it does is listed in [CHANGELOG.md](../CHANGELOG.md). The code is open source under the MIT license.
+**Version:** 0.2.0. 0.1.0 was the first release and covers phases 1 and 2 of the Build phases in [PLAN.md](PLAN.md): version 1, "ready for Sabbath". 0.2.0 adds paragraph ranges and a Look up button in Readings, a sample hymn file, a QR code for the remote control, an update check that asks first and a new icon, and takes out PowerPoint import. Everything is listed in [CHANGELOG.md](../CHANGELOG.md). The code is open source under the MIT license.
 
-**Next:** the first church runs a real Sabbath service with it (the phase 2 gate in the plan), and what they find is fixed. After that comes phase 3 (Pack, a tested Windows installer, code signing, a setup guide for other churches); see Build phases in [PLAN.md](PLAN.md) for what is built and what is left.
+**Next:** the maintainer tries 0.2.0 (items 14, 16, 17, 19 to 21 of [TESTING-ON-MAC.md](TESTING-ON-MAC.md) are new). Updates that install themselves wait on a signing key (see Open questions). Then the first church runs a real Sabbath service with it (the phase 2 gate in the plan), and what they find is fixed. After that comes phase 3 (Pack, a tested Windows installer, code signing, a setup guide for other churches); see Build phases in [PLAN.md](PLAN.md) for what is built and what is left.
 
 ## What was tested, and how
 
 Tested by an agent on Linux (the agent cannot use a Mac):
 
-- `cargo test --workspace`: 169 engine tests and 10 app tests pass. `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --check` and `npx tsc --noEmit` are clean.
-- The app was built (`npx tauri build --debug --no-bundle`) and run on a virtual screen with the three sample hymns, and each feature was tried by hand as it was built: schedules and templates, Live and Next, the keyboard shortcuts, backgrounds and the default slide with its own layout, the look of the words, song credits and the CCLI report, added songs, announcements as freeform pages with rich text, freeform slides with every kind of layer, PowerPoint import (with files made for the tests), pictures and PDF slides, readings with reference codes, the sync warnings with made-up iCloud placeholders and another computer's marker, Save problem report, and the crash report question (with a made-up DSN; nothing was sent).
+- `cargo test --workspace`: 166 engine tests and 13 app tests pass. `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --check` and `npx tsc --noEmit` are clean.
+- The app was built (`npx tauri build --debug --no-bundle`) and run on a virtual screen with the three sample hymns, and each feature was tried by hand as it was built: schedules and templates, Live and Next, the keyboard shortcuts, backgrounds and the default slide with its own layout, the look of the words, song credits and the CCLI report, added songs, announcements as freeform pages with rich text, freeform slides with every kind of layer, pictures and PDF slides, readings with reference codes, the sync warnings with made-up iCloud placeholders and another computer's marker, Save problem report, and the crash report question (with a made-up DSN; nothing was sent).
 - YouTube's player page: checked with a stand-in for YouTube; the sanctuary frame loaded the player page from 127.0.0.1 and the request for the video carried a `Referer`.
 - Remote control, from a phone-sized web browser (WebKit's MiniBrowser) on the network address: the PIN page, wrong PINs and the lock-out after five, Next and Previous, Background only, Default slide and tapping parts of the order of service, with the phone's previews, the studio's Live panel and the order of service all following.
 
@@ -24,7 +24,8 @@ Tested by an agent on Linux (the agent cannot use a Mac):
 - A schedule made on one computer and opened on another through iCloud Drive, including the "also open on" warning between two real computers.
 - Real iCloud Drive and OneDrive placeholders and Download now (`brctl download` on macOS). macOS dataless files and Windows online-only files are recognised by the flags the systems document, untested.
 - **Video playback.** The Linux test computer's web view played no video, so video files, video backgrounds, their sound and the video controls were not seen working. Try an MP4 (H.264) on the Mac.
-- Real YouTube videos on the sanctuary screen, the church's own PowerPoint files, and the remote on a real phone over church Wi-Fi.
+- Real YouTube videos on the sanctuary screen, and the remote on a real phone over church Wi-Fi.
+- 0.2.0: the QR code scanned by a real phone (the code is made by a well-used library and checked in tests only for its shape), the Look up button opening a real browser on a Mac and on Windows, the update check against a real published release (there is none yet), and the new icon in the Dock.
 
 See [TESTING-ON-MAC.md](TESTING-ON-MAC.md) for what to check on a Mac.
 
@@ -34,9 +35,9 @@ See [TESTING-ON-MAC.md](TESTING-ON-MAC.md) for what to check on a Mac.
 - The church font is loaded in the browser only; text fitting measures with the standard slide font.
 - The app doesn't reopen the last schedule when it starts; pick it from the list.
 - Songs and media can't be deleted in the app yet (each needs an "Are you sure?" step); remove the file from the library folder for now.
-- The remote control uses plain HTTP on the local network; anyone on the same Wi-Fi who knows the PIN can control the slides. Keep it off when not needed, and press New PIN if it was shared too widely.
+- The remote control uses plain HTTP on the local network; anyone on the same Wi-Fi who knows the PIN can control the slides. Keep it off when not needed, and press New PIN if it was shared too widely. The QR code holds the PIN, so the same goes for it.
+- The update check finds only published GitHub Releases. Update now opens the download page; installing is done by hand, as before.
 - Readings are pasted by hand; the app doesn't fetch them (see DECISIONS.md).
-- PowerPoint import leaves out tables, charts, diagrams, videos and some picture formats, uses the standard font, and places turned shapes unturned.
 - YouTube needs internet during the service, and YouTube may show its own controls or ads.
 - The app is not code-signed, so macOS asks to allow it the first time.
 
@@ -53,7 +54,8 @@ See [TESTING-ON-MAC.md](TESTING-ON-MAC.md) for what to check on a Mac.
 - Should hymn slides also show which verse it is?
 - The first church's actual order of service, for the starter template.
 - **CI now that the repository is public.** Actions minutes for GitHub's standard runners are free here, so the limits in `ci.yml` (which date from the private repository) could be relaxed. Suggested: build the Mac, Windows and Linux apps for every pull request, and keep the rest (nothing for branch pushes or docs-only changes, a newer push cancels an older run). Not changed yet.
-- **Releases.** There are no GitHub Releases yet; builds are CI artifacts kept 30 days. Suggested: when the maintainer calls a version done, tag it on `main` as `vX.Y.Z` (the version rule is in [CONTRIBUTING.md](../CONTRIBUTING.md#version-numbers)) and attach the three apps to a GitHub Release, built by a workflow run for the tag. Code signing for Mac and Windows is part of phase 3 in the plan.
+- **Releases.** There are no GitHub Releases yet. The Release workflow (`.github/workflows/release.yml`, run by hand from the Actions page on `main`) builds the three apps and makes a draft release `vX.Y.Z` of the current version; the maintainer publishes it, and only then does the app's update check offer it. Code signing for Mac and Windows is part of phase 3 in the plan.
+- **Updates that install themselves.** Tauri's updater can download and install an update after Update now, but every release must then be signed with a private key kept as the Actions secret `TAURI_SIGNING_PRIVATE_KEY` (with its password in `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), and the public key goes in `src-tauri/tauri.conf.json`. The maintainer makes and keeps the key; an agent never makes, sees or stores it. Once it exists: add `tauri-plugin-updater`, the public key and `createUpdaterArtifacts` for release builds, have the Release workflow sign and attach `latest.json`, and test an update on an unsigned Mac build. Losing the key means every installed app has to be updated by hand once.
 
 ## How to resume
 

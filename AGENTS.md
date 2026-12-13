@@ -24,7 +24,7 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |
 | `samples/hymnal/` | Three public-domain hymns for tests and trying the app. |
 | `docs/` | Plan, architecture, decisions, file formats, status, how to test on a Mac. |
-| `.github/` | CI workflow, issue and pull request templates. |
+| `.github/` | CI and Release workflows, issue and pull request templates. |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts talk to each other.
 
@@ -48,7 +48,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 npm run build                # type-check and bundle the web UI
 ```
 
-CI (`.github/workflows/ci.yml`) runs these checks once on Linux for every pull request and builds the Mac app; Windows and Linux apps are built after a merge to `main`, or when the workflow is run by hand (its `apps` input picks which). Pushes to a branch build nothing, and changes to docs alone start nothing. The built apps are uploaded as artifacts on the run's page for 30 days. These limits date from when the repository was private and had a monthly allowance of Actions minutes; in this public repository GitHub's standard runners are free. Whether to build more often is the maintainer's call (see Open questions in [docs/STATUS.md](docs/STATUS.md)); don't change the workflow's triggers without asking.
+CI (`.github/workflows/ci.yml`) runs these checks once on Linux for every pull request and builds the Mac app; Windows and Linux apps are built after a merge to `main`, or when the workflow is run by hand (its `apps` input picks which). Pushes to a branch build nothing, and changes to docs alone start nothing. The built apps are uploaded as artifacts on the run's page for 30 days. These limits date from when the repository was private and had a monthly allowance of Actions minutes; in this public repository GitHub's standard runners are free. Whether to build more often is the maintainer's call (see Open questions in [docs/STATUS.md](docs/STATUS.md)); don't change the workflow's triggers without asking. The Release workflow (`.github/workflows/release.yml`) runs only when started by hand and makes a draft release; see [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
 
 AI agents usually can't use a Mac. Test what you can on Linux, say in `docs/STATUS.md` what wasn't tried on a Mac, and add it to [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md) for the maintainer.
 

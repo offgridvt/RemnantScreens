@@ -10,6 +10,25 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 Nothing yet. What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
+## 0.2.0 - 2026-12-13
+
+### Added
+
+- Readings: the Paragraphs box takes one number, a range or a list (3, 1-5, 1, 3, 5 or 1-3, 7). The pasted paragraphs take the numbers in turn; a block pasted as one, or the last block when there are more numbers than blocks, shows all the numbers left ("paragraphs 1–5"). The passage's name, the slide labels and the reference at the bottom of each slide show them. Saved passages from 0.1.0 read as before.
+- Readings: a Look up button opens a web page in the browser, to find a passage there and copy it in. The page is set in Settings → Readings → Look-up page, saved in the library; it is empty to begin with, and the app names no site.
+- Settings → Hymnal: Save sample hymn file… writes a public-domain hymn in the hymn file format, as a pattern for a church's own files.
+- Settings → Remote control: Show QR code shows a code that opens the remote page on a phone and signs in with the PIN; Save QR code picture… saves it as a PNG. It shows only when asked for and is hidden again each time Settings opens, since it holds the PIN. The PIN in the code's address comes after a `#`, so the phone never sends it in the address, and the page takes it out of the address once it has read it.
+- Updates: a little after the app opens, and from Settings → Updates → Check for updates, the app asks GitHub for the newest published release. If it is newer, a box offers Update now (opens the release's download page in the browser) or Later. The app never downloads or installs anything by itself.
+- A Release workflow (started by hand) that builds the three apps and makes a draft GitHub Release of the current version for the maintainer to publish.
+
+### Changed
+
+- A new app icon: the screen shows the Second Coming, with a glowing cloud, rays of light, a dark curved earth and four people in the light, in place of the cross.
+
+### Removed
+
+- Freeform → Bring in PowerPoint… It brought in raw text only, with no fonts, pictures or placement. It may come back when it can be done properly; until then, save the PowerPoint as a PDF and use Media → Add PDF slides.
+
 ## 0.1.0 - 2026-12-13
 
 The first release.
