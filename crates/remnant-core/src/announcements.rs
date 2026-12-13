@@ -426,6 +426,14 @@ mod tests {
         assert_eq!(rich, "Bring 2\\*3 dishes \\\\ more\n\\• not a bullet");
         assert_eq!(rich_to_plain(&rich), plain);
         assert_eq!(rich_to_plain("**Potluck** *today*"), "Potluck today");
+        let underscores = "snake_case and __two__";
+        let rich = plain_to_rich(underscores);
+        assert_eq!(rich, "snake\\_case and \\_\\_two\\_\\_");
+        assert_eq!(rich_to_plain(&rich), underscores);
+        assert_eq!(
+            rich_to_plain("__Underlined__ and a_b"),
+            "Underlined and a_b"
+        );
     }
 
     #[test]

@@ -1060,6 +1060,9 @@ details > summary {
 .rich-tools .rich-i {
   font-style: italic;
 }
+.rich-tools .rich-u {
+  text-decoration: underline;
+}
 .rich-edit {
   min-height: 96px;
   max-height: 260px;

@@ -338,13 +338,13 @@ impl FreeformSet {
     }
 }
 
-/// Marks `text` so it shows as written in a rich text box: stars and
-/// backslashes get a backslash, and a line that starts with a bullet gets
-/// one too (see `src/shared/rich.ts`).
+/// Marks `text` so it shows as written in a rich text box: stars,
+/// underscores and backslashes get a backslash, and a line that starts with
+/// a bullet gets one too (see `src/shared/rich.ts`).
 pub fn plain_to_rich(text: &str) -> String {
     text.lines()
         .map(|line| {
-            let escaped = line.replace('\\', "\\\\").replace('*', "\\*");
+            let escaped = escape_rich(line);
             if escaped.starts_with("• ") {
                 format!("\\{escaped}")
             } else {
@@ -355,12 +355,21 @@ pub fn plain_to_rich(text: &str) -> String {
         .join("\n")
 }
 
-/// One piece of a line of rich text, with its own bold and italic.
+/// A backslash before every mark character, so the words show as written.
+fn escape_rich(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('*', "\\*")
+        .replace('_', "\\_")
+}
+
+/// One piece of a line of rich text, with its own bold, italic and
+/// underline.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RichRun {
     pub text: String,
     pub bold: bool,
     pub italic: bool,
+    pub underline: bool,
 }
 
 /// Writes lines of runs as rich text, each line `(bullet, runs)`: the same
@@ -374,7 +383,7 @@ pub fn write_rich(lines: &[(bool, Vec<RichRun>)]) -> String {
             } else {
                 String::new()
             };
-            let (mut bold, mut italic) = (false, false);
+            let (mut bold, mut italic, mut underline) = (false, false, false);
             let mut first = true;
             for run in runs.iter().filter(|r| !r.text.is_empty()) {
                 if run.bold != bold {
@@ -385,7 +394,11 @@ pub fn write_rich(lines: &[(bool, Vec<RichRun>)]) -> String {
                     out.push('*');
                     italic = run.italic;
                 }
-                let mut text = run.text.replace('\\', "\\\\").replace('*', "\\*");
+                if run.underline != underline {
+                    out.push_str("__");
+                    underline = run.underline;
+                }
+                let mut text = escape_rich(&run.text);
                 if first && !bullet && text.starts_with("• ") {
                     text.insert(0, '\\');
                 }
@@ -397,6 +410,9 @@ pub fn write_rich(lines: &[(bool, Vec<RichRun>)]) -> String {
             }
             if italic {
                 out.push('*');
+            }
+            if underline {
+                out.push_str("__");
             }
             out
         })
@@ -420,6 +436,9 @@ pub fn rich_to_plain(text: &str) -> String {
                         }
                     }
                     '*' => {}
+                    '_' if chars.clone().next() == Some('_') => {
+                        chars.next();
+                    }
                     _ => out.push(c),
                 }
             }
@@ -1115,5 +1134,26 @@ mod tests {
             rename(&dir, "Gone.rsfree", "X"),
             Err(FreeformError::Missing(_))
         ));
+    }
+
+    #[test]
+    fn rich_runs_are_written_with_underline_marks() {
+        let run = |text: &str, bold, italic, underline| RichRun {
+            text: text.to_string(),
+            bold,
+            italic,
+            underline,
+        };
+        let lines = vec![(
+            false,
+            vec![
+                run("Plain ", false, false, false),
+                run("under_lined", false, false, true),
+                run(" both", true, false, true),
+            ],
+        )];
+        let rich = write_rich(&lines);
+        assert_eq!(rich, "Plain __under\\_lined** both**__");
+        assert_eq!(rich_to_plain(&rich), "Plain under_lined both");
     }
 }

@@ -2,7 +2,8 @@
 // text bold and others not, bullet points and paragraphs. It is kept as plain text with a few marks, so files stay
 // readable and older text boxes still show the same:
 //
-//   **bold**   *italic*   \* for a real star   \\ for a real backslash
+//   **bold**   *italic*   __underline__
+//   \* for a real star, \_ for a real underscore, \\ for a real backslash
 //   a line that starts with "• " is a bullet point
 //   an empty line is a gap between paragraphs
 //
@@ -12,6 +13,7 @@ export interface RichRun {
   text: string;
   bold: boolean;
   italic: boolean;
+  underline: boolean;
 }
 
 export interface RichLine {
@@ -35,9 +37,10 @@ export function parseRich(text: string): RichLine[] {
     const runs: RichRun[] = [];
     let bold = false;
     let italic = false;
+    let underline = false;
     let current = "";
     const flush = () => {
-      if (current) runs.push({ text: current, bold, italic });
+      if (current) runs.push({ text: current, bold, italic, underline });
       current = "";
     };
     for (let i = 0; i < line.length; i++) {
@@ -52,6 +55,10 @@ export function parseRich(text: string): RichLine[] {
       } else if (c === "*") {
         flush();
         italic = !italic;
+      } else if (c === "_" && line[i + 1] === "_") {
+        flush();
+        underline = !underline;
+        i++;
       } else {
         current += c;
       }
@@ -62,7 +69,7 @@ export function parseRich(text: string): RichLine[] {
 }
 
 function escape(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/\*/g, "\\*");
+  return text.replace(/\\/g, "\\\\").replace(/\*/g, "\\*").replace(/_/g, "\\_");
 }
 
 /** Writes lines of runs as marked text. */
@@ -72,6 +79,7 @@ export function writeRich(lines: RichLine[]): string {
       let out = line.bullet ? BULLET : "";
       let bold = false;
       let italic = false;
+      let underline = false;
       line.runs.forEach((run, i) => {
         if (!run.text) return;
         if (run.bold !== bold) {
@@ -82,12 +90,17 @@ export function writeRich(lines: RichLine[]): string {
           out += "*";
           italic = run.italic;
         }
+        if (run.underline !== underline) {
+          out += "__";
+          underline = run.underline;
+        }
         let text = escape(run.text);
         if (i === 0 && !line.bullet && text.startsWith(BULLET)) text = `\\${text}`;
         out += text;
       });
       if (bold) out += "**";
       if (italic) out += "*";
+      if (underline) out += "__";
       return out;
     })
     .join("\n");
@@ -108,13 +121,14 @@ export function drawRich(node: HTMLElement, text: string) {
     row.className = line.bullet ? "rich-line rich-bullet" : "rich-line";
     if (line.runs.length === 0) row.append(" ");
     for (const run of line.runs) {
-      if (!run.bold && !run.italic) {
+      if (!run.bold && !run.italic && !run.underline) {
         row.append(run.text);
         continue;
       }
       const span = document.createElement("span");
       if (run.bold) span.style.fontWeight = "700";
       if (run.italic) span.style.fontStyle = "italic";
+      if (run.underline) span.style.textDecoration = "underline";
       span.textContent = run.text;
       row.append(span);
     }

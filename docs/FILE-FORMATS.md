@@ -275,7 +275,7 @@ A set of slides the operator laid out by hand. The file name is the set's handle
   - `picture`: `path`, relative to the library. Pictures picked in the editor are copied into `freeform/pictures/`.
   - `shape`: `shape` (`rectangle`, `rounded`, `ellipse`, `line`) and `color`.
   - `youtube`: `url`, the link as pasted. The app works out the video and start time when the page is shown; a link it can't read is left out.
-- **Rich text** in a text layer is plain text with a few marks, so older files show the same: `**bold**`, `*italic*`, `\*` for a real star and `\\` for a real backslash; a line starting with `• ` is a bullet point, and `\• ` at the start of a line is a real bullet; an empty line is a gap between paragraphs. The layer's own `bold` and `italic` apply to all of its words.
+- **Rich text** in a text layer is plain text with a few marks, so older files show the same: `**bold**`, `*italic*`, `__underline__` (since 0.3.0), `\*` for a real star, `\_` for a real underscore and `\\` for a real backslash; a single `_` is also a real underscore; a line starting with `• ` is a bullet point, and `\• ` at the start of a line is a real bullet; an empty line is a gap between paragraphs. The layer's own `bold` and `italic` apply to all of its words.
 - The app fills in a missing `id`, drops a picture that can't be found and falls back to the standard font when a font file is missing. It writes the file atomically after every change.
 
 ### Readings (`writings/*.rsegw`)
