@@ -120,21 +120,26 @@ fn issue_url() -> String {
 /// Opens the page for reporting a problem in the web browser.
 #[tauri::command]
 pub async fn open_problem_page() -> Result<(), String> {
-    let url = issue_url();
-    #[cfg(target_os = "macos")]
-    let result = std::process::Command::new("open").arg(&url).status();
-    #[cfg(windows)]
-    let result = std::process::Command::new("rundll32")
-        .args(["url.dll,FileProtocolHandler", &url])
-        .status();
-    #[cfg(not(any(target_os = "macos", windows)))]
-    let result = std::process::Command::new("xdg-open").arg(&url).status();
-    match result {
+    match open_in_browser(&issue_url()) {
         Ok(_) => Ok(()),
         Err(e) => Err(format!(
             "The web browser did not open ({e}). The page is {ISSUE_PAGE}"
         )),
     }
+}
+
+/// Opens a web address in the computer's web browser. Only for addresses
+/// the app made or the church typed in Settings, checked first.
+pub fn open_in_browser(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "macos")]
+    let result = std::process::Command::new("open").arg(url).status();
+    #[cfg(windows)]
+    let result = std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", url])
+        .status();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let result = std::process::Command::new("xdg-open").arg(url).status();
+    result.map(|_| ())
 }
 
 #[cfg(test)]

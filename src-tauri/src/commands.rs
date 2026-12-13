@@ -199,8 +199,14 @@ pub async fn choose_library(
 #[tauri::command]
 pub async fn save_church_settings(
     state: State<'_, AppState>,
-    settings: ChurchSettings,
+    mut settings: ChurchSettings,
 ) -> Result<(), String> {
+    if !settings.readings_lookup_url.trim().is_empty() {
+        settings.readings_lookup_url =
+            remnant_core::library::check_web_address(&settings.readings_lookup_url)?;
+    } else {
+        settings.readings_lookup_url.clear();
+    }
     let inner = state.lock();
     let lib = inner
         .library

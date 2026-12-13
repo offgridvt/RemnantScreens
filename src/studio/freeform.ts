@@ -11,7 +11,7 @@
 // The editor saves a moment after each change. Previews never play a
 // YouTube video; only the sanctuary screen does, and it needs the internet.
 
-import { ask, open } from "@tauri-apps/plugin-dialog";
+import { ask } from "@tauri-apps/plugin-dialog";
 import {
   api,
   type Align,
@@ -113,37 +113,6 @@ async function createSet() {
     await openEditor(made.file);
   } catch (e) {
     ctx.fail(e);
-  }
-}
-
-let importing = false;
-
-/** Brings in a PowerPoint file as freeform slides that can be changed. */
-async function importPptx() {
-  if (importing) return;
-  const picked = await open({
-    multiple: false,
-    title: "Choose a PowerPoint file",
-    filters: [{ name: "PowerPoint", extensions: ["pptx", "ppsx", "potx"] }],
-  });
-  const path = typeof picked === "string" ? picked : null;
-  if (!path) return;
-  importing = true;
-  try {
-    ctx.say(`Bringing in ${path.split(/[\\/]/).pop() ?? "the slides"}…`);
-    const made = await api.importPptx(path);
-    await reloadFreeform();
-    await ctx.select({ kind: "freeform", file: made.file });
-    const pages = `${made.pages} slide${made.pages === 1 ? "" : "s"}`;
-    ctx.say(
-      made.leftOut
-        ? `Brought in "${made.title}": ${pages}. Left out: ${made.leftOut}. Press Edit to check them.`
-        : `Brought in "${made.title}": ${pages}. Press Edit to check them and change anything.`,
-    );
-  } catch (e) {
-    ctx.fail(e);
-  } finally {
-    importing = false;
   }
 }
 
@@ -1094,16 +1063,11 @@ const view = h(
       "div",
       { class: "row wrap" },
       h("button", { class: "btn small", onclick: () => void createSet() }, "New freeform slides"),
-      h(
-        "button",
-        { class: "btn small", title: "Bring in a PowerPoint file (.pptx) as slides you can change", onclick: () => void importPptx() },
-        "Bring in PowerPoint…",
-      ),
     ),
     h(
       "p",
       { class: "hint" },
-      "Make your own slides: text, pictures, shapes and YouTube videos, placed wherever you like. A PowerPoint file comes in as slides you can change; fonts become the standard font, and tables, charts and videos are left out.",
+      "Make your own slides: text, pictures, shapes and YouTube videos, placed wherever you like.",
     ),
     list,
   ),

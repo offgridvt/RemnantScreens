@@ -1044,6 +1044,7 @@ details > summary {
   padding-left: 1.4em;
 }
 input.narrow { width: 6em; }
+input.narrow-text { width: 10em; }
 
 .big-code {
   font-size: 18px;

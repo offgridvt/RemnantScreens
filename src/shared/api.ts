@@ -93,15 +93,6 @@ export interface FreeformPage {
   layers: Layer[];
 }
 
-/** A PowerPoint file brought in as freeform slides. */
-export interface PptxImport {
-  file: string;
-  title: string;
-  pages: number;
-  /** What couldn't come in, in words, or empty. */
-  leftOut: string;
-}
-
 export interface FreeformSet {
   format?: string;
   formatVersion?: number;
@@ -274,6 +265,8 @@ export interface SanctuaryStatus {
 export interface ChurchSettings {
   churchName: string;
   ccliLicenseNumber: string;
+  /** The page the Readings tab's Look up button opens; "" when not set. */
+  readingsLookupUrl: string;
 }
 
 export interface FileProblem {
@@ -639,8 +632,6 @@ export const api = {
   listFreeform: () => invoke<FreeformSummary[]>("list_freeform"),
   getFreeform: (file: string) => invoke<FreeformSet>("get_freeform", { file }),
   saveFreeform: (file: string, set: FreeformSet) => invoke<void>("save_freeform", { file, set }),
-  /** Brings in a PowerPoint (.pptx) file as new freeform slides. */
-  importPptx: (path: string) => invoke<PptxImport>("import_pptx", { path }),
   createFreeform: (title: string) => invoke<FreeformSummary>("create_freeform", { title }),
   duplicateFreeform: (file: string, title: string) => invoke<FreeformSummary>("duplicate_freeform", { file, title }),
   renameFreeform: (file: string, title: string) => invoke<FreeformSummary>("rename_freeform", { file, title }),
@@ -653,8 +644,11 @@ export const api = {
   /** A passage as text, each paragraph ending with {Book page.paragraph}. */
   getWritingText: (file: string) => invoke<string>("get_writing_text", { file }),
   /** Saves pasted text as a new passage (file null) or over `file`. */
-  saveWriting: (file: string | null, text: string, book: string, page: number, paragraph: number) =>
-    invoke<WritingSummary>("save_writing", { file, text, book, page, paragraph }),
+  /** Opens the look-up page set in Settings in the web browser. */
+  openReadingsLookup: () => invoke<void>("open_readings_lookup"),
+  /** `paragraphs` is the paragraph box as typed: "3", "1-5" or "1, 3, 5". */
+  saveWriting: (file: string | null, text: string, book: string, page: number, paragraphs: string) =>
+    invoke<WritingSummary>("save_writing", { file, text, book, page, paragraphs }),
   deleteWriting: (file: string) => invoke<void>("delete_writing", { file }),
   addMediaFiles: (paths: string[]) => invoke<MediaImport>("add_media_files", { paths }),
   /** Saves a YouTube link in media/; returns its path in the library. */

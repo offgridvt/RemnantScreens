@@ -94,10 +94,15 @@ export function settingsTab(): HTMLElement {
   const lib = ctx.overview?.library;
   const churchName = h("input", { value: lib?.church.churchName ?? "", placeholder: "Church name" });
   const ccli = h("input", { value: lib?.church.ccliLicenseNumber ?? "", placeholder: "e.g. 1234567" });
-  const saveChurch = async () => {
+  const lookup = h("input", { type: "url", value: lib?.church.readingsLookupUrl ?? "", placeholder: "https://" });
+  const saveChurch = async (what = "Church settings") => {
     try {
-      await api.saveChurchSettings({ churchName: churchName.value.trim(), ccliLicenseNumber: ccli.value.trim() });
-      ctx.say("Church settings saved in the library.");
+      await api.saveChurchSettings({
+        churchName: churchName.value.trim(),
+        ccliLicenseNumber: ccli.value.trim(),
+        readingsLookupUrl: lookup.value.trim(),
+      });
+      ctx.say(`${what} saved in the library.`);
     } catch (e) {
       ctx.fail(e);
     }
@@ -129,6 +134,19 @@ export function settingsTab(): HTMLElement {
         h("label", {}, "CCLI license number", ccli),
         h("p", { class: "hint" }, "Shown in song credit lines. Saved in the library, so both computers use it."),
         h("button", { class: "btn", onclick: () => void saveChurch() }, "Save"),
+      ),
+    lib &&
+      h(
+        "section",
+        {},
+        h("h3", {}, "Readings"),
+        h("label", {}, "Look-up page", lookup),
+        h(
+          "p",
+          { class: "hint" },
+          "The Look up button in the Readings tab opens this web page in your browser, so you can find a passage there, copy it and paste it into the app. Type the address of the site you read the books on, starting with https://. Until one is set, the button says to set it here. Saved in the library, so both computers use it.",
+        ),
+        h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
       ),
     lib && h("h2", { class: "settings-group" }, "Look of the slides"),
     lib && lookSection(),

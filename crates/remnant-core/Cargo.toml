@@ -13,9 +13,6 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 encoding_rs.workspace = true
-# Unpacking PowerPoint (.pptx) files, which are zips (pptx.rs). Already
-# used by Tauri, so it adds nothing new to download.
-miniz_oxide = "0.8"
 
 [dev-dependencies]
 tempfile.workspace = true
