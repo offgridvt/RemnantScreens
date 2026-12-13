@@ -39,7 +39,21 @@ npm run tauri build        # build an installable app
 
 ## Next steps
 
-Version 0.2.0 is built (see [CHANGELOG.md](CHANGELOG.md)) and waiting to be tried. Next:
+Version 0.2.0 is built (see [CHANGELOG.md](CHANGELOG.md)) and waiting to be tried.
+
+These changes are agreed for the next version (0.3.0) and haven't been built yet:
+
+- **Delete media.** Pictures, videos, PDF slides and YouTube links can be deleted in the Media tab, after an "Are you sure?" that names the schedules and templates that use them.
+- **Schedules and templates.** With no schedule open, the templates stay at the bottom of the panel and the list of schedules scrolls above them, newest date first.
+- **Bold, italic and underline keys.** Cmd+B, Cmd+I and Cmd+U (Ctrl on Windows) work in freeform text boxes and announcements. Underline is a new style next to bold and italic.
+- **Remote PIN in the status bar.** While the remote control is on, the status bar at the bottom of the window always shows its address and PIN.
+- **A tidier Settings tab.** A short menu down the left side with five pages: **Library** (library folder, church name, CCLI number, hymnal import and sample file), **Sanctuary screen** (choosing the display and the test picture), **Look of the slides** (words, default slide, backgrounds, fonts, song credits and transitions), **During the service** (Readings look-up page, remote control and CCLI usage report) and **Help and updates** (update check, crash reports and report a problem).
+- **American English.** Words in the app and its docs use American spelling: center, color and so on.
+- **Font colors show in the color box.** After a color is chosen for the words, the color box shows that color; it shows white whatever is chosen today.
+- **Library folder wording.** Settings suggests a local folder or a cloud folder for the library, without naming iCloud.
+- **Dates as MM/DD/YYYY.** Schedule dates show as month, day and year, such as 12/20/2026.
+
+After that:
 
 1. **Try 0.2.0 by hand.** The Look up button with a real look-up page, paragraph ranges and lists in Readings, the remote control's QR code on a phone, the new icon in the Dock and the taskbar, and the update check once a newer version is published as a GitHub Release. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
 2. **Updates that install themselves, after asking.** 0.2.0 checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
