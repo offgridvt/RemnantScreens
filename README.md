@@ -46,7 +46,7 @@ These changes are agreed for the next version (0.2.0) and haven't been built yet
 - **A Look up button in Readings.** It opens a web page in the browser, so a passage can be found there and copied back in. The page's address is set in Settings; it is empty to begin with, and the app names no site. Needs a hands-on test.
 - **A sample hymn file.** A Save sample hymn file button in Settings writes a .txt file that shows the hymn file format.
 - **A QR code for the remote control.** It opens the remote page with the PIN already in it, so a phone can sign in by scanning. It shows only when opened, since anyone who sees it can control the screen, and Export saves it as a picture.
-- **A new app icon.** The screen in the icon shows a Second Coming picture instead of a cross. Proposed design, to be confirmed: clouds with rays of light breaking through from above, kept simple so it reads at small sizes.
+- **A new app icon.** The screen in the icon shows the Second Coming instead of a cross: a glowing cloud near the top, with rays of light shining from within it down onto a dark, curved earth, and four small people standing on the earth in the light, the two outer ones with arms raised. Kept simple enough to read at dock size.
 - **Updates that ask first.** When it opens, the app checks GitHub Releases for a newer version and offers Update now or Later; it never updates by itself, so it can't disrupt a service. This needs each version published as a GitHub Release with a signed update file, and a test that updates install on an unsigned Mac build.
 
 After that:
