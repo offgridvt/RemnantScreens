@@ -193,7 +193,7 @@ pub async fn finish_deck(
     media::finish_deck(&library(&inner)?.media_dir(), &folder, &name)
 }
 
-/// Throws away a deck import that failed or was cancelled.
+/// Throws away a deck import that failed or was canceled.
 #[tauri::command]
 pub async fn cancel_deck(state: State<'_, AppState>, folder: String) -> Result<(), String> {
     let inner = state.lock();

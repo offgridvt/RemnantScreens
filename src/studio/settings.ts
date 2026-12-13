@@ -214,7 +214,7 @@ export function settingsTab(): HTMLElement {
         h(
           "p",
           { class: "hint" },
-          "The test picture shows colour bars, a circle and the screen's edges, to check that the display shows the whole slide in the right shape. Press D or Default slide to take it off.",
+          "The test picture shows color bars, a circle and the screen's edges, to check that the display shows the whole slide in the right shape. Press D or Default slide to take it off.",
         ),
         h(
           "button",

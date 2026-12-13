@@ -1,4 +1,4 @@
-// An editor for how slide words look (font, colour, alignment
+// An editor for how slide words look (font, color, alignment
 // and so on). Used three ways: in Settings for each kind of slide (hymns and
 // songs, Bible passages, announcements), on one schedule entry in its Look
 // panel, and on one announcement slide.
@@ -51,7 +51,7 @@ export function smallSizeWarning(px: number | undefined): HTMLElement | null {
 
 const ALIGN_NAMES: [Align, string][] = [
   ["left", "Left"],
-  ["center", "Centre"],
+  ["center", "Center"],
   ["right", "Right"],
 ];
 
@@ -65,7 +65,7 @@ const VERTICAL_NAMES: [Vertical, string][] = [
 export function describeStyle(s: TextStyle): string {
   const font = s.font.kind === "standard" ? "Standard font" : s.font.kind === "serif" ? "Serif" : fontName(s.font.path);
   const size = s.size ? `${pxToPt(s.size)} pt${pxToPt(s.size) < MIN_PT ? " (under 30 pt)" : ""}` : `up to ${pxToPt(s.maxSize)} pt`;
-  return `${font}, ${s.align === "center" ? "centred" : s.align}, ${size}`;
+  return `${font}, ${s.align === "center" ? "centered" : s.align}, ${size}`;
 }
 
 /**
@@ -84,7 +84,7 @@ export function textStyleEditor(style: TextStyle, change: (s: TextStyle) => void
   const color = h("input", {
     type: "color",
     value: /^#[0-9a-fA-F]{6}$/.test(style.color) ? style.color : "#ffffff",
-    title: "Colour of the words",
+    title: "Color of the words",
     onchange: (e: Event) => set((s) => (s.color = (e.target as HTMLInputElement).value)),
   });
 
@@ -145,7 +145,7 @@ export function textStyleEditor(style: TextStyle, change: (s: TextStyle) => void
     h(
       "div",
       { class: "row wrap text-style-row" },
-      h("label", { class: "inline" }, "Colour ", color),
+      h("label", { class: "inline" }, "Color ", color),
       check("Bold", style.bold, (s, v) => (s.bold = v)),
       check("Italic", style.italic, (s, v) => (s.italic = v)),
       check("Shadow", style.shadow, (s, v) => (s.shadow = v)),

@@ -1,5 +1,5 @@
 // "Look" for one part of the service: a background, a transition and the
-// look of the words (font, colour, lining up, size) for that schedule entry
+// look of the words (font, color, lining up, size) for that schedule entry
 // only, instead of the usual ones from Settings → Look of the slides. Saved
 // in the schedule file as the entry's options.
 

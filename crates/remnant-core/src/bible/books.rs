@@ -8,7 +8,7 @@ pub struct BookInfo {
     pub id: &'static str,
     /// Name shown on slides (e.g. "1 Corinthians").
     pub name: &'static str,
-    /// Extra spellings and abbreviations, already normalised: lower case,
+    /// Extra spellings and abbreviations, already normalized: lower case,
     /// no spaces or full stops, a leading book number written as a digit.
     pub aliases: &'static [&'static str],
 }
@@ -98,7 +98,7 @@ pub const BOOKS: [BookInfo; 66] = [
 
 /// Lower-cases, drops spaces and full stops, and turns a leading
 /// "I", "II", "III", "First", "Second", "Third", "1st"... into a digit.
-pub fn normalise_book_name(input: &str) -> String {
+pub fn normalize_book_name(input: &str) -> String {
     let lower = input.trim().to_lowercase().replace('.', " ");
     let mut words: Vec<&str> = lower.split_whitespace().collect();
     let mut prefix = String::new();
@@ -132,13 +132,13 @@ pub enum BookMatch {
 
 /// Finds a book by name or abbreviation. Returns its index in [`BOOKS`].
 pub fn find_book(input: &str) -> BookMatch {
-    let key = normalise_book_name(input);
+    let key = normalize_book_name(input);
     if key.is_empty() {
         return BookMatch::Unknown;
     }
     // 1. Exact full name or listed alias.
     for (i, book) in BOOKS.iter().enumerate() {
-        if normalise_book_name(book.name) == key || book.aliases.contains(&key.as_str()) {
+        if normalize_book_name(book.name) == key || book.aliases.contains(&key.as_str()) {
             return BookMatch::Found(i);
         }
     }
@@ -146,7 +146,7 @@ pub fn find_book(input: &str) -> BookMatch {
     let matches: Vec<usize> = BOOKS
         .iter()
         .enumerate()
-        .filter(|(_, b)| normalise_book_name(b.name).starts_with(&key))
+        .filter(|(_, b)| normalize_book_name(b.name).starts_with(&key))
         .map(|(i, _)| i)
         .collect();
     match matches.len() {
@@ -175,7 +175,7 @@ mod tests {
                 .aliases
                 .iter()
                 .map(|a| a.to_string())
-                .chain([normalise_book_name(b.name)])
+                .chain([normalize_book_name(b.name)])
             {
                 if let Some(other) = seen.insert(key.clone(), i) {
                     assert_eq!(other, i, "alias {key} used by two books");

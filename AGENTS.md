@@ -95,6 +95,7 @@ Never write the DSN into the repository, a workflow file or a log. Pull requests
 
 - Rust: edition 2021, `cargo fmt` defaults, no `unwrap()` on anything that comes from a file or the user. Errors that reach the operator are plain sentences ("John has 21 chapters, so there is no chapter 30.").
 - TypeScript: strict mode, no framework. Keep UI text plain and friendly.
+- Spelling: American English everywhere, in the app, code and docs (color, center, license, recognize). Quoted Bible text stays as published.
 - JSON files use camelCase keys.
 - User-facing words: "studio window", "sanctuary screen" or "sanctuary display", "library folder", "hymnal". Avoid "projector mode", "presentation mode".
 

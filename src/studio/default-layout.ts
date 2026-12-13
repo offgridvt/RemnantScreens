@@ -76,11 +76,11 @@ function textHeight(t: TextPlace, lines: number, lineHeight: number): number {
 export const SNAP = 16;
 
 /** Where a box starting at `start` and `size` long goes so its middle is the middle of `whole`. */
-export const centred = (size: number, whole: number) => Math.round((whole - size) / 2);
+export const centered = (size: number, whole: number) => Math.round((whole - size) / 2);
 
 /** `pos` moved to the middle when the box's middle is within SNAP of it. */
 export function snapToMiddle(pos: number, size: number, whole: number): { pos: number; snapped: boolean } {
-  const mid = centred(size, whole);
+  const mid = centered(size, whole);
   return Math.abs(pos - mid) <= SNAP ? { pos: mid, snapped: true } : { pos, snapped: false };
 }
 
@@ -221,12 +221,12 @@ export function defaultLayoutEditor(
       ...(
         [
           ["left", "Left"],
-          ["center", "Centre"],
+          ["center", "Center"],
           ["right", "Right"],
         ] as [Align, string][]
       ).map(([k, label]) => h("option", { value: k, selected: layout[part].align === k }, label)),
     );
-  const centreButtons = (part: Part) =>
+  const centerButtons = (part: Part) =>
     h(
       "span",
       { class: "row" },
@@ -237,11 +237,11 @@ export function defaultLayoutEditor(
           title: "Put the middle of this part at the middle of the screen, left to right",
           onclick: () => {
             const next = structuredClone(layout);
-            next[part].x = centred(part === "logo" ? next.logo.width : next[part].width, STAGE_WIDTH);
+            next[part].x = centered(part === "logo" ? next.logo.width : next[part].width, STAGE_WIDTH);
             save(keepOnStage(next));
           },
         },
-        "Centre across",
+        "Center across",
       ),
       h(
         "button",
@@ -250,11 +250,11 @@ export function defaultLayoutEditor(
           title: "Put the middle of this part at the middle of the screen, top to bottom",
           onclick: () => {
             const next = structuredClone(layout);
-            next[part].y = centred(partHeight(next, part), STAGE_HEIGHT);
+            next[part].y = centered(partHeight(next, part), STAGE_HEIGHT);
             save(keepOnStage(next));
           },
         },
-        "Centre up and down",
+        "Center up and down",
       ),
     );
   const textRow = (part: "heading" | "wording") =>
@@ -267,7 +267,7 @@ export function defaultLayoutEditor(
       num(layout[part].width, (l, v) => (l[part].width = v), "Width"),
       num(pxToPt(layout[part].size), (l, v) => (l[part].size = ptToPx(v, MIN_CHOSEN_PT)), "Size", " pt"),
       h("label", { class: "inline" }, "Line up ", alignSelect(part)),
-      centreButtons(part),
+      centerButtons(part),
       smallSizeWarning(layout[part].size),
     );
 
@@ -275,7 +275,7 @@ export function defaultLayoutEditor(
     "div",
     { class: "default-layout" },
     host,
-    h("p", { class: "hint" }, "Drag a box to move it, or its corner to resize it. A box snaps to the middle of the screen as you drag it near, and the Centre buttons put it there exactly. Positions are in screen dots out of 1920 × 1080. Text sizes can go down to 12 pt, with a warning under 30 pt."),
+    h("p", { class: "hint" }, "Drag a box to move it, or its corner to resize it. A box snaps to the middle of the screen as you drag it near, and the Center buttons put it there exactly. Positions are in screen dots out of 1920 × 1080. Text sizes can go down to 12 pt, with a warning under 30 pt."),
     h(
       "div",
       { class: "row wrap layout-row" },
@@ -284,7 +284,7 @@ export function defaultLayoutEditor(
       num(layout.logo.y, (l, v) => (l.logo.y = v), "Top"),
       num(layout.logo.width, (l, v) => (l.logo.width = v), "Width"),
       num(layout.logo.height, (l, v) => (l.logo.height = v), "Height"),
-      centreButtons("logo"),
+      centerButtons("logo"),
     ),
     textRow("heading"),
     textRow("wording"),

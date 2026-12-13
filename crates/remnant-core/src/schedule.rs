@@ -38,7 +38,7 @@ pub struct EntryOptions {
     /// Leave the CCLI credit line off this song.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub hide_credit: bool,
-    /// Its own font, colour, alignment and size instead of the style for
+    /// Its own font, color, alignment and size instead of the style for
     /// its kind of slide.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_style: Option<TextStyle>,

@@ -29,7 +29,7 @@ export type OutputContent =
       font?: string;
       /** #rrggbb */
       color?: string;
-      /** The church's own layout; missing for the standard centred column. */
+      /** The church's own layout; missing for the standard centered column. */
       layout?: DefaultLayout;
       shadow?: TextShadow;
       style: SlideStyle;
@@ -385,7 +385,7 @@ export interface EntryOptions {
   transition?: Transition;
   background?: string;
   hideCredit?: boolean;
-  /** Its own font, colour, alignment and size. */
+  /** Its own font, color, alignment and size. */
   textStyle?: TextStyle;
 }
 

@@ -22,7 +22,7 @@ Tested by an agent on Linux (the agent cannot use a Mac):
 - Anything on a Mac: the layout on a laptop screen, the sanctuary output with real text on a second display, transitions, and the macOS firewall question for the remote.
 - Text fitting with the real fonts on Mac and Windows (the width table is from Liberation Sans Bold; the renderer's shrink-to-fit is the safety net).
 - A schedule made on one computer and opened on another through iCloud Drive, including the "also open on" warning between two real computers.
-- Real iCloud Drive and OneDrive placeholders and Download now (`brctl download` on macOS). macOS dataless files and Windows online-only files are recognised by the flags the systems document, untested.
+- Real iCloud Drive and OneDrive placeholders and Download now (`brctl download` on macOS). macOS dataless files and Windows online-only files are recognized by the flags the systems document, untested.
 - **Video playback.** The Linux test computer's web view played no video, so video files, video backgrounds, their sound and the video controls were not seen working. Try an MP4 (H.264) on the Mac.
 - Real YouTube videos on the sanctuary screen, and the remote on a real phone over church Wi-Fi.
 - 0.2.0: the QR code scanned by a real phone (the code is made by a well-used library and checked in tests only for its shape), the Look up button opening a real browser on a Mac and on Windows, the update check against a real published release (there is none yet), and the new icon in the Dock.

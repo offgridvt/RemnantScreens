@@ -94,7 +94,7 @@ export function richEditor(text: string, change: (text: string) => void, done?: 
   const changed = () => change(htmlToRich(box));
   box.addEventListener("input", changed);
   box.addEventListener("blur", () => done?.());
-  // Pasted words come in plain, so another program's fonts and colours don't.
+  // Pasted words come in plain, so another program's fonts and colors don't.
   box.addEventListener("paste", (e) => {
     e.preventDefault();
     const plain = e.clipboardData?.getData("text/plain") ?? "";

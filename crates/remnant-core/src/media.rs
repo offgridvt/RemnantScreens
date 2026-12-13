@@ -331,7 +331,7 @@ fn import_dir(media_dir: &Path, folder: &str) -> Result<PathBuf, String> {
     }
     let dir = media_dir.join(folder);
     if !dir.is_dir() {
-        return Err("The slide import was cancelled.".into());
+        return Err("The slide import was canceled.".into());
     }
     Ok(dir)
 }
@@ -392,7 +392,7 @@ pub fn delete_media(media_dir: &Path, path: &str) -> Result<(), String> {
     result.map_err(|e| format!("{}: {e}", full.display()))
 }
 
-/// Throws away a deck import that failed or was cancelled.
+/// Throws away a deck import that failed or was canceled.
 pub fn cancel_deck(media_dir: &Path, folder: &str) -> Result<(), String> {
     let dir = import_dir(media_dir, folder)?;
     fs::remove_dir_all(&dir).map_err(|e| e.to_string())

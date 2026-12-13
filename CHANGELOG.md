@@ -57,7 +57,7 @@ The first release.
 - Hymn search by number or title. A hymn's name shows at the top of its first slide in its own smaller size, and its number in a corner of every slide (top right, top left, bottom left, bottom right or off).
 - Songs tab: songs that are not in the hymnal are kept in the library's `songs/` folder, one plain text file per song in the hymn file format. Search, type a new song, change one, or bring in song files. Songs get the same fitting, credit line and CCLI usage log as hymns.
 - KJV Bible built in (31,102 verses from the CrossWire KJV module, with LORD, GOD, JEHOVAH and JAH in capitals), looked up by reference such as `John 3:16-18`, `Ps 23`, `1 Cor 13:4-7`, `Gen 1:31-2:3` or `Jude 24`, with plain error messages. Verse numbers are small and raised, as in a printed Bible. The reference can go in any of six places.
-- Red letters, as an option in Settings → Look of the words: the words of Jesus in Bible passages in red or another colour, from CrossWire's KJV (see `content/kjv/SOURCE.md`).
+- Red letters, as an option in Settings → Look of the words: the words of Jesus in Bible passages in red or another color, from CrossWire's KJV (see `content/kjv/SOURCE.md`).
 - Readings tab: paste a passage from a book. Reference codes at the end of each paragraph, like `{AA 9.1}`, give each paragraph its book, page and paragraph; without them, choose the book, page and first paragraph. Each slide shows its reference. Readings have their own background, look of the words, transition and reference spot. Passages are kept in the library's `writings/` folder.
 
 #### Song credits and CCLI
@@ -74,14 +74,14 @@ The first release.
 
 #### The look of the slides
 
-- Default slide: the season's photo with the church's logo, name (or another heading) and wording on top, in the church's own font if one is chosen, with a choice of shadow (soft, strong, outline, glow or none, in any colour). Press D or the Default slide button to send it at any time. Its layout can be the standard centred one or the church's own, with the logo, heading and wording moved and sized by dragging on a preview, with centring and snapping to the middle.
-- Look of the words, for each kind of slide: font, colour, bold, italic, shadow, line-up, up-and-down placement, and the size, either fitted to the screen up to a largest size or one fixed size. A schedule part and an announcement page can have their own look. A size the operator fixes may go down to 12 pt, with a warning under 30 pt.
+- Default slide: the season's photo with the church's logo, name (or another heading) and wording on top, in the church's own font if one is chosen, with a choice of shadow (soft, strong, outline, glow or none, in any color). Press D or the Default slide button to send it at any time. Its layout can be the standard centered one or the church's own, with the logo, heading and wording moved and sized by dragging on a preview, with centering and snapping to the middle.
+- Look of the words, for each kind of slide: font, color, bold, italic, shadow, line-up, up-and-down placement, and the size, either fitted to the screen up to a largest size or one fixed size. A schedule part and an announcement page can have their own look. A size the operator fixes may go down to 12 pt, with a warning under 30 pt.
 - Fonts, in Settings → Fonts: font files are copied into the library's `settings/fonts/` folder and offered in every font list, alongside the standard and serif fonts. The computer's own fonts are not listed, so both computers offer the same ones.
 - One background (picture or video) and one transition (cut, fade or fade through black, with its length) for each kind of slide, saved in the library so both computers match.
 
 #### Freeform slides, announcements and media
 
-- Freeform tab: make your own slides. Each set has pages; each page has a background (a colour, picture or video) and layers stacked front to back: text boxes, pictures, shapes and YouTube videos. Drag to move and resize, with centring and snapping, and set how see-through a layer is. Pictures may be up to four screens wide and high, with Fill the screen and Fit on the screen. Sets are saved in the library's `freeform/` folder and can be copied, renamed and deleted.
+- Freeform tab: make your own slides. Each set has pages; each page has a background (a color, picture or video) and layers stacked front to back: text boxes, pictures, shapes and YouTube videos. Drag to move and resize, with centering and snapping, and set how see-through a layer is. Pictures may be up to four screens wide and high, with Fill the screen and Fit on the screen. Sets are saved in the library's `freeform/` folder and can be copied, renamed and deleted.
 - Rich text in text boxes: some words bold or italic and others not, bullet points and paragraphs.
 - PowerPoint files: Freeform → Bring in PowerPoint… makes a new freeform set from a `.pptx` that can be changed. Text, pictures, filled shapes, lines and the slide background come across; tables, charts, diagrams, videos and other picture formats are left out, and the app says how many.
 - Announcements tab: one small freeform page per announcement, made in the same editor, with the announcements background from Settings or a page's own.

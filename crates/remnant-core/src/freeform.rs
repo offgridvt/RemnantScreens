@@ -2,7 +2,7 @@
 //! and layers.
 //!
 //! A freeform set is a file in the library's `freeform/` folder with one or
-//! more pages. Each page has a background (a colour, a picture or a video)
+//! more pages. Each page has a background (a color, a picture or a video)
 //! and layers drawn in order, first at the back: text boxes, pictures,
 //! shapes and YouTube videos. Every layer has a place and size on the
 //! 1920 × 1080 stage and can be see-through. A set goes in the schedule
@@ -69,7 +69,7 @@ pub struct FreeformPage {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum PageBackground {
-    /// One colour, `#rrggbb`.
+    /// One color, `#rrggbb`.
     Color { color: String },
     /// A picture or video in the library (a video plays muted and loops).
     File { path: String },
@@ -136,7 +136,7 @@ pub enum LayerContent {
     },
     /// A picture in the library, shown whole inside its box.
     Picture { path: String },
-    /// A shape filled with one colour.
+    /// A shape filled with one color.
     #[serde(rename_all = "camelCase")]
     Shape {
         shape: ShapeKind,
@@ -458,7 +458,7 @@ impl FreeformPage {
         }
     }
 
-    /// The page for the screen: every box kept on the stage, colours and
+    /// The page for the screen: every box kept on the stage, colors and
     /// sizes checked, library paths turned into full paths with `resolve`
     /// (a file that can't be found is left out), and YouTube links turned
     /// into video ids (a link that isn't YouTube is left out).

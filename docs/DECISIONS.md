@@ -76,7 +76,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: The look lives in its own file, `settings/look.json`
 
-**Why:** it changes more often than the church name and licence (a new season's photo), and keeping it apart from `church.json` means an older app reading `church.json` is never confused by it. Every field has a default, so an empty or partial file works.
+**Why:** it changes more often than the church name and license (a new season's photo), and keeping it apart from `church.json` means an older app reading `church.json` is never confused by it. Every field has a default, so an empty or partial file works.
 
 ## 2026-12-13: The credit line shows the license number only next to a CCLI song number
 
@@ -134,7 +134,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: The look of the words can be changed; only a size the operator fixes may go below 30 pt
 
-**Decision:** each kind of slide (hymns and songs, Bible passages, announcements) has its own look of the words: font, colour, bold, italic, shadow, line-up, up-and-down placement, and size. The size either fits the screen up to a largest size (the default) or is fixed. A schedule part and an announcement slide can override it. Automatic sizing and a hymn's name keep the 30 pt (40 px) floor. A size the operator fixes (in the look of the words, a part's or an announcement slide's own look, or the default slide layout) may go down to 12 pt (16 px), and the studio shows a warning while it is under 30 pt. Apart from that, the credit line and verse numbers are still the only smaller text. A serif or church font is measured as a little wider than the standard font, so the fitting stays safe.
+**Decision:** each kind of slide (hymns and songs, Bible passages, announcements) has its own look of the words: font, color, bold, italic, shadow, line-up, up-and-down placement, and size. The size either fits the screen up to a largest size (the default) or is fixed. A schedule part and an announcement slide can override it. Automatic sizing and a hymn's name keep the 30 pt (40 px) floor. A size the operator fixes (in the look of the words, a part's or an announcement slide's own look, or the default slide layout) may go down to 12 pt (16 px), and the studio shows a warning while it is under 30 pt. Apart from that, the credit line and verse numbers are still the only smaller text. A serif or church font is measured as a little wider than the standard font, so the fitting stays safe.
 
 **Why:** The maintainer asked for formatting options, with a choice between the default sizing and a fixed size, and then for a fixed size to be allowed under 30 pt. The 30 pt floor still protects everything the app sizes by itself; going under it is always the operator's own choice, made in plain view with a warning. 12 pt is a sanity limit so a typo can't make words vanish.
 
@@ -146,7 +146,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: The default slide can have its own layout
 
-**Decision:** Settings → Default slide → Layout → My own stores a place for the logo (left, top, width, height) and the heading and wording (left, top, width, size, line-up), set by dragging on a preview or typing numbers. Standard keeps everything centred. The app keeps every part on the stage and sizes at least 12 pt, with a warning under 30 pt.
+**Decision:** Settings → Default slide → Layout → My own stores a place for the logo (left, top, width, height) and the heading and wording (left, top, width, size, line-up), set by dragging on a preview or typing numbers. Standard keeps everything centered. The app keeps every part on the stage and sizes at least 12 pt, with a warning under 30 pt.
 
 **Why:** The maintainer asked for custom size and placement of the logo, heading and wording.
 
@@ -164,7 +164,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: Red letters come from CrossWire's KJV, lined up with our KJV text
 
-**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen colour. The option is off by default (Settings → Look of the words).
+**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen color. The option is off by default (Settings → Look of the words).
 
 **Why:** The maintainer asked for red letters as an option. Keeping the marks in a separate file leaves the verse text, its tests and its fitting unchanged, and the build script stops if the two texts ever differ.
 
