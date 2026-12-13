@@ -1,5 +1,11 @@
-// The Settings tab: the library folder, church details, the sanctuary
-// display and the hymnal import.
+// The Settings tab, in five pages with a menu down the left:
+//   Library: the library folder, church name and CCLI number, the hymnal
+//   Sanctuary screen: which display, and the test picture
+//   Look of the slides: words, default slide, backgrounds, fonts, credits,
+//     transitions (look.ts)
+//   During the service: the Readings look-up page, the remote control and
+//     the CCLI usage report
+//   Help and updates: updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api, type DisplayView, type ImportReport } from "../shared/api";
@@ -12,6 +18,18 @@ import { remoteSection } from "./remote-settings";
 import { checkForUpdates } from "./updates";
 
 let lastImport: ImportReport | null = null;
+
+/** The pages of Settings, in the order of the menu on the left. */
+type SettingsPage = "library" | "screen" | "look" | "service" | "help";
+const PAGES: [SettingsPage, string][] = [
+  ["library", "Library"],
+  ["screen", "Sanctuary screen"],
+  ["look", "Look of the slides"],
+  ["service", "During the service"],
+  ["help", "Help and updates"],
+];
+/** The page that is open; kept while the app runs, so Settings reopens on it. */
+let page: SettingsPage = "library";
 
 
 async function saveProblemReport() {
@@ -126,169 +144,188 @@ export function settingsTab(): HTMLElement {
   };
   const problems = [...(lastImport?.failed ?? []), ...(lastImport?.warnings ?? []), ...(lib?.hymnalProblems ?? [])];
 
-  return h(
-    "div",
-    { class: "setup" },
-    h(
-      "section",
-      {},
-      h("h3", {}, "Library folder"),
-      h(
-        "p",
-        { class: "hint" },
-        "Everything your church adds (hymnal, songs, schedules, settings) lives in this folder. It can be in iCloud Drive or another cloud folder so the home and church computers share it.",
-      ),
-      h("p", {}, lib ? h("code", {}, lib.path) : "No library folder chosen yet."),
-      h("button", { class: "btn primary", onclick: () => void chooseLibrary() }, lib ? "Choose a different folder…" : "Choose library folder…"),
-    ),
-    lib &&
+  const needLibrary = h("p", { class: "hint" }, "Choose a library folder on the Library page first.");
+  const pages: Record<SettingsPage, () => (HTMLElement | false | null | undefined)[]> = {
+    library: () => [
       h(
         "section",
         {},
-        h("h3", {}, "Church"),
-        h("label", {}, "Church name", churchName),
-        h("label", {}, "CCLI license number", ccli),
-        h("p", { class: "hint" }, "Shown in song credit lines. Saved in the library, so both computers use it."),
-        h("button", { class: "btn", onclick: () => void saveChurch() }, "Save"),
-      ),
-    lib &&
-      h(
-        "section",
-        {},
-        h("h3", {}, "Readings"),
-        h("label", {}, "Look-up page", lookup),
+        h("h3", {}, "Library folder"),
         h(
           "p",
           { class: "hint" },
-          "The Look up button in the Readings tab opens this web page in your browser, so you can find a passage there, copy it and paste it into the app. Type the address of the site you read the books on, starting with https://. Until one is set, the button says to set it here. Saved in the library, so both computers use it.",
+          "Everything your church adds (hymnal, songs, schedules, settings) lives in this folder. It can be a local folder or a cloud folder. In a cloud folder, the home and church computers can share it.",
         ),
-        h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
+        h("p", {}, lib ? h("code", {}, lib.path) : "No library folder chosen yet."),
+        h("button", { class: "btn primary", onclick: () => void chooseLibrary() }, lib ? "Choose a different folder…" : "Choose library folder…"),
       ),
-    lib && h("h2", { class: "settings-group" }, "Look of the slides"),
-    lib && lookSection(),
-    lib && ccliSection(),
-    h(
-      "section",
-      {},
-      h("h3", {}, "Sanctuary display"),
-      h("p", { class: "hint" }, "Pick the display that goes to the sanctuary. This is remembered on this computer only."),
-      h("ul", { class: "list" }, ...(ctx.overview?.displays ?? []).map(displayRow)),
-      h(
-        "p",
-        { class: "hint" },
-        "The test picture shows colour bars, a circle and the screen's edges, to check that the display shows the whole slide in the right shape. Press D or Default slide to take it off.",
-      ),
-      h(
-        "button",
-        {
-          class: "btn",
-          title: "Show a test picture on the sanctuary screen to check the display",
-          onclick: () => void ctx.control({ kind: "testPattern" }),
-        },
-        "Show test picture",
-      ),
-    ),
-    lib &&
-      h(
-        "section",
-        {},
-        h("h3", {}, "Hymnal"),
+      lib &&
         h(
-          "p",
-          { class: "hint" },
-          `${lib.hymnCount} hymns in the library. Import a folder of hymn files named like "024 - Title.txt". Importing the same folder again updates changed hymns.`,
+          "section",
+          {},
+          h("h3", {}, "Church"),
+          h("label", {}, "Church name", churchName),
+          h("label", {}, "CCLI license number", ccli),
+          h("p", { class: "hint" }, "Shown in song credit lines. Saved in the library, so both computers use it."),
+          h("button", { class: "btn", onclick: () => void saveChurch() }, "Save"),
         ),
+      lib &&
         h(
-          "p",
-          { class: "hint" },
-          "To see how a hymn file is laid out, save the sample: a public-domain hymn with its title, credit lines, then each verse and refrain under its own heading. Open it in a text editor and use it as a pattern for your own files.",
-        ),
-        h(
-          "div",
-          { class: "row" },
-          h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
-          h("button", { class: "btn", onclick: () => void saveSampleHymn() }, "Save sample hymn file…"),
-        ),
-        problems.length > 0 &&
+          "section",
+          {},
+          h("h3", {}, "Hymnal"),
+          h(
+            "p",
+            { class: "hint" },
+            `${lib.hymnCount} hymns in the library. Import a folder of hymn files named like "024 - Title.txt". Importing the same folder again updates changed hymns.`,
+          ),
+          h(
+            "p",
+            { class: "hint" },
+            "To see how a hymn file is laid out, save the sample: a public-domain hymn with its title, credit lines, then each verse and refrain under its own heading. Open it in a text editor and use it as a pattern for your own files.",
+          ),
           h(
             "div",
-            { class: "problems" },
-            h("h4", {}, "Files to check"),
-            h("ul", {}, ...problems.map((p) => h("li", {}, h("code", {}, p.file), ": ", p.problem))),
+            { class: "row" },
+            h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
+            h("button", { class: "btn", onclick: () => void saveSampleHymn() }, "Save sample hymn file…"),
           ),
-      ),
-    remoteSection(),
-    ctx.overview?.crashReports.available &&
+          problems.length > 0 &&
+            h(
+              "div",
+              { class: "problems" },
+              h("h4", {}, "Files to check"),
+              h("ul", {}, ...problems.map((p) => h("li", {}, h("code", {}, p.file), ": ", p.problem))),
+            ),
+        ),
+    ],
+    screen: () => [
       h(
         "section",
         {},
-        h("h3", {}, "Crash reports"),
-        h(
-          "label",
-          { class: "check" },
-          h("input", {
-            type: "checkbox",
-            checked: ctx.overview.crashReports.enabled === true,
-            onchange: async (e: Event) => {
-              const on = (e.target as HTMLInputElement).checked;
-              try {
-                await api.setCrashReports(on);
-                ctx.say(on ? "Crash reports are on." : "Crash reports are off.");
-              } catch (err) {
-                ctx.fail(err);
-              }
-              await ctx.refresh();
-            },
-          }),
-          " Send crash reports from this computer",
-        ),
+        h("h3", {}, "Sanctuary display"),
+        h("p", { class: "hint" }, "Pick the display that goes to the sanctuary. This is remembered on this computer only."),
+        h("ul", { class: "list" }, ...(ctx.overview?.displays ?? []).map(displayRow)),
         h(
           "p",
           { class: "hint" },
-          "When the app crashes, a report goes to the RemnantScreens developers through Sentry: the app's version, the system (such as macOS 27 on Apple silicon) and where in the app's code it happened. A crash message that names a file is left out, and no songs, schedules, announcements or names are sent.",
+          "The test picture shows colour bars, a circle and the screen's edges, to check that the display shows the whole slide in the right shape. Press D or Default slide to take it off.",
         ),
-      ),
-    h(
-      "section",
-      {},
-      h("h3", {}, "Report a problem"),
-      h(
-        "p",
-        { class: "hint" },
-        "Save a problem report, then describe what happened on the RemnantScreens page on GitHub and attach the report. The report holds the app's version, your computer's system and the app's own messages. It holds no songs, schedules or names, and nothing is sent until you attach it yourself.",
-      ),
-      h(
-        "div",
-        { class: "row" },
-        h("button", { class: "btn", onclick: () => void saveProblemReport() }, "Save problem report…"),
         h(
           "button",
           {
             class: "btn",
-            onclick: async () => {
-              try {
-                await api.openProblemPage();
-              } catch (e) {
-                ctx.fail(e);
-              }
-            },
+            title: "Show a test picture on the sanctuary screen to check the display",
+            onclick: () => void ctx.control({ kind: "testPattern" }),
           },
-          "Open the report page",
+          "Show test picture",
         ),
       ),
-    ),
-    h(
-      "section",
-      {},
-      h("h3", {}, "Updates"),
+    ],
+    look: () => (lib ? [lookSection()] : [needLibrary]),
+    service: () => [
+      lib &&
+        h(
+          "section",
+          {},
+          h("h3", {}, "Readings"),
+          h("label", {}, "Look-up page", lookup),
+          h(
+            "p",
+            { class: "hint" },
+            "The Look up button in the Readings tab opens this web page in your browser, so you can find a passage there, copy it and paste it into the app. Type the address of the site you read the books on, starting with https://. Until one is set, the button says to set it here. Saved in the library, so both computers use it.",
+          ),
+          h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
+        ),
+      lib && ccliSection(),
+      remoteSection(),
+    ],
+    help: () => [
       h(
-        "p",
-        { class: "hint" },
-        "A little after the app opens, it asks GitHub whether a newer version is out, and if so offers it with Update now and Later. It never updates by itself.",
+        "section",
+        {},
+        h("h3", {}, "Updates"),
+        h(
+          "p",
+          { class: "hint" },
+          "A little after the app opens, it asks GitHub whether a newer version is out, and if so offers it with Update now and Later. It never updates by itself.",
+        ),
+        h("button", { class: "btn", onclick: () => void checkForUpdates(true) }, "Check for updates"),
       ),
-      h("button", { class: "btn", onclick: () => void checkForUpdates(true) }, "Check for updates"),
-    ),
-    h("p", { class: "hint version" }, `RemnantScreens ${ctx.overview?.appVersion ?? ""}`),
-  );
+      ctx.overview?.crashReports.available &&
+        h(
+          "section",
+          {},
+          h("h3", {}, "Crash reports"),
+          h(
+            "label",
+            { class: "check" },
+            h("input", {
+              type: "checkbox",
+              checked: ctx.overview.crashReports.enabled === true,
+              onchange: async (e: Event) => {
+                const on = (e.target as HTMLInputElement).checked;
+                try {
+                  await api.setCrashReports(on);
+                  ctx.say(on ? "Crash reports are on." : "Crash reports are off.");
+                } catch (err) {
+                  ctx.fail(err);
+                }
+                await ctx.refresh();
+              },
+            }),
+            " Send crash reports from this computer",
+          ),
+          h(
+            "p",
+            { class: "hint" },
+            "When the app crashes, a report goes to the RemnantScreens developers through Sentry: the app's version, the system (such as macOS 27 on Apple silicon) and where in the app's code it happened. A crash message that names a file is left out, and no songs, schedules, announcements or names are sent.",
+          ),
+        ),
+      h(
+        "section",
+        {},
+        h("h3", {}, "Report a problem"),
+        h(
+          "p",
+          { class: "hint" },
+          "Save a problem report, then describe what happened on the RemnantScreens page on GitHub and attach the report. The report holds the app's version, your computer's system and the app's own messages. It holds no songs, schedules or names, and nothing is sent until you attach it yourself.",
+        ),
+        h(
+          "div",
+          { class: "row" },
+          h("button", { class: "btn", onclick: () => void saveProblemReport() }, "Save problem report…"),
+          h(
+            "button",
+            {
+              class: "btn",
+              onclick: async () => {
+                try {
+                  await api.openProblemPage();
+                } catch (e) {
+                  ctx.fail(e);
+                }
+              },
+            },
+            "Open the report page",
+          ),
+        ),
+      ),
+    ],
+  };
+  const content = h("div", { class: "setup settings-page" });
+  const menu = h("nav", { class: "settings-menu" });
+  const show = (which: SettingsPage) => {
+    page = which;
+    menu.replaceChildren(
+      ...PAGES.map(([id, label]) =>
+        h("button", { class: id === page ? "settings-link selected" : "settings-link", onclick: () => show(id) }, label),
+      ),
+      h("p", { class: "hint version" }, `RemnantScreens ${ctx.overview?.appVersion ?? ""}`),
+    );
+    content.replaceChildren(h("h2", { class: "settings-title" }, PAGES.find(([id]) => id === page)?.[1] ?? ""), ...pages[page]().filter((x): x is HTMLElement => !!x));
+    content.scrollTop = 0;
+  };
+  show(page);
+  return h("div", { class: "settings" }, menu, content);
 }
-

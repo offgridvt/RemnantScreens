@@ -554,6 +554,51 @@ input.rename {
 }
 
 /* Settings: look of the slides */
+.settings {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+}
+.settings-menu {
+  flex: none;
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+}
+.settings-link {
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.settings-link:hover {
+  background: var(--hover, rgba(127, 127, 127, 0.12));
+}
+.settings-link.selected {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.settings-menu .version {
+  margin-top: auto;
+  padding: 0 10px;
+}
+.settings-page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.settings-title {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
 .settings-group {
   font-size: 15px;
   margin: 8px 0 12px;
