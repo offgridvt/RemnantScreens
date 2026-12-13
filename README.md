@@ -23,7 +23,7 @@ The apps are not code-signed yet, so the first time you open one:
 
 You only do this once for each version. The app checks for newer versions on the same Releases page and asks before doing anything.
 
-The first release is published once 0.3.0 has been tried. Until then, test builds are on GitHub Actions; see [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
+Step-by-step help: [Installing and setting up RemnantScreens](docs/INSTALL-AND-SETUP.md) takes a church from the download to a computer ready for its first service, and the [volunteer guide](docs/VOLUNTEER-GUIDE.md) has the weekly procedures for preparing and running a service.
 
 ## Build from source
 
@@ -40,6 +40,9 @@ npm run tauri build        # build an installable app
 
 | | |
 | --- | --- |
+| [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) | Installing the app and setting it up the first time |
+| [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md) | Step-by-step procedures for volunteers: preparing and running a service |
+| [docs/SHORTCUTS.md](docs/SHORTCUTS.md) | Keyboard shortcuts |
 | [docs/PLAN.md](docs/PLAN.md) | What RemnantScreens will do, and the build phases |
 | [docs/STATUS.md](docs/STATUS.md) | Where the work stands and what's next |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code fits together |
@@ -51,19 +54,18 @@ npm run tauri build        # build an installable app
 
 ## Next steps
 
-Version 0.3.0 is built and waiting to be tried. What changed is in [CHANGELOG.md](CHANGELOG.md): deleting media, the template list at the bottom of the schedule panel, bold, italic and underline keys, the remote's PIN in the status bar, Settings in five pages, American spelling, color boxes that show their color, a note to keep a cloud library's files on the computer, dates as MM/DD/YYYY, a Back up library button that saves the library as one dated zip file, and a Download link to the Releases page.
+Version 0.3.0 is the first release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest), with an install and setup guide and a volunteer guide in [docs](docs/INSTALL-AND-SETUP.md). What it added is in [CHANGELOG.md](CHANGELOG.md): deleting media, the template list at the bottom of the schedule panel, bold, italic and underline keys, the remote's PIN in the status bar, Settings in five pages, American spelling, color boxes that show their color, a note to keep a cloud library's files on the computer, dates as MM/DD/YYYY, a Back up library button that saves the library as one dated zip file, and a Download link to the Releases page.
 
 After that:
 
-1. **Try 0.3.0 by hand, then publish it.** The new checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md), with the 0.2.0 checks still to finish: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published as a GitHub Release. Once 0.3.0 is tried and merged, and the maintainer says yes, the Release workflow makes the first release and the maintainer publishes it, so the Download link works for anyone.
-2. **An install and first-time setup guide.** Once 0.3.0 is tested: a thorough guide to installing the app on a Mac or Windows computer and setting it up the first time (the library folder in a cloud folder kept on the computer, the church details, the hymnal, the sanctuary screen, the look of the slides and the remote control).
-3. **Step-by-step guides for volunteers.** Also once 0.3.0 is tested: standard operating procedures for people who don't know the app, such as getting ready for a service, running one, and what to do when something goes wrong.
-4. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
-5. **Try it in a real service.** The first church runs a Sabbath service, and what they find is fixed in fix releases.
-6. **Check what hasn't been tried on a Mac yet.** Still to try on a Mac with two screens: transitions, video files and video backgrounds, YouTube on the sanctuary screen, the remote control on a phone over church Wi-Fi, and a library shared between two computers through a cloud folder. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
-7. **Get ready to share with other churches.** A Pack command (one schedule and all its files in a single file, for a USB stick or another church), a tested Windows installer, and code signing for Mac and Windows so they open without warnings.
-8. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
-9. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
+1. **Try 0.3.0 by hand.** The new checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md), with the 0.2.0 checks still to finish: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a version newer than 0.3.0 is published.
+2. **Try the guides.** Follow [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) on a Mac and a Windows PC from the Releases page, and have a volunteer new to the app run a practice service with [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md). Fix any step that doesn't match the app, and keep both guides current when a button changes.
+3. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
+4. **Try it in a real service.** The first church runs a Sabbath service, and what they find is fixed in fix releases.
+5. **Check what hasn't been tried on a Mac yet.** Still to try on a Mac with two screens: transitions, video files and video backgrounds, YouTube on the sanctuary screen, the remote control on a phone over church Wi-Fi, and a library shared between two computers through a cloud folder. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
+6. **Get ready to share with other churches.** A Pack command (one schedule and all its files in a single file, for a USB stick or another church), a tested Windows installer, and code signing for Mac and Windows so they open without warnings.
+7. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
+8. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
 
 Version 1.0.0 comes when the app is out of beta. The full roadmap is under Build phases in [docs/PLAN.md](docs/PLAN.md), and open questions are in [docs/STATUS.md](docs/STATUS.md).
 
