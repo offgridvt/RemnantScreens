@@ -10,6 +10,27 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 Nothing yet. What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
+## 0.3.0 - 2026-12-13
+
+### Added
+
+- Media: each picture, video, set of PDF slides and YouTube link has a Delete button. It asks first and names any schedules or templates that use it; those parts stay, with nothing in them. Something on the sanctuary screen can't be deleted until something else is shown.
+- Text boxes in freeform slides and announcements: Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make the chosen words bold, italic or underlined. Underline is new, with its own U button and the mark `__underline__` in files (see FILE-FORMATS.md). A single `_` is still a plain underscore; older text with `__` in it now shows underlined.
+- The status bar at the bottom of the window shows the remote control's address and PIN whenever the remote is on.
+- Settings → Library says that a library in a cloud folder must keep all of its files on the computer (in Google Drive, Available offline), and to check that every folder came across after copying a library into a cloud folder.
+
+### Changed
+
+- Settings is in five pages, with a menu down the left: Library (the library folder, church name and CCLI number, the hymnal), Sanctuary screen (which display, the test picture), Look of the slides (words, default slide, backgrounds, fonts, song credits, transitions), During the service (the Readings look-up page, the CCLI usage report, the remote control) and Help and updates (updates, crash reports, reporting a problem). Settings reopens on the page last used while the app is open.
+- The schedule panel keeps the templates at the bottom; the schedules, newest date first, scroll above them.
+- Dates show as MM/DD/YYYY in the schedule panel, in delete warnings and in the CCLI report (on screen and in the spreadsheet). Files and file names still use YYYY-MM-DD.
+- American English spelling throughout the app and its documents (color, center, license).
+- Settings no longer suggests iCloud for the library folder: it can be a local folder or a cloud folder.
+
+### Fixed
+
+- A color box now shows the chosen color. Before, the box's padding hid the color on a Mac, so it looked white whatever was chosen.
+
 ## 0.2.0 - 2026-12-13
 
 ### Added

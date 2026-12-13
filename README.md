@@ -39,29 +39,19 @@ npm run tauri build        # build an installable app
 
 ## Next steps
 
-Version 0.2.0 is built (see [CHANGELOG.md](CHANGELOG.md)) and waiting to be tried.
-
-These changes are agreed for the next version (0.3.0) and haven't been built yet:
-
-- **Delete media.** Pictures, videos, PDF slides and YouTube links can be deleted in the Media tab, after an "Are you sure?" that names the schedules and templates that use them.
-- **Schedules and templates.** With no schedule open, the templates stay at the bottom of the panel and the list of schedules scrolls above them, newest date first.
-- **Bold, italic and underline keys.** Cmd+B, Cmd+I and Cmd+U (Ctrl on Windows) work in freeform text boxes and announcements. Underline is a new style next to bold and italic.
-- **Remote PIN in the status bar.** While the remote control is on, the status bar at the bottom of the window always shows its address and PIN.
-- **A tidier Settings tab.** A short menu down the left side with five pages: **Library** (library folder, church name, CCLI number, hymnal import and sample file), **Sanctuary screen** (choosing the display and the test picture), **Look of the slides** (words, default slide, backgrounds, fonts, song credits and transitions), **During the service** (Readings look-up page, remote control and CCLI usage report) and **Help and updates** (update check, crash reports and report a problem).
-- **American English.** Words in the app and its docs use American spelling: center, color and so on.
-- **Font colors show in the color box.** After a color is chosen for the words, the color box shows that color; it shows white whatever is chosen today.
-- **Library folder wording.** Settings suggests a local folder or a cloud folder for the library, without naming iCloud.
-- **Dates as MM/DD/YYYY.** Schedule dates show as month, day and year, such as 12/20/2026.
+Version 0.3.0 is built and waiting to be tried. What changed is in [CHANGELOG.md](CHANGELOG.md): deleting media, the template list at the bottom of the schedule panel, bold, italic and underline keys, the remote's PIN in the status bar, Settings in five pages, American spelling, color boxes that show their color, a note to keep a cloud library's files on the computer, and dates as MM/DD/YYYY.
 
 After that:
 
-1. **Try 0.2.0 by hand.** The Look up button with a real look-up page, paragraph ranges and lists in Readings, the remote control's QR code on a phone, the new icon in the Dock and the taskbar, and the update check once a newer version is published as a GitHub Release. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
-2. **Updates that install themselves, after asking.** 0.2.0 checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
-3. **Try it in a real service.** The first church runs a Sabbath service, and what they find is fixed in fix releases.
-4. **Check what hasn't been tried on a Mac yet.** Most testing so far was on Linux. Still to try on a Mac with two screens: the sanctuary output with real text, transitions, video files and video backgrounds, YouTube on the sanctuary screen, the remote control on a phone over church Wi-Fi, and a library shared between two computers through a cloud folder. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
-5. **Get ready to share with other churches.** A Pack command (one schedule and all its files in a single file, for a USB stick or another church), a tested Windows installer, code signing for Mac and Windows so they open without warnings, and a setup guide for other churches.
-6. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
-7. **Smaller gaps.** Deleting songs and media in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
+1. **Try 0.3.0 by hand.** The new checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md), with the 0.2.0 checks still to finish: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published as a GitHub Release.
+2. **An install and first-time setup guide.** Once 0.3.0 is tested: a thorough guide to installing the app on a Mac or Windows computer and setting it up the first time (the library folder in a cloud folder kept on the computer, the church details, the hymnal, the sanctuary screen, the look of the slides and the remote control).
+3. **Step-by-step guides for volunteers.** Also once 0.3.0 is tested: standard operating procedures for people who don't know the app, such as getting ready for a service, running one, and what to do when something goes wrong.
+4. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
+5. **Try it in a real service.** The first church runs a Sabbath service, and what they find is fixed in fix releases.
+6. **Check what hasn't been tried on a Mac yet.** Still to try on a Mac with two screens: transitions, video files and video backgrounds, YouTube on the sanctuary screen, the remote control on a phone over church Wi-Fi, and a library shared between two computers through a cloud folder. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
+7. **Get ready to share with other churches.** A Pack command (one schedule and all its files in a single file, for a USB stick or another church), a tested Windows installer, and code signing for Mac and Windows so they open without warnings.
+8. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
+9. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
 
 Version 1.0.0 comes when the app is out of beta. The full roadmap is under Build phases in [docs/PLAN.md](docs/PLAN.md), and open questions are in [docs/STATUS.md](docs/STATUS.md).
 

@@ -116,7 +116,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: Problem reports are a local file and a prefilled GitHub issue
 
-**Decision:** the app keeps its own log (warnings and crashes, never church content) in the system's log folder. Settings → Report a problem saves it with the version and system as a `.txt` file and opens a new issue on GitHub with a short form. The operator attaches the file themselves.
+**Decision:** the app keeps its own log (warnings and crashes, never church content) in the system's log folder. Settings → Help and updates → Report a problem saves it with the version and system as a `.txt` file and opens a new issue on GitHub with a short form. The operator attaches the file themselves.
 
 **Why:** nothing leaves the computer unless the operator attaches the report, and they can read it first.
 
@@ -146,7 +146,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: The default slide can have its own layout
 
-**Decision:** Settings → Default slide → Layout → My own stores a place for the logo (left, top, width, height) and the heading and wording (left, top, width, size, line-up), set by dragging on a preview or typing numbers. Standard keeps everything centered. The app keeps every part on the stage and sizes at least 12 pt, with a warning under 30 pt.
+**Decision:** Settings → Look of the slides → Default slide → Layout → My own stores a place for the logo (left, top, width, height) and the heading and wording (left, top, width, size, line-up), set by dragging on a preview or typing numbers. Standard keeps everything centered. The app keeps every part on the stage and sizes at least 12 pt, with a warning under 30 pt.
 
 **Why:** The maintainer asked for custom size and placement of the logo, heading and wording.
 
@@ -164,13 +164,13 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: Red letters come from CrossWire's KJV, lined up with our KJV text
 
-**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen color. The option is off by default (Settings → Look of the words).
+**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen color. The option is off by default (Settings → Look of the slides → Words on the slides).
 
 **Why:** The maintainer asked for red letters as an option. Keeping the marks in a separate file leaves the verse text, its tests and its fitting unchanged, and the build script stops if the two texts ever differ.
 
 ## 2026-12-13: Font lists offer only the fonts kept in the library
 
-**Decision:** Settings → Fonts loads font files into `settings/fonts/`, and every font list offers the standard font, the serif font and those, named by the full name inside each file (`remnant_core::fonts`). The computer's own fonts are not listed.
+**Decision:** Settings → Look of the slides → Fonts loads font files into `settings/fonts/`, and every font list offers the standard font, the serif font and those, named by the full name inside each file (`remnant_core::fonts`). The computer's own fonts are not listed.
 
 **Why:** The maintainer wanted only a few chosen fonts, loaded into the shared library, rather than every font on the computer. It also means both computers always have every font a slide asks for.
 
@@ -194,7 +194,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: The remote control is a small web page served by the app, behind a PIN
 
-**Decision:** `src-tauri/src/remote.rs` serves the remote page (`remote.html`, built by Vite with the app) and a small JSON interface on the local network, on port 8484 unless changed, only while Settings → Remote control is on (off by default, kept per computer). It uses the standard library's TCP listener, not a web framework. A phone signs in with a six-digit PIN and gets a random session cookie (HttpOnly, SameSite=Strict, 12 hours); five wrong PINs from one address lock it out for a minute, and New PIN signs every phone out. POST requests must come from the page's own origin. Library files are served only from inside the library and only if they are pictures, videos or fonts. The page polls for changes once a second and draws its previews with the same renderer as the studio; videos show as stills. PINs and session ids come from the system's random numbers (`getrandom`, which the app already used through other crates). Actions go through the same commands as the studio's buttons, so the studio and the sanctuary screen follow.
+**Decision:** `src-tauri/src/remote.rs` serves the remote page (`remote.html`, built by Vite with the app) and a small JSON interface on the local network, on port 8484 unless changed, only while Settings → During the service → Remote control is on (off by default, kept per computer). It uses the standard library's TCP listener, not a web framework. A phone signs in with a six-digit PIN and gets a random session cookie (HttpOnly, SameSite=Strict, 12 hours); five wrong PINs from one address lock it out for a minute, and New PIN signs every phone out. POST requests must come from the page's own origin. Library files are served only from inside the library and only if they are pictures, videos or fonts. The page polls for changes once a second and draws its previews with the same renderer as the studio; videos show as stills. PINs and session ids come from the system's random numbers (`getrandom`, which the app already used through other crates). Actions go through the same commands as the studio's buttons, so the studio and the sanctuary screen follow.
 
 **Why:** The maintainer asked for work to start on a web server for remote control, with a large preview of what is showing and the next slide. A web page needs nothing installed on the phone. Plain HTTP on the local network is all a church's Wi-Fi allows without certificates, so the PIN, the cookie rules and the origin check are what keep a visitor on the same Wi-Fi from taking over the screen; anyone who can see the PIN can still use it. The remote is off unless turned on, and where the computer's firewall is on, it asks before the first phone can connect.
 
@@ -224,18 +224,18 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: The Readings Look up button opens a page the church chooses
 
-**Decision:** the Readings tab's Look up button opens, in the web browser, the address set in Settings → Readings → Look-up page (`readingsLookupUrl` in `settings/church.json`). It is empty until the church sets it, and the app names no site. The address must start with `https://` or `http://`.
+**Decision:** the Readings tab's Look up button opens, in the web browser, the address set in Settings → During the service → Readings → Look-up page (`readingsLookupUrl` in `settings/church.json`). It is empty until the church sets it, and the app names no site. The address must start with `https://` or `http://`.
 
 **Why:** it saves looking for the site each time a passage is needed. The app still fetches nothing from the site (see "Readings are pasted"); the operator copies the passage and pastes it. Keeping the address as a setting keeps any one site out of the app.
 
 ## 2026-12-13: The remote control's QR code carries the PIN after a #
 
-**Decision:** Settings → Remote control → Show QR code shows a code for `http://<address>:<port>/#pin=<PIN>`; Save QR code picture… saves it as a PNG. The QR code is made in the app with the `qrcode` crate (only the code itself, no picture libraries) and drawn as an SVG to show and a PNG (the `png` crate, already used by Tauri) to save.
+**Decision:** Settings → During the service → Remote control → Show QR code shows a code for `http://<address>:<port>/#pin=<PIN>`; Save QR code picture… saves it as a PNG. The QR code is made in the app with the `qrcode` crate (only the code itself, no picture libraries) and drawn as an SVG to show and a PNG (the `png` crate, already used by Tauri) to save.
 
 **Why:** the maintainer wanted phones to sign in by scanning. Anything after a `#` stays in the phone's browser and is never sent to the computer, so the PIN doesn't appear in requests or logs; the page signs in with it and takes it out of the address so it isn't left in history or bookmarks. Since the code holds the PIN, it shows only when asked for, and a new PIN makes old codes useless.
 
 ## 2026-12-13: Updates are offered, never installed on their own
 
-**Decision:** a little after the app opens, and from Settings → Updates, the app asks GitHub's API for the newest published release (`src-tauri/src/updates.rs`, with `ureq`, already in the dependency tree). If it is newer, a box offers Update now or Later. In 0.2.0, Update now opens the release's download page in the browser. A Release workflow (started by hand) builds the three apps and makes a draft release, which the maintainer publishes. Drafts and pre-releases are never offered.
+**Decision:** a little after the app opens, and from Settings → Help and updates, the app asks GitHub's API for the newest published release (`src-tauri/src/updates.rs`, with `ureq`, already in the dependency tree). If it is newer, a box offers Update now or Later. In 0.2.0, Update now opens the release's download page in the browser. A Release workflow (started by hand) builds the three apps and makes a draft release, which the maintainer publishes. Drafts and pre-releases are never offered.
 
 **Why:** the maintainer: ask first, so an update can never disrupt a service. Installing in the app (Tauri's updater) needs every release signed with a private key kept as a GitHub secret by the maintainer; until that is set up, opening the download page is the safe half of it.

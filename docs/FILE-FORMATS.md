@@ -164,7 +164,7 @@ How the slides look. Every field is optional; a missing file or field uses the d
 - `redLetters`, written only when it isn't the default: `{"on": true, "color": "#ff5c5c"}` shows the words of Jesus in Bible passages in that color (marks from `content/kjv/kjv-red.tsv`). Off by default.
 - `defaultSlide.shadow`, written only when it isn't the usual soft black shadow: `{"kind": "soft" | "strong" | "outline" | "glow" | "none", "color": "#000000"}`.
 - `backgrounds`, `transitions` and `textStyles` also take `writings`, for readings (a 0.5 s fade by default).
-- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
+- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Look of the slides → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
 
 ### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
 
@@ -314,13 +314,13 @@ Kept on each computer, not in the library, because each computer has different s
 }
 ```
 
-`computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
+`computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → During the service → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
 
 `sanctuaryDisplay` records the display's name, position and size in physical pixels. When the app starts, it looks for a connected display matching name, position and size; then name and size; then name; then position and size. The first unique match wins.
 
 ## App log (`remnantscreens.log`)
 
-The app's own messages, one line each (`2026-12-19 09:02:11 warning: ...`): start-up with the version and system, warnings and crashes. No song words, schedules or names. Kept in the system's log folder (macOS: `~/Library/Logs/org.remnantscreens.app/`; Windows: `%LOCALAPPDATA%\org.remnantscreens.app\logs\`; Linux: `~/.local/share/org.remnantscreens.app/logs/`). Past about 1 MB it is renamed `remnantscreens.old.log` and a new one starts. Settings → Save problem report copies both into the report.
+The app's own messages, one line each (`2026-12-19 09:02:11 warning: ...`): start-up with the version and system, warnings and crashes. No song words, schedules or names. Kept in the system's log folder (macOS: `~/Library/Logs/org.remnantscreens.app/`; Windows: `%LOCALAPPDATA%\org.remnantscreens.app\logs\`; Linux: `~/.local/share/org.remnantscreens.app/logs/`). Past about 1 MB it is renamed `remnantscreens.old.log` and a new one starts. Settings → Help and updates → Save problem report copies both into the report.
 
 ## Built-in KJV (`content/kjv/kjv.tsv`)
 
