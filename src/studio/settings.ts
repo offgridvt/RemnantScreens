@@ -156,6 +156,11 @@ export function settingsTab(): HTMLElement {
           { class: "hint" },
           "Everything your church adds (hymnal, songs, schedules, settings) lives in this folder. It can be a local folder or a cloud folder. In a cloud folder, the home and church computers can share it.",
         ),
+        h(
+          "p",
+          { class: "hint warn-note" },
+          "In a cloud folder, set the library folder to keep all of its files on this computer: in Google Drive, right-click it and choose Available offline; in other cloud services, choose to download all files or keep them on this device. Otherwise a song, picture or video may not be there during the service. After copying a library into a cloud folder, check that every folder inside it came across.",
+        ),
         h("p", {}, lib ? h("code", {}, lib.path) : "No library folder chosen yet."),
         h("button", { class: "btn primary", onclick: () => void chooseLibrary() }, lib ? "Choose a different folder…" : "Choose library folder…"),
       ),

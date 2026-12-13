@@ -595,6 +595,10 @@ input.rename {
   min-width: 0;
   overflow: auto;
 }
+.warn-note {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
 .settings-title {
   font-size: 18px;
   margin: 0 0 12px;
