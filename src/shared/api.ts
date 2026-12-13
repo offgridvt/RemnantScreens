@@ -262,6 +262,11 @@ export interface SanctuaryStatus {
   label: string | null;
 }
 
+/** A newer version of the app, found on GitHub. */
+export interface NewVersion {
+  version: string;
+}
+
 export interface ChurchSettings {
   churchName: string;
   ccliLicenseNumber: string;
@@ -620,6 +625,10 @@ export const api = {
   getSchedule: () => invoke<ScheduleView | null>("get_schedule"),
   downloadFiles: () => invoke<number>("download_files"),
   saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
+  /** Asks GitHub for a newer version; null when this is the newest or GitHub can't be reached. */
+  checkForUpdate: () => invoke<NewVersion | null>("check_for_update"),
+  /** Opens the download page of the newer version found by the last check. */
+  openUpdatePage: () => invoke<void>("open_update_page"),
   /** Saves a sample hymn file, to show the hymn file format. */
   saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),

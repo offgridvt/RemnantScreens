@@ -26,6 +26,7 @@ mod reports;
 mod schedules;
 mod state;
 mod sync;
+mod updates;
 mod writings;
 mod youtube;
 
@@ -147,6 +148,8 @@ pub fn run() {
             writings::save_writing,
             writings::delete_writing,
             writings::open_readings_lookup,
+            updates::check_for_update,
+            updates::open_update_page,
             media::list_media,
             media::add_media_files,
             media::add_youtube_link,

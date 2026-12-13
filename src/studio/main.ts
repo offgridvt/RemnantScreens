@@ -30,6 +30,7 @@ import { freeformTab, reloadFreeform } from "./freeform";
 import { mediaTab, reloadMedia } from "./media";
 import { videoControls } from "./video-controls";
 import { reloadWritings, writingsTab } from "./writings";
+import { checkSoon, updateAsk } from "./updates";
 import "./studio.css";
 
 type Tab = "hymns" | "songs" | "bible" | "writings" | "announcements" | "media" | "freeform" | "settings";
@@ -130,7 +131,7 @@ app.append(
     ),
   ),
   message,
-  crashAsk,
+  h("div", { class: "asks" }, crashAsk, updateAsk),
 );
 
 // ---------- first start: crash reports ----------
@@ -331,5 +332,6 @@ renderTab(true);
 void ctx.refresh().then(async () => {
   if (ctx.overview?.library) await searchHymns("");
 });
+checkSoon();
 void listen("displays-changed", () => void ctx.refresh());
 void listen<LiveView>("live-changed", (e) => ctx.liveChanged(e.payload));

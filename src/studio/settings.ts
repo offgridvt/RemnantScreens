@@ -9,6 +9,7 @@ import { searchHymns } from "./hymns";
 import { ccliSection } from "./ccli";
 import { lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
+import { checkForUpdates } from "./updates";
 
 let lastImport: ImportReport | null = null;
 
@@ -275,6 +276,17 @@ export function settingsTab(): HTMLElement {
           "Open the report page",
         ),
       ),
+    ),
+    h(
+      "section",
+      {},
+      h("h3", {}, "Updates"),
+      h(
+        "p",
+        { class: "hint" },
+        "A little after the app opens, it asks GitHub whether a newer version is out, and if so offers it with Update now and Later. It never updates by itself.",
+      ),
+      h("button", { class: "btn", onclick: () => void checkForUpdates(true) }, "Check for updates"),
     ),
     h("p", { class: "hint version" }, `RemnantScreens ${ctx.overview?.appVersion ?? ""}`),
   );

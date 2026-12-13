@@ -689,18 +689,23 @@ textarea.song-text {
   word-break: break-all;
 }
 
-/* First start: "Send crash reports?" */
-.crash-ask {
+/* Questions in the corner: "Send crash reports?" and a new version. */
+.asks {
   position: fixed;
   right: 16px;
   bottom: 16px;
   max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10;
+}
+.crash-ask {
   padding: 12px 14px;
   border: 1px solid var(--border, #ccc);
   border-radius: 8px;
   background: var(--panel, #fff);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  z-index: 10;
 }
 .crash-ask[hidden] {
   display: none;
