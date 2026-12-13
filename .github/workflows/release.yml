@@ -113,7 +113,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          ls -l installers
+          find installers -type f -exec ls -l {} +
           # The notes: which file to download, how to open an unsigned
           # app the first time, then this version's part of CHANGELOG.md.
           {
@@ -134,7 +134,12 @@ jobs:
             ' CHANGELOG.md
           } > notes.md
           cat notes.md
-          gh release create "v$VERSION" installers/* \
+          # The artifacts keep their folders (installers/release/bundle/nsis/…),
+          # so the installers are found by name, wherever they are.
+          mapfile -t files < <(find installers -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*.exe' -o -name '*.deb' \) | sort)
+          printf 'Attaching %s\n' "${files[@]}"
+          if [ "${#files[@]}" -lt 4 ]; then echo "Expected a .dmg, .msi, .exe and .deb"; exit 1; fi
+          gh release create "v$VERSION" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "RemnantScreens $VERSION" \
