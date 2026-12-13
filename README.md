@@ -7,11 +7,23 @@ Free, open-source presentation software for church services. It runs on a Mac (W
 - CCLI license and song credit details.
 - Everything the church makes lives in a library folder, a local folder or a cloud folder, so it can be prepared at home and shown at church.
 
-> **Status: version 0.1.0, the first release (beta).** Everything a normal Sabbath service needs is in place and is being tried at the first church. See [CHANGELOG.md](CHANGELOG.md) for what it does, [Next steps](#next-steps) below for what comes next, and [docs/STATUS.md](docs/STATUS.md) for the details.
+> **Status: version 0.3.0 (beta).** Everything a normal Sabbath service needs is in place and is being tried at the first church. See [CHANGELOG.md](CHANGELOG.md) for what it does, [Next steps](#next-steps) below for what comes next, and [docs/STATUS.md](docs/STATUS.md) for the details.
 
-## Try it
+## Download
 
-The easiest way is to download a build from GitHub Actions; see [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md). Builds are not signed yet, so macOS asks you to allow the app the first time.
+**[Download the newest version](https://github.com/offgridvt/RemnantScreens/releases/latest)** from the Releases page. No GitHub account is needed.
+
+- **Mac** (Apple silicon or Intel): download the `.dmg` file, open it and drag **RemnantScreens** into **Applications**.
+- **Windows**: download the `-setup.exe` file and run it (the `.msi` installs the same app).
+
+The apps are not code-signed yet, so the first time you open one:
+
+- **Mac:** macOS says it can't verify the app. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to the RemnantScreens message and confirm.
+- **Windows:** if "Windows protected your PC" shows, click **More info**, then **Run anyway**.
+
+You only do this once for each version. The app checks for newer versions on the same Releases page and asks before doing anything.
+
+The first release is published once 0.3.0 has been tried. Until then, test builds are on GitHub Actions; see [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
 
 ## Build from source
 
@@ -39,11 +51,11 @@ npm run tauri build        # build an installable app
 
 ## Next steps
 
-Version 0.3.0 is built and waiting to be tried. What changed is in [CHANGELOG.md](CHANGELOG.md): deleting media, the template list at the bottom of the schedule panel, bold, italic and underline keys, the remote's PIN in the status bar, Settings in five pages, American spelling, color boxes that show their color, a note to keep a cloud library's files on the computer, and dates as MM/DD/YYYY.
+Version 0.3.0 is built and waiting to be tried. What changed is in [CHANGELOG.md](CHANGELOG.md): deleting media, the template list at the bottom of the schedule panel, bold, italic and underline keys, the remote's PIN in the status bar, Settings in five pages, American spelling, color boxes that show their color, a note to keep a cloud library's files on the computer, dates as MM/DD/YYYY, a Back up library button that saves the library as one dated zip file, and a Download link to the Releases page.
 
 After that:
 
-1. **Try 0.3.0 by hand.** The new checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md), with the 0.2.0 checks still to finish: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published as a GitHub Release.
+1. **Try 0.3.0 by hand, then publish it.** The new checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md), with the 0.2.0 checks still to finish: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published as a GitHub Release. Once 0.3.0 is tried and merged, and the maintainer says yes, the Release workflow makes the first release and the maintainer publishes it, so the Download link works for anyone.
 2. **An install and first-time setup guide.** Once 0.3.0 is tested: a thorough guide to installing the app on a Mac or Windows computer and setting it up the first time (the library folder in a cloud folder kept on the computer, the church details, the hymnal, the sanctuary screen, the look of the slides and the remote control).
 3. **Step-by-step guides for volunteers.** Also once 0.3.0 is tested: standard operating procedures for people who don't know the app, such as getting ready for a service, running one, and what to do when something goes wrong.
 4. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.

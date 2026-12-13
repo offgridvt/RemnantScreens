@@ -17,6 +17,8 @@ Nothing yet. What comes next is listed under [Next steps](README.md#next-steps) 
 - Media: each picture, video, set of PDF slides and YouTube link has a Delete button. It asks first and names any schedules or templates that use it; those parts stay, with nothing in them. Something on the sanctuary screen can't be deleted until something else is shown.
 - Text boxes in freeform slides and announcements: Ctrl+B, Ctrl+I and Ctrl+U (⌘ on a Mac) make the chosen words bold, italic or underlined. Underline is new, with its own U button and the mark `__underline__` in files (see FILE-FORMATS.md). A single `_` is still a plain underscore; older text with `__` in it now shows underlined.
 - The status bar at the bottom of the window shows the remote control's address and PIN whenever the remote is on.
+- Settings → Library → Back up library… saves the whole library folder as one zip file, named with the day's date, wherever you choose. Unzipping it gives a library folder the app can open. Hidden files and the markers for schedules open on a computer are left out, and any file that can't be read (such as one still in the cloud) is named.
+- A Download link at the top of the README leads to the newest GitHub Release, where anyone can download the Mac and Windows apps without a GitHub account. The Release workflow writes the release notes from this changelog, with which file to download and how to open an unsigned app the first time.
 - Settings → Library says that a library in a cloud folder must keep all of its files on the computer (in Google Drive, Available offline), and to check that every folder came across after copying a library into a cloud folder.
 
 ### Changed

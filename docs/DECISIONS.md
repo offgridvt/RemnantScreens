@@ -239,3 +239,15 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** a little after the app opens, and from Settings → Help and updates, the app asks GitHub's API for the newest published release (`src-tauri/src/updates.rs`, with `ureq`, already in the dependency tree). If it is newer, a box offers Update now or Later. In 0.2.0, Update now opens the release's download page in the browser. A Release workflow (started by hand) builds the three apps and makes a draft release, which the maintainer publishes. Drafts and pre-releases are never offered.
 
 **Why:** the maintainer: ask first, so an update can never disrupt a service. Installing in the app (Tauri's updater) needs every release signed with a private key kept as a GitHub secret by the maintainer; until that is set up, opening the download page is the safe half of it.
+
+## 2026-12-13: The library is backed up as one zip file
+
+**Decision:** Settings → Library → Back up library… saves the whole library folder as `RemnantScreens library backup YYYY-MM-DD.zip` wherever the operator chooses (`remnant_core::backup`). The zip holds a `RemnantScreens Library` folder; to bring a backup back, unzip it and choose that folder as the library. Hidden files (`.DS_Store`, iCloud placeholders, a PDF import under way) and `*.open` markers are left out; a file that can't be opened is left out and named. Pictures, videos and PDFs are stored as they are, everything else compressed. The `zip` crate is used with only its deflate support (the pure-Rust `zlib-rs` back end), so no C libraries or encryption code come with it.
+
+**Why:** the maintainer asked for an easy backup now that the library lives in a cloud folder, where a bad copy or a sync problem could lose files. One file is easy to keep on a USB drive. A plain zip opens on every computer without the app. Writing to a `.part` file first means a backup that fails never leaves a broken zip under the chosen name, and refusing a zip inside the library keeps it from being synced or backed up into itself.
+
+## 2026-12-13: Downloads come from GitHub Releases
+
+**Decision:** the README's Download link goes to `releases/latest`, the newest published GitHub Release. The Release workflow (started by hand) builds the apps and makes a draft release whose notes say which file to download, how to open an unsigned app the first time, and what is new (this version's part of CHANGELOG.md). The maintainer reads the draft and publishes it.
+
+**Why:** the maintainer wants to share the repository and have churches download the app from it. Release files can be downloaded by anyone without a GitHub account and don't expire, unlike CI build artifacts (signed-in only, 30 days). The app's update check reads the same releases, so one published release serves both. Publishing stays a person's choice, since it makes the files public.

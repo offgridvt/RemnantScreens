@@ -74,3 +74,4 @@ Quit RemnantScreens, then open Terminal and run:
 Turn the output on. Terminal prints a line starting with `[sanctuary]` that lists the display's size and position and the screens macOS reports. Copy that line into the issue.
 
 Please report anything odd as an issue on GitHub (Issues → New issue → Report a problem). Screenshots help, but leave out song words and church content.
+28. **Back up the library (0.3.0).** Settings → Library → Back up library…: save the zip on the Desktop. The message at the bottom says how many files went in. Unzip it: inside is a `RemnantScreens Library` folder. Choose that folder in Settings → Library → Choose a different folder… and check that the hymns, schedules and pictures are all there, then choose your real library folder again.
