@@ -23,7 +23,7 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `content/kjv/` | The built-in KJV text (`kjv.tsv`), the red letter marks (`kjv-red.tsv`) and where they came from (`SOURCE.md`). |
 | `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |
 | `samples/hymnal/` | Three public-domain hymns for tests and trying the app. |
-| `docs/` | Plan, architecture, decisions, file formats, status, how to test on a Mac. |
+| `docs/` | Plan, architecture, decisions, file formats, status, how to test on a Mac, and the guides for churches: installing and setting up, and the volunteer guide. |
 | `.github/` | CI and Release workflows, issue and pull request templates. |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts talk to each other.
@@ -78,6 +78,7 @@ AI agents usually can't use a Mac. Test what you can on Linux, say in `docs/STAT
   - `docs/STATUS.md`: at the end of every working session, say what was done, what is in progress, what is next, and what was and wasn't tested.
   - `docs/DECISIONS.md`: when you make or change a decision, with the date and why.
   - `docs/FILE-FORMATS.md`: when any file format changes. Bump the format version if old files would read differently.
+  - `docs/INSTALL-AND-SETUP.md` and `docs/VOLUNTEER-GUIDE.md`: when a button, label, message or step that they describe changes. Volunteers follow them word for word.
 - Ask the maintainer rather than guess when a choice changes what the church sees, costs money, or can't be undone. Open questions are listed at the end of `docs/PLAN.md` and in `docs/STATUS.md`.
 - Version numbers are **major.minor.fix**: the last number for a release that only fixes bugs or glitches, the middle one for new or changed features, the first for a major new version. Numbers don't roll over at 9 (0.11.2 is fine); 0.x is the beta, 1.0.0 leaves beta, and 1.x.y builds on version 1 until 2.0.0. The version is set in `Cargo.toml`, `package.json` and `src-tauri/tauri.conf.json`, which must match. Don't change it unless the maintainer asks for a release; see [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
 

@@ -1,0 +1,273 @@
+# Installing and setting up RemnantScreens
+
+This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
+
+It is written for version 0.3.0. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+
+Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
+
+**Contents**
+
+1. [What you need](#1-what-you-need)
+2. [Download](#2-download)
+3. [Install on a Mac](#3-install-on-a-mac)
+4. [Install on Windows](#4-install-on-windows)
+5. [Connect the sanctuary screen](#5-connect-the-sanctuary-screen)
+6. [Open RemnantScreens for the first time](#6-open-remnantscreens-for-the-first-time)
+7. [Choose the library folder](#7-choose-the-library-folder)
+8. [Church name, CCLI number and hymnal](#8-church-name-ccli-number-and-hymnal)
+9. [Choose the sanctuary screen](#9-choose-the-sanctuary-screen)
+10. [The look of the slides](#10-the-look-of-the-slides)
+11. [Readings look-up page](#11-readings-look-up-page)
+12. [Remote control from a phone or tablet](#12-remote-control-from-a-phone-or-tablet)
+13. [Set up your order of service template](#13-set-up-your-order-of-service-template)
+14. [Make your first backup](#14-make-your-first-backup)
+15. [A second computer](#15-a-second-computer)
+16. [Updating to a new version](#16-updating-to-a-new-version)
+17. [Checklist](#17-checklist)
+
+## 1. What you need
+
+- **A computer** for the sound booth or front desk:
+  - a Mac with macOS 11 (Big Sur) or newer, Apple silicon or Intel; or
+  - a Windows 10 or Windows 11 PC.
+- **The sanctuary screen**: a projector or TV, connected to the computer by HDMI or another cable, as a second screen. The computer keeps its own screen for the operator.
+- **A library folder**: where RemnantScreens keeps the hymns, songs, schedules, pictures and settings. It can be a folder on the computer, or a folder in a cloud service such as Google Drive, OneDrive or Dropbox, so that a home computer and the church computer share it.
+- **Your hymn files** (optional): a folder of text files, one per hymn, named like `024 - Title.txt`. RemnantScreens doesn't come with a hymnal. See [Hymns and copyright](../README.md#hymns-and-copyright).
+- **For the remote control** (optional): a phone or tablet on the same Wi-Fi as the computer.
+- **Internet** for the download, for cloud folders and for YouTube videos. Everything else works offline.
+
+## 2. Download
+
+Open the [newest release](https://github.com/offgridvt/RemnantScreens/releases/latest) on the RemnantScreens page on GitHub. You don't need a GitHub account. Under **Assets** at the bottom of the release, download:
+
+| Computer | File |
+| --- | --- |
+| Mac (Apple silicon or Intel) | the file ending in `.dmg` |
+| Windows | the file ending in `-setup.exe` |
+
+The `.msi` file installs the same Windows app for IT staff who prefer it, and the `.deb` file is for Linux.
+
+Some web browsers warn about a download from a site they don't know well. If the browser asks, choose to keep the file (in Microsoft Edge: the **…** menu next to the download, then **Keep**, then **Show more** and **Keep anyway**).
+
+## 3. Install on a Mac
+
+1. Double-click the `.dmg` file in your Downloads folder. A window opens with the RemnantScreens icon.
+2. Drag **RemnantScreens** onto the **Applications** folder in that window.
+3. Close the window, then eject the disk image (the RemnantScreens item in the Finder sidebar).
+4. Open **Applications** and double-click **RemnantScreens**.
+
+### "Apple could not verify RemnantScreens"
+
+RemnantScreens isn't signed with an Apple Developer ID yet, so the first time you open it, macOS stops it with a message such as *"RemnantScreens" Not Opened. Apple could not verify "RemnantScreens" is free of malware…* This is expected. To allow it:
+
+1. Click **Done** (or **OK**) on the message.
+2. Open the Apple menu → **System Settings** → **Privacy & Security**.
+3. Scroll down to **Security**. Next to the message about RemnantScreens, click **Open Anyway**.
+4. Confirm with **Open Anyway** again, and type the Mac's password or use Touch ID if asked.
+
+RemnantScreens opens. You only do this once for each version you download.
+
+If macOS instead says the app *is damaged and can't be opened*, open **Terminal** (in Applications → Utilities) and run this line, then open the app again:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/RemnantScreens.app
+```
+
+## 4. Install on Windows
+
+1. Double-click the `-setup.exe` file in your Downloads folder.
+2. If a blue box says **Windows protected your PC**, click **More info**, then **Run anyway**. This shows because RemnantScreens isn't code-signed yet. You only see it once for each version.
+3. Follow the installer's steps, then click **Finish**.
+4. Open **RemnantScreens** from the Start menu.
+
+Windows 11 has everything RemnantScreens needs. On an older Windows 10 PC, the installer may download Microsoft's WebView2 component first, so keep the PC online while it installs.
+
+## 5. Connect the sanctuary screen
+
+Connect the projector or TV and turn it on before you open RemnantScreens. The computer must treat it as a **second screen** (extended), not a copy of its own screen (mirrored).
+
+**Mac:** Apple menu → **System Settings** → **Displays**. Click the projector or TV, and set **Use as** to **Extended display** (not *Mirror*). The arrangement of the screens doesn't matter.
+
+**Windows:** press the Windows key and **P** together and choose **Extend**. Or open **Settings** → **System** → **Display** and choose **Extend these displays**.
+
+Keep the RemnantScreens window on the computer's own screen. If it is dragged onto the sanctuary screen, the sanctuary output can't show there.
+
+## 6. Open RemnantScreens for the first time
+
+The RemnantScreens window has:
+
+- a **toolbar** at the top: the state of the sanctuary screen, **Turn output on**, **Default slide**, **Background only** and **Clear text**;
+- the **Order of service** panel on the left;
+- the **library tabs** in the middle: **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform** and **Settings**;
+- the **Live** and **Next** previews on the right, with **◀ Previous** and **Next ▶**;
+- a **status bar** at the bottom with the app's messages.
+
+The first time it opens, the app may ask **Send crash reports?** If you choose **Send crash reports**, a report goes to the RemnantScreens developers when the app crashes: the app's version, the computer's system and where in the app it happened. No songs, schedules, announcements or names are sent. **Don't send** is fine too. You can change it later in **Settings → Help and updates**.
+
+The tabs say *Choose a library folder in Settings to begin* until you do the next step.
+
+## 7. Choose the library folder
+
+The library folder holds everything the church makes in RemnantScreens. Decide first whether it lives on this computer only, or in a cloud folder that two computers share (for example the operator's home computer and the church computer).
+
+### A folder on this computer
+
+1. Click the **Settings** tab, then **Library** in the menu on the left.
+2. Click **Choose library folder…**.
+3. Choose an empty folder, for example a new folder named `RemnantScreens` in Documents, and click **Open** (on Windows, **Select Folder**).
+
+The status bar says **Made a new library in…** and the path. If you chose a folder that already had other files in it, RemnantScreens makes a `RemnantScreens Library` folder inside it instead and says so. If you choose a folder that is already a RemnantScreens library, it says **Opened the library**.
+
+### A cloud folder (Google Drive, OneDrive, Dropbox)
+
+Install the cloud service's desktop app first (for example Google Drive for desktop), sign in, and make sure its folder shows in the Finder or File Explorer.
+
+1. In the cloud folder, make a folder for the library, for example `RemnantScreens`.
+2. **Keep the library folder on this computer.** Cloud services often leave files in the cloud until they are opened, and a song, picture or video that is still in the cloud may not be there during the service. So:
+   - **Google Drive:** right-click the library folder and choose **Available offline** (under **Offline access** in some versions).
+   - **OneDrive:** right-click the folder and choose **Always keep on this device**.
+   - **Dropbox:** right-click the folder and choose **Make available offline** (or **Available offline**).
+   - **Other services:** choose the option that downloads all files or keeps them on this device.
+3. In RemnantScreens, click **Settings → Library → Choose library folder…** and choose that folder.
+
+Do step 2 on every computer that uses the library.
+
+**If you copy an existing library into a cloud folder**, check afterwards that every folder inside it came across. Cloud apps sometimes skip folders while copying; if any are missing, copy them in by hand.
+
+**Two computers, one library.** Make changes on one computer at a time. If a schedule is open on both, RemnantScreens warns *This schedule is also open on…*, and the one saved last wins.
+
+## 8. Church name, CCLI number and hymnal
+
+Still on **Settings → Library**:
+
+1. Under **Church**, type the **Church name** and the **CCLI license number** (if you have one), then click **Save**. The name is used on the default slide and the number in song credit lines.
+2. Under **Hymnal**, click **Import hymnal folder…** and choose the folder of hymn text files. The status bar says how many hymns were added. Any file that couldn't be read is listed under **Files to check** with the reason.
+
+To see how a hymn file is laid out, click **Save sample hymn file…**, save it, and open it in TextEdit or Notepad. It shows the title, the credit lines (Author:, Music:, Copyright:) and each verse and refrain under its own heading (Verse 1, Refrain). Use it as a pattern for your own files.
+
+Importing the same folder again later updates the hymns that changed and adds new ones.
+
+## 9. Choose the sanctuary screen
+
+1. Click **Settings → Sanctuary screen**.
+2. Under **Sanctuary display**, click **Use for sanctuary** next to the projector or TV. This is remembered on this computer only.
+3. Click **Turn output on** in the toolbar. The sanctuary screen shows the default slide, and the toolbar says **Sanctuary:** and the screen's name.
+4. Click **Show test picture**. The sanctuary screen shows color bars, a circle and the screen's edges. Check that the circle is round and the edges are all visible. If they aren't, change the projector's or TV's own picture settings (aspect ratio, zoom or "fit to screen").
+5. Press **D** (or click **Default slide**) to take the test picture off.
+
+If the toolbar says *Sanctuary display not connected*, check the cable and that the screen is extended (step 5). When the screen is unplugged during a service, the output comes back by itself when it is plugged in again.
+
+## 10. The look of the slides
+
+Click **Settings → Look of the slides**. Each change is saved in the library straight away, so both computers use it.
+
+1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
+   - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
+   - **Logo:** click **Choose…** and pick the church's logo (a PNG with a clear background looks best).
+   - **Heading** (left empty, it uses the church name) and **Wording**, one line per line, for example a welcome or a verse.
+   - **Layout:** **Standard (everything centered)**, or **My own (move and size each part)** to drag the logo, heading and wording on the preview.
+   - **Font**, **Color of the words**, **Shadow** and **Shadow color**, so the words stand out from the photo.
+2. **Words on the slides.** The font, color, lining up and size of the words for **Hymns and songs**, **Bible passages** and **Readings**, and where the hymn number and the references go. Announcements have their own look on each page, set in the Announcements tab.
+3. **Backgrounds.** One background picture or video for each kind of slide. A video keeps playing through a whole hymn.
+4. **Fonts.** **Load font files…** adds a `.ttf` or `.otf` font, which is then offered in every font list.
+5. **Song credits** and **Transitions** as you like.
+
+Look at each change on the sanctuary screen: pick a hymn and go live (see the [volunteer guide](VOLUNTEER-GUIDE.md#sop-4-hymns-and-songs)).
+
+## 11. Readings look-up page
+
+If the church shows readings from books (see [SOP 5](VOLUNTEER-GUIDE.md#sop-5-bible-passages-and-readings)), set the page the **Look up** button opens:
+
+1. Click **Settings → During the service**.
+2. Under **Readings**, type the address of the website you read the books on, starting with `https://`, in **Look-up page**.
+3. Click **Save**.
+
+## 12. Remote control from a phone or tablet
+
+The remote control lets someone at the front, such as the speaker, move the slides from a phone or tablet. The phone must be on the same Wi-Fi as the computer.
+
+1. Click **Settings → During the service** and scroll to **Remote control**.
+2. Tick **Let a phone or tablet control the slides**.
+3. The first time, the computer may ask whether RemnantScreens can accept incoming network connections:
+   - **Mac:** click **Allow**.
+   - **Windows:** in the **Windows Security** box, tick **Private networks** and click **Allow access**.
+4. The address and PIN show under Remote control, and in the status bar at the bottom of the window (**Remote:** address, **PIN:** number).
+5. On the phone, open the camera and point it at the code from **Show QR code**, then open the link. The remote page opens and signs in. Or type the address into the phone's web browser and enter the PIN, then tap **Connect**.
+6. Tap **Next ▶** on the phone. The sanctuary screen moves on.
+
+Save the phone's page as a bookmark or to the home screen for next week. The address stays the same unless the computer's network address changes. **Save QR code picture…** saves the code as a picture to print or keep.
+
+Keep the PIN within the team. **New PIN** makes a new one and signs out every phone. Phones that know the PIN can only move through the service; they can't change the library.
+
+If the phone says *Can't reach the church computer*:
+
+- check that the phone is on the same Wi-Fi as the computer, not on mobile data;
+- church guest Wi-Fi often keeps devices apart ("client isolation"); use the same network the computer is on;
+- on Windows, check that RemnantScreens is allowed through the firewall for private networks;
+- if another program uses the same port, type a different **Port** (such as 8485), click **Use this port**, and use the new address.
+
+Turn the remote control off when it isn't needed.
+
+## 13. Set up your order of service template
+
+A new library starts with one template, **Sabbath**, with these parts: Welcome (the default slide), Announcements, Opening hymn, Scripture reading, Prayer, Hymn, Children's story, Sermon, Closing hymn and Closing (the default slide). Change it to match your church's order of service:
+
+1. In the **Order of service** panel, under **Templates**, click the template's name to open it.
+2. Click a part, then use the buttons under it:
+   - **Rename** to change its name (press Enter when done);
+   - **↑** and **↓** to move it, or drag it to its new place;
+   - **✕** to remove it.
+3. **Add part** adds a part to fill in each week, such as *Offering*. Type its name and press Enter.
+4. **Add default slide** adds the default slide as a part.
+5. Click **Close** when it looks right. Changes are saved as you go.
+
+Templates can also be renamed and copied from the list: **Rename** and **Copy** next to each template. Make one for each kind of service (for example a communion service or a special program).
+
+Keep a part named *Announcements* in your templates: that is where the slides from the Announcements tab show.
+
+## 14. Make your first backup
+
+1. Click **Settings → Library**, then **Back up library…** under **Back up**.
+2. Save the zip file somewhere other than the library folder, such as a USB drive. The name already has today's date.
+3. The status bar says how many files went in.
+
+Back up again after big changes, and at least once a month. See [SOP 8](VOLUNTEER-GUIDE.md#sop-8-backing-up-the-library) for how to bring a backup back.
+
+## 15. A second computer
+
+To use the same library on a second computer (for example the operator's home computer):
+
+1. Install RemnantScreens on it (steps 2 to 4).
+2. Install the same cloud service and make the library folder available offline on it (step 7).
+3. In **Settings → Library → Choose library folder…**, choose the same library folder. The status bar says **Opened the library**.
+
+The church name, CCLI number, hymns, songs, schedules, templates, look of the slides and look-up page come with the library. These are set on each computer separately: the sanctuary screen (step 9), the remote control (step 12) and crash reports.
+
+## 16. Updating to a new version
+
+A little after RemnantScreens opens, it checks whether a newer version is out. If there is one, a box at the bottom right offers **Update now** or **Later**. It never updates by itself. **Settings → Help and updates → Check for updates** checks at any time.
+
+**Update now** opens the download page in your web browser. Install the new version when no service is running:
+
+- **Mac:** download the new `.dmg`, drag RemnantScreens to Applications and choose **Replace**. Then allow it once with **Open Anyway**, as in step 3.
+- **Windows:** download and run the new `-setup.exe`. Click **More info → Run anyway** if Windows asks.
+
+The library and settings stay as they are.
+
+## 17. Checklist
+
+Before the first service, check that:
+
+- [ ] RemnantScreens opens on every computer that will use it.
+- [ ] The library folder is chosen, and in a cloud folder it is kept on each computer (available offline).
+- [ ] The church name and CCLI number are saved.
+- [ ] The hymns are imported, and a few hymns look right on the sanctuary screen.
+- [ ] The sanctuary screen is chosen, and the test picture fits the screen.
+- [ ] The default slide has the photo, logo and wording you want.
+- [ ] The template matches your order of service.
+- [ ] The remote control works from the phone that will be used (if you use one).
+- [ ] A backup is saved outside the library folder.
+- [ ] A volunteer has practiced a whole service with the [volunteer guide](VOLUNTEER-GUIDE.md).
+
+Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached.

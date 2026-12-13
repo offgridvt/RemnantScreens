@@ -75,7 +75,7 @@ const signIn = h(
     },
   },
   h("h1", {}, "RemnantScreens remote"),
-  h("p", { class: "hint" }, "Enter the PIN shown in RemnantScreens, under Settings, Remote control."),
+  h("p", { class: "hint" }, "Enter the PIN shown at the bottom of the RemnantScreens window, or in Settings → During the service → Remote control."),
   pinInput,
   h("button", { class: "btn primary big", type: "submit" }, "Connect"),
   pinMessage,

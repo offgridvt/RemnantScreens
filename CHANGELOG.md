@@ -8,7 +8,21 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
-Nothing yet. What comes next is listed under [Next steps](README.md#next-steps) in the README.
+What comes next is listed under [Next steps](README.md#next-steps) in the README.
+
+### Added
+
+- docs/INSTALL-AND-SETUP.md: installing RemnantScreens on a Mac or Windows PC (with the warnings an unsigned app gets), connecting the sanctuary screen, choosing a local or cloud library folder kept on the computer, the church details and hymnal, the look of the slides, the remote control, the order of service template, a first backup and a second computer.
+- docs/VOLUNTEER-GUIDE.md: step-by-step procedures for volunteers new to the app: finding your way around, preparing the schedule, running the service, hymns and songs, Bible passages and readings, announcements and media, the remote control, backing up and restoring the library, the CCLI report, and what to do when something goes wrong.
+- The README links both guides from the Download section and the Documentation table.
+
+### Changed
+
+- The remote control's PIN page says the PIN is at the bottom of the RemnantScreens window, or in Settings → During the service → Remote control.
+
+### Fixed
+
+- The Release workflow finds the installers inside the folders their artifacts keep. Before, it tried to attach the folders, and the first draft release had no files.
 
 ## 0.3.0 - 2026-12-13
 
