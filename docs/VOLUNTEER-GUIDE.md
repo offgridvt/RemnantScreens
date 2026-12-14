@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.4.1. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.5.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -201,6 +201,14 @@ Only add songs the church has the right to show (for example under its CCLI lice
 2. Type the reference, such as `John 3:16-18`, `Ps 23` or `1 Cor 13:4-7`, and press Enter or click **Look up**.
 3. The slides show in the middle. A long passage is split between verses onto several slides.
 4. Put it in the schedule, or press Enter / **Go live** to show it now.
+
+You can also find a passage without typing:
+
+1. Under the search bar, the books are listed in Bible order, Old Testament then New Testament. Click a book.
+2. Its chapter numbers show. Click a chapter: its slides show, and its verse numbers show above them.
+3. To show part of the chapter, click a verse number for one verse, or click the first verse and Shift-click the last for several.
+
+When you look up a reference or pick a Bible passage in the schedule, the list opens at that book and chapter, with the passage's verses marked, so you can click the chapter before or after.
 
 If the reference is wrong (such as `John 30:1`), the status bar says what is wrong.
 

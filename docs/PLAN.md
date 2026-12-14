@@ -123,6 +123,7 @@ CCLI has no public way for software to send reports; only its paid partner produ
 - The reference appears on every slide of the passage.
 - Long passages split automatically across slides; see Text sizing.
 - Search by words is planned for a later version.
+- **Browse the books (built in 0.5.0, the maintainer's ask, 2026-12-14).** A second way to find a passage, beside the reference search, which stays at the top of the Bible tab. Under the search bar, the 66 books in their traditional order (Genesis to Revelation, not alphabetical) scroll in a list. The books column is only as wide as the longest book name needs, so the chapters and verses get the rest of the tab's width (the maintainer's ask, 2026-12-14). Clicking a book shows its chapters; clicking a chapter shows that chapter's verses as numbers and selects the whole chapter as slides, the same as typing the reference. Clicking a verse number selects that verse, and Shift-click selects a run of verses. Books with one chapter (Obadiah, Philemon, 2 and 3 John, Jude) open straight to their verses. The books list stays in view, so going back to another book or chapter is one click. A reference typed in the search bar also opens the browser at that book and chapter, with the found verses marked, so the operator can step to the chapter before or after without typing again (the maintainer's ask, 2026-12-14).
 
 ### Media
 

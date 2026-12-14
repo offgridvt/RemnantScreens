@@ -27,9 +27,9 @@ Never push straight to `main` or rewrite its history.
 
 Versions are **major.minor.fix**, such as 0.1.0:
 
-- **fix** (the last number) goes up for a release that only fixes bugs or glitches, such as 0.1.0 to 0.1.1.
-- **minor** (the middle number) goes up for a release that adds or changes features, and the last number goes back to 0, such as 0.1.1 to 0.2.0.
-- **major** (the first number) goes up for a major new version, and the other two go back to 0.
+- **fix** (the last number) goes up for a release that only fixes bugs or glitches, makes the code faster or leaner, or makes a very small change (such as the User guides link in Settings in 0.4.1), such as 0.1.0 to 0.1.1.
+- **minor** (the middle number) goes up for a release that adds or changes features (such as the Bible browser in 0.5.0), and the last number goes back to 0, such as 0.1.1 to 0.2.0.
+- **major** (the first number) goes up for a major new version, or for leaving the beta (1.0.0), and the other two go back to 0.
 
 No number rolls over at 9: 0.11.2 comes after 0.10.4. Versions starting with 0 are the beta. 1.0.0 is the first version out of beta, and 1.x.y versions build on version 1 until version 2 (2.0.0) is built.
 

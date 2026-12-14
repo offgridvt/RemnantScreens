@@ -75,15 +75,8 @@ With the Mac connected to its own monitor and the sanctuary screen:
 38. **User guides (0.4.1).** Settings → Help and updates → User guides opens the RemnantScreens wiki in the web browser, with the install and setup guide, the volunteer guide and the shortcuts.
 39. **Download now and Next (0.4.1).** With a schedule whose files are still in iCloud (Optimize Mac Storage on, files with the cloud icon), press Download now in the order of service and at once press Next a few times: the slides move without waiting.
 40. **Songs search (0.4.1).** Type a song title letter by letter in the Songs tab: the list follows each letter. Add a song on the other computer, then click away from the Songs tab and back: the new song is listed.
-
-## If the sanctuary output is in the wrong place
-
-Quit RemnantScreens, then open Terminal and run:
-
-```sh
-/Applications/RemnantScreens.app/Contents/MacOS/*
-```
-
-Turn the output on. Terminal prints a line starting with `[sanctuary]` that lists the display's size and position and the screens macOS reports. Copy that line into the issue.
-
-Please report anything odd as an issue on GitHub (Issues → New issue → Report a problem). Screenshots help, but leave out song words and church content.
+41. **Bible browser (0.5.0).** In the Bible tab, the search bar is at the top and the books are listed under it, Genesis to Revelation, with Old Testament and New Testament headings. The books column is only as wide as "1 Thessalonians" needs, in light and dark mode, and scrolls on its own.
+42. **Chapters and verses (0.5.0).** Click Psalms: its 150 chapter numbers show, and scroll if they don't fit. Click 23: Psalm 23's slides show, its 6 verse numbers show above them, and the search bar says Psalms 23. Go live with a slide as usual.
+43. **Picking verses (0.5.0).** In John 3, click 16: only John 3:16 shows. Shift-click 18: John 3:16-18 shows, and 16, 17 and 18 are marked. Click Jude: it opens straight to its verses.
+44. **Search opens the browser (0.5.0).** Type `1 Cor 13:4-7` and press Enter: 1 Corinthians is picked and scrolled into view, chapter 13 is picked, and verses 4 to 7 are marked. Click 14 to go to the next chapter. Pick a Bible passage in the order of service: the browser opens at it too.
+45. **Room for the slides (0.5.0).** With the window at its smallest and at full screen, the chapter and verse numbers and the slides all fit beside the books column.

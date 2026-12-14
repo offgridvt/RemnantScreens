@@ -110,6 +110,8 @@ pub fn run() {
             commands::search_hymns,
             commands::get_hymn,
             commands::lookup_bible,
+            commands::bible_outline,
+            commands::locate_bible,
             live::get_presentation,
             live::go_live,
             live::step,
