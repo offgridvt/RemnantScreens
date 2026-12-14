@@ -257,3 +257,9 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** the studio window takes its colors from the new icon: deep night blue panels (about `#0f1a2e`; title and status bars about `#0a1322`; items about `#16233d`) and a warm dawn gold accent (about `#e9b44c`) instead of the standard blue. The current item and the Live screen are framed in gold. Each part of the order of service shows a small picture of its slide. Each top tab has an icon beside its name, and the Settings tab is a gear icon alone, with "Settings" as its tooltip and accessible name. Empty lists show an icon and a one-line hint. Light mode stays, with the same gold accent. Not built yet; see the README's Next steps.
 
 **Why:** the maintainer found the plain grays and standard blue bland, and approved this look from a mockup. Gold on the Live screen makes what the congregation sees obvious at a glance, and the icon's colors make the app and its icon feel like one thing.
+
+## 2026-12-14: Pack moves up to 0.4.0
+
+**Decision:** the Pack command comes in 0.4.0 with the new look, instead of waiting for version 1.1. Pack… saves one schedule and every file it uses as one file; Open a pack… adds them to another library and opens the schedule. Files already in the library are left alone, and where a file of the same name differs, the app asks once whether to use the pack's or keep the library's. Reopening the last schedule, a presenter screen, code signing and self-installing updates stay low priority.
+
+**Why:** the maintainer's choice. A pack on a USB stick lets a service go ahead even if the library's cloud sync fails, which matters now that libraries live in cloud folders.

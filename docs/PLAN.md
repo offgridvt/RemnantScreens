@@ -439,7 +439,7 @@ The phase names ("Version 1", "Version 1.1") are names for groups of work, not v
    *Gate: The maintainer runs a real Sabbath service with it.*
 3. **Version 1.1** (ready to share)
    - iPad remote
-   - Pack command
+   - Pack command (moved up to version 0.4.0, at the maintainer's ask, 2026-12-14)
    - Windows installer tested
    - Mac and Windows code signing
    - Public build without church logo
