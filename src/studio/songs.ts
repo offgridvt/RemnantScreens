@@ -25,6 +25,7 @@ First line of the chorus
 `;
 
 let query = "";
+let searches = 0;
 let results: SongSummary[] = [];
 /** The song being edited: its file, or "" for a new song; null when not editing. */
 let editing: string | null = null;
@@ -33,9 +34,14 @@ let editing: string | null = null;
  * for songs added on the other computer; typing searches what is loaded. */
 export async function searchSongs(q = query, reload = false) {
   query = q;
+  // A slower answer to an earlier search must not replace a newer one.
+  const asked = ++searches;
   try {
-    results = await api.searchSongs(q, reload);
+    const found = await api.searchSongs(q, reload);
+    if (asked !== searches) return;
+    results = found;
   } catch (e) {
+    if (asked !== searches) return;
     ctx.fail(e);
   }
   ctx.changed();

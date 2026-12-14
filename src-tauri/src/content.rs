@@ -61,7 +61,8 @@ pub async fn save_song(
     let mut inner = state.lock();
     let dir = library(&inner)?.songs_dir();
     let name = save_song_file(&dir, file.as_deref(), &text)?;
-    inner.songbook = Songbook::load(&dir).map_err(|e| e.to_string())?;
+    // Only the saved file is read again, not the whole songs folder.
+    inner.songbook.reload_file(&dir, &name);
     refresh_studio(&app, &inner);
     Ok(name)
 }

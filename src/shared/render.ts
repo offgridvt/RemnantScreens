@@ -481,8 +481,21 @@ export class Stage {
     this.stage.style.width = `${STAGE_WIDTH}px`;
     this.stage.style.height = `${STAGE_HEIGHT}px`;
     host.append(this.stage);
-    new ResizeObserver(() => this.fit()).observe(host);
+    this.resizes = new ResizeObserver(() => this.fit());
+    this.resizes.observe(host);
     this.fit();
+  }
+
+  private readonly resizes: ResizeObserver;
+
+  /** Lets go of a stage that is no longer needed: it stops watching its
+   * host's size, and a video on it stops. */
+  dispose() {
+    this.resizes.disconnect();
+    this.generation += 1;
+    this.stage.replaceChildren();
+    this.bgLayer = null;
+    this.fgLayer = null;
   }
 
   private fit() {

@@ -445,7 +445,7 @@ pub fn live_view(inner: &Inner) -> LiveView {
 
 /// [`live_view`] with the open schedule's entries already worked out, so a
 /// step doesn't read the library's files for them twice.
-fn live_view_with(inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
+pub fn live_view_with(inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
     let live = &inner.live;
     let next = match live.step_target(true, schedule) {
         Step::Slide(i) => live.item.as_ref().and_then(|l| {

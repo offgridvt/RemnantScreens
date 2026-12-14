@@ -354,18 +354,33 @@ async function open(file: string, template: boolean) {
 // ---------- a schedule is open ----------
 
 /** The small slide pictures beside the entries, kept between redraws. */
-const thumbs = new Map<string, { key: string; host: HTMLElement }>();
+const thumbs = new Map<string, { key: string; host: HTMLElement; stage: Stage | null }>();
 
 /** A small picture of an entry's first slide (or an empty box). */
 function thumbnail(id: string, content: OutputContent | null | undefined): HTMLElement {
   const key = content ? JSON.stringify(content) : "";
   const kept = thumbs.get(id);
   if (kept && kept.key === key) return kept.host;
+  kept?.stage?.dispose();
   const host = h("div", { class: `entry-thumb ${content ? "" : "none"}`, "aria-hidden": "true" });
-  if (content) new Stage(host, true, false).show(content);
-  else host.append(icon("slides", 16));
-  thumbs.set(id, { key, host });
+  let stage: Stage | null = null;
+  if (content) {
+    stage = new Stage(host, true, false);
+    stage.show(content);
+  } else host.append(icon("slides", 16));
+  thumbs.set(id, { key, host, stage });
   return host;
+}
+
+/** Lets go of the pictures of entries that are no longer in the order of
+ * service (deleted, or from a schedule that was closed). */
+function forgetThumbnails(entries: ScheduleEntry[]) {
+  const ids = new Set(entries.map((e) => e.id));
+  for (const [id, kept] of thumbs) {
+    if (ids.has(id)) continue;
+    kept.stage?.dispose();
+    thumbs.delete(id);
+  }
 }
 
 function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
@@ -535,6 +550,7 @@ function setEntry(s: Schedule, index: number, change: Partial<ScheduleEntry>) {
 function openSchedule(): HTMLElement {
   const view = ctx.schedule!;
   const s = view.schedule;
+  forgetThumbnails(s.entries);
   const sel = selectedItem();
   const heading = view.template ? `Template: ${s.title}` : `${s.date ? showDate(s.date) + " · " : ""}${s.title}`;
   const pack = view.pack;

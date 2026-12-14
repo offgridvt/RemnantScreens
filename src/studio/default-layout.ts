@@ -115,8 +115,24 @@ export function defaultLayoutEditor(
   }
 
   function redraw() {
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
     stage.show(previewContent(look, layout, fullPath));
     placeBoxes();
+  }
+
+  /** While dragging, the boxes follow the pointer at once and the slide
+   * under them is drawn again at most once a frame. */
+  let frame = 0;
+  function redrawSoon() {
+    placeBoxes();
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      redraw();
+    });
   }
 
   /** The height of a part's box on the stage. */
@@ -170,7 +186,7 @@ export function defaultLayoutEditor(
         guideX.hidden = !across;
         guideY.hidden = !down;
         layout = keepOnStage(next);
-        redraw();
+        redrawSoon();
       };
       const up = () => {
         guideX.hidden = true;

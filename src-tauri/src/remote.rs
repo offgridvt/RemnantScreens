@@ -646,7 +646,10 @@ fn state(app: &AppHandle, request: &Request) -> Response {
     }
     let app_state = app.state::<AppState>();
     let inner = app_state.lock();
-    let schedule = live::schedule_entries(&inner)
+    // The entries are worked out once, for both the list and what is next.
+    let entries = live::schedule_entries(&inner);
+    let live = live::live_view_with(&inner, &entries);
+    let schedule = entries
         .into_iter()
         .map(|e| RemoteEntry {
             can_show: e.item.is_some(),
@@ -656,7 +659,7 @@ fn state(app: &AppHandle, request: &Request) -> Response {
         .collect();
     let body = RemoteState {
         version,
-        live: live::live_view(&inner),
+        live,
         schedule,
         schedule_title: inner.schedule.as_ref().map(|s| s.schedule.title.clone()),
     };
