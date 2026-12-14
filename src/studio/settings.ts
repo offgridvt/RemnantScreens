@@ -1,8 +1,8 @@
 // The Settings tab, in five pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
 //   Sanctuary screen: which display, and the test picture
-//   Look of the slides: words, default slide, backgrounds, fonts, credits,
-//     transitions (look.ts)
+//   Look of the slides: the default slide, a group per slide style (its
+//     background, text formatting, credits, transition) and fonts (look.ts)
 //   During the service: the Readings look-up page, the remote control and
 //     the CCLI usage report
 //   Help and updates: the user guides, updates, crash reports and reporting a problem

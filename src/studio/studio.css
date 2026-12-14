@@ -785,9 +785,6 @@ textarea {
   color: var(--text);
   resize: vertical;
 }
-.transitions td {
-  padding: 3px 12px 3px 0;
-}
 input.seconds {
   width: 70px;
 }
@@ -1572,4 +1569,21 @@ input.narrow-text { width: 10em; }
   border-radius: 8px;
   background: var(--panel);
   box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+/* Settings → Look of the slides: one group per slide style, with its
+   background, text formatting and other settings together. */
+details.slide-style {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+details.slide-style:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+details.slide-style .style-body {
+  gap: 10px;
+  padding: 6px 0 12px 16px;
+}
+details.slide-style .style-part h4 {
+  margin: 6px 0 2px;
 }

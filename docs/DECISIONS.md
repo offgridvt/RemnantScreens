@@ -164,7 +164,7 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-13: Red letters come from CrossWire's KJV, lined up with our KJV text
 
-**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen color. The option is off by default (Settings → Look of the slides → Words on the slides).
+**Decision:** which words Jesus spoke comes from CrossWire's public-domain KJV module (`<q who="Jesus">` marks), lined up letter by letter with `content/kjv/kjv.tsv` by `tools/kjv/build-red-letters.mjs` into `content/kjv/kjv-red.tsv` (word ranges per verse). A marked word carries a private-use character that takes no room when fitting and tells the renderer to draw it in the chosen color. The option is off by default (Settings → Look of the slides → Words on the slides; since 0.6.0, Slide styles → Bible passages).
 
 **Why:** The maintainer asked for red letters as an option. Keeping the marks in a separate file leaves the verse text, its tests and its fitting unchanged, and the build script stops if the two texts ever differ.
 

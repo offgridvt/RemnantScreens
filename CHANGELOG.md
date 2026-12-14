@@ -25,6 +25,7 @@ New ways to make freeform slides, and a way to quiet a bold season's photo. Plan
 
 ### Changed
 
+- **Settings → Look of the slides is grouped by slide style.** Under **Slide styles**, each of Hymns and songs, Bible passages, Announcements, Readings, and Pictures and videos opens to show everything for that kind of slide in one place: its background, its **Text formatting** (the font, color, lining up and size, which was "Words on the slides"), where the hymn number or reference goes, the words of Jesus in red (Bible), the song credit line (Hymns and songs) and its transition. The default slide's transition is in the Default slide section. Fonts, used by every style, stay in their own section. Every saved setting keeps its value; only where it is shown changed.
 - Freeform sets and announcement pages that use the default slide are saved as format version 2. Older versions of the app say to update rather than show them wrong. Sets that don't use it are saved exactly as before (version 1).
 
 ### Fixed

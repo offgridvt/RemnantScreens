@@ -392,7 +392,7 @@ When the church reports its song use to CCLI:
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |
 | A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. |
 | The phone can't reach the computer | Same Wi-Fi, not mobile data, not guest Wi-Fi. See SOP 7. |
-| The words are too small or the wrong color | **Settings → Look of the slides → Words on the slides** (after the service). |
+| The words are too small or the wrong color | **Settings → Look of the slides → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
 | A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#17-updating-to-a-new-version)). |
