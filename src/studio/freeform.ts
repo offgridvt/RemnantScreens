@@ -282,7 +282,7 @@ function drawAll() {
 }
 
 function changed(redrawLayers = false) {
-  drawCanvas();
+  drawCanvasSoon();
   if (redrawLayers) drawLayers();
   scheduleSave();
 }
@@ -426,7 +426,24 @@ function previewContent(p: FreeformPage): OutputContent {
   return { kind: "freeform", page: resolved, style: { transition: { kind: "cut", millis: 0 } } };
 }
 
+/** The frame a redraw of the canvas waits for, or 0. */
+let canvasFrame = 0;
+
+/** Redraws the canvas at the next frame, once however many changes come
+ * before it (typing, or a color picker that reports as it moves). */
+function drawCanvasSoon() {
+  if (canvasFrame) return;
+  canvasFrame = requestAnimationFrame(() => {
+    canvasFrame = 0;
+    drawCanvas();
+  });
+}
+
 function drawCanvas() {
+  if (canvasFrame) {
+    cancelAnimationFrame(canvasFrame);
+    canvasFrame = 0;
+  }
   const p = page();
   if (!p || !stage) return;
   stage.show(previewContent(p));

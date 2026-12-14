@@ -60,6 +60,26 @@ pub(crate) fn text_files(dir: &Path) -> Result<Vec<PathBuf>, LibraryError> {
     Ok(files)
 }
 
+/// The file name of hymn `number` in `hymnal_dir`, as [`Hymnal::load`]
+/// would give it, without reading the other hymns: only files whose names
+/// start with that number are read, to check that they are hymns.
+pub fn file_of_number(hymnal_dir: &Path, number: u32) -> Option<String> {
+    text_files(hymnal_dir)
+        .ok()?
+        .into_iter()
+        .filter_map(|path| {
+            let name = path.file_name()?.to_string_lossy().into_owned();
+            (parse_file_name(&name).number == Some(number)).then_some((path, name))
+        })
+        .find(|(path, name)| {
+            fs::read(path)
+                .ok()
+                .and_then(|b| parse_song(&decode_text(&b), Some(name)).ok())
+                .is_some_and(|song| song.number == Some(number))
+        })
+        .map(|(_, name)| name)
+}
+
 /// Copies every hymn file from `source` into `hymnal_dir`.
 ///
 /// Each file must parse and its name must start with a hymn number. A file
@@ -160,6 +180,9 @@ pub struct HymnSummary {
 pub struct Hymnal {
     hymns: BTreeMap<u32, Song>,
     files: BTreeMap<u32, String>,
+    /// Each hymn's title as search words, worked out once when loading
+    /// rather than on every letter typed in the search box.
+    title_words: BTreeMap<u32, Vec<String>>,
     /// Files in the folder that could not be loaded.
     pub problems: Vec<FileProblem>,
 }
@@ -180,6 +203,7 @@ impl Hymnal {
                 Ok(song) => match song.number {
                     Some(n) if !hymnal.hymns.contains_key(&n) => {
                         hymnal.files.insert(n, name);
+                        hymnal.title_words.insert(n, normalize_words(&song.title));
                         hymnal.hymns.insert(n, song);
                     }
                     Some(n) => hymnal.problems.push(FileProblem {
@@ -263,10 +287,9 @@ impl Hymnal {
         }
         let words: Vec<String> = normalize_words(query);
         let mut found: Vec<(bool, u32)> = self
-            .hymns
+            .title_words
             .iter()
-            .filter_map(|(&n, song)| {
-                let title_words = normalize_words(&song.title);
+            .filter_map(|(&n, title_words)| {
                 let all = words
                     .iter()
                     .all(|w| title_words.iter().any(|t| t.starts_with(w.as_str())));
@@ -299,6 +322,29 @@ pub(crate) fn normalize_words(s: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_hymns_file_is_found_from_its_number() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        fs::write(
+            dir.join("024 - Every Star.txt"),
+            "Every Star\n\nVerse 1\nWords\n",
+        )
+        .unwrap();
+        fs::write(dir.join("100 - Another.txt"), "Another\n\nVerse 1\nWords\n").unwrap();
+        fs::write(dir.join("notes.txt"), "not a hymn").unwrap();
+        assert_eq!(
+            file_of_number(dir, 24).as_deref(),
+            Hymnal::load(dir).unwrap().file_of(24)
+        );
+        assert_eq!(
+            file_of_number(dir, 100).as_deref(),
+            Some("100 - Another.txt")
+        );
+        assert_eq!(file_of_number(dir, 7), None);
+        assert_eq!(file_of_number(&dir.join("missing"), 24), None);
+    }
 
     // Made-up hymns written for these tests (no copyrighted text).
     fn write(dir: &Path, name: &str, text: &str) {

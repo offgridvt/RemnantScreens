@@ -129,6 +129,55 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<(), LibraryError> {
     })
 }
 
+/// Copies `source` to `path` the way [`write_atomic`] writes: into a
+/// temporary file next to it, then renamed, so a half-copied file never
+/// appears in the library. The file is copied a piece at a time.
+fn copy_atomic(source: &Path, path: &Path) -> Result<(), LibraryError> {
+    let dir = path.parent().unwrap_or(Path::new("."));
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let tmp = dir.join(format!(".{file_name}.tmp-{}", std::process::id()));
+    if let Err(e) = fs::copy(source, &tmp) {
+        let _ = fs::remove_file(&tmp);
+        return Err(io_err(source)(e));
+    }
+    fs::rename(&tmp, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        io_err(path)(e)
+    })
+}
+
+/// Whether the file at `other` holds the same bytes as `source`, which is
+/// `size` bytes long. Files of another size are not read at all; others are
+/// compared a piece at a time.
+fn same_contents(source: &Path, size: u64, other: &Path) -> bool {
+    use std::io::Read;
+    if !fs::metadata(other).is_ok_and(|m| m.is_file() && m.len() == size) {
+        return false;
+    }
+    let (Ok(a), Ok(b)) = (fs::File::open(source), fs::File::open(other)) else {
+        return false;
+    };
+    let (mut a, mut b) = (io::BufReader::new(a), io::BufReader::new(b));
+    let mut buf_a = vec![0u8; 64 * 1024];
+    let mut buf_b = vec![0u8; 64 * 1024];
+    loop {
+        let n = match a.read(&mut buf_a) {
+            Ok(n) => n,
+            Err(_) => return false,
+        };
+        if n == 0 {
+            // Both are the same size, so `other` is at its end too.
+            return true;
+        }
+        if b.read_exact(&mut buf_b[..n]).is_err() || buf_a[..n] != buf_b[..n] {
+            return false;
+        }
+    }
+}
+
 /// Reads a JSON file, or `None` if it does not exist.
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>, LibraryError> {
     match fs::read_to_string(path) {
@@ -250,8 +299,14 @@ impl Library {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "file".to_string());
-        let bytes = fs::read(&source).map_err(io_err(&source))?;
-        self.keep_bytes(&name, &bytes, folder)
+        // Copied a piece at a time, so a big video is never held in memory.
+        let size = fs::metadata(&source).map_err(io_err(&source))?.len();
+        self.keep_as(
+            &name,
+            folder,
+            |existing| same_contents(&source, size, existing),
+            |path| copy_atomic(&source, path),
+        )
     }
 
     /// Keeps `bytes` as a file called `name` (made safe) in `folder`, and
@@ -262,6 +317,27 @@ impl Library {
         name: &str,
         bytes: &[u8],
         folder: &str,
+    ) -> Result<String, LibraryError> {
+        self.keep_as(
+            name,
+            folder,
+            |existing| {
+                fs::metadata(existing).is_ok_and(|m| m.len() == bytes.len() as u64)
+                    && fs::read(existing).is_ok_and(|b| b == bytes)
+            },
+            |path| write_atomic(path, bytes),
+        )
+    }
+
+    /// Finds the name for a file called `name` (made safe) in `folder`: a
+    /// file already there that is `same` is used again; otherwise the first
+    /// free name, adding a number if needed, is given to `write`.
+    fn keep_as(
+        &self,
+        name: &str,
+        folder: &str,
+        same: impl Fn(&Path) -> bool,
+        write: impl FnOnce(&Path) -> Result<(), LibraryError>,
     ) -> Result<String, LibraryError> {
         let dir = self
             .resolve(folder)
@@ -279,13 +355,12 @@ impl Library {
                 format!("{stem} {n}{ext}")
             };
             let path = dir.join(&candidate);
-            match fs::read(&path) {
-                Ok(existing) if existing == bytes => return Ok(format!("{folder}/{candidate}")),
-                Ok(_) => continue,
-                Err(_) => {
-                    write_atomic(&path, bytes)?;
-                    return Ok(format!("{folder}/{candidate}"));
-                }
+            if fs::metadata(&path).is_err() {
+                write(&path)?;
+                return Ok(format!("{folder}/{candidate}"));
+            }
+            if same(&path) {
+                return Ok(format!("{folder}/{candidate}"));
             }
         }
         unreachable!("some name is free")
@@ -522,6 +597,36 @@ mod tests {
         assert_eq!(
             lib.bring_in(&inside, "backgrounds").unwrap(),
             "media/clip.mp4"
+        );
+    }
+
+    #[test]
+    fn big_files_are_compared_a_piece_at_a_time() {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir(tmp.path().join("lib")).unwrap();
+        let (lib, _) = Library::open_or_create(&tmp.path().join("lib"), "0.1.0").unwrap();
+        // Bigger than one piece, so the comparison reads more than once.
+        let mut video: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        let outside = tmp.path().join("clip.mp4");
+        fs::write(&outside, &video).unwrap();
+        assert_eq!(lib.bring_in(&outside, "media").unwrap(), "media/clip.mp4");
+        assert_eq!(fs::read(lib.media_dir().join("clip.mp4")).unwrap(), video);
+        // The same contents again are reused.
+        assert_eq!(lib.bring_in(&outside, "media").unwrap(), "media/clip.mp4");
+        // Same size, one byte different near the end: a new file.
+        *video.last_mut().unwrap() ^= 1;
+        fs::write(&outside, &video).unwrap();
+        assert_eq!(lib.bring_in(&outside, "media").unwrap(), "media/clip 2.mp4");
+        // No temporary files are left behind.
+        let names: Vec<String> = fs::read_dir(lib.media_dir())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names.len(), 2, "{names:?}");
+        // Bytes kept the same way reuse a file with the same contents.
+        assert_eq!(
+            lib.keep_bytes("clip.mp4", &video, "media").unwrap(),
+            "media/clip 2.mp4"
         );
     }
 

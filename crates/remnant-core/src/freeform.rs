@@ -745,7 +745,7 @@ pub fn list(dir: &Path) -> Vec<FreeformSummary> {
             })
         })
         .collect();
-    out.sort_by_key(|s| s.title.to_lowercase());
+    out.sort_by_cached_key(|s| s.title.to_lowercase());
     out
 }
 

@@ -22,7 +22,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::announcements;
 use crate::freeform::{self, FreeformSet};
-use crate::hymnal::Hymnal;
+use crate::hymnal::{self, Hymnal};
 use crate::items::ItemRef;
 use crate::library::LIBRARY_FILE;
 use crate::look::Look;
@@ -343,16 +343,12 @@ pub fn copy_in(from: &Path, to: &Path, rel: &str) -> io::Result<()> {
 pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<()> {
     match item {
         ItemRef::Hymn { number } => {
-            let Some(file) = Hymnal::load(&library.join("hymnal"))
-                .ok()
-                .and_then(|h| h.file_of(*number).map(str::to_string))
-            else {
+            // Only the files for that number are read, not the whole hymnal.
+            let Some(file) = hymnal::file_of_number(&library.join("hymnal"), *number) else {
                 return Ok(());
             };
-            if let Ok(own) = Hymnal::load(&pack.join("hymnal")) {
-                if let Some(old) = own.file_of(*number) {
-                    fs::remove_file(pack.join("hymnal").join(old))?;
-                }
+            if let Some(old) = hymnal::file_of_number(&pack.join("hymnal"), *number) {
+                fs::remove_file(pack.join("hymnal").join(old))?;
             }
             copy_in(library, pack, &format!("hymnal/{file}"))
         }

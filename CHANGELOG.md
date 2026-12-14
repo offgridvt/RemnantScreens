@@ -10,7 +10,25 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
-## 0.5.0 - not released yet
+## 0.5.1 - not released yet
+
+A release that makes the app faster and lighter, after a review of the code for wasted work. Nothing looks or works differently.
+
+### Fixed
+
+- Adding a big video or picture in the Media tab, or a background, no longer holds up the rest of the app while it copies: Next, Previous and the phone remote keep working. The file is copied a piece at a time instead of being read into memory whole, and a file already in the library is compared the same way, after checking its size. Importing a hymnal and opening a PDF no longer tie up the app's background workers either.
+- Searching the hymnal or the added songs: an answer that comes back late no longer replaces the results for what is typed now.
+
+### Changed
+
+- Typing in a search box no longer draws the Live and Next previews again for each letter; they are drawn only when what is live changes.
+- The phone remote works out the order of service once per full update instead of twice.
+- The freeform slide editor and the default slide layout editor draw the slide at most once per screen refresh while typing, picking a color or dragging a box. While dragging, the boxes still follow the pointer at once.
+- Adding a hymn to an open pack reads only that hymn's file, instead of every hymn file in the library and the pack.
+- Fitting words on a slide finds the largest size that fits in a handful of tries instead of trying every size, and long paragraphs in Readings are split onto slides with far less measuring. The slides come out the same (tested against the old way).
+- Smaller things: hymn titles are prepared for searching once when the hymnal loads; saving a song reads only that song's file again; the pictures of deleted parts in the order of service are let go; the computer's name is asked once per run; lists of media are sorted with fewer copies; song files without Windows line endings are not copied again while reading.
+
+## 0.5.0 - 2026-12-14
 
 ### Added
 

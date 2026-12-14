@@ -85,8 +85,15 @@ pub async fn add_media_files(
     state: State<'_, AppState>,
     paths: Vec<PathBuf>,
 ) -> Result<MediaImport, String> {
-    let inner = state.lock();
-    let lib = library(&inner)?.clone();
+    // Copying a big video takes a while, so it happens away from the app's
+    // state: Next, Previous and the phone remote keep working meanwhile.
+    let lib = library(&state.lock())?.clone();
+    tauri::async_runtime::spawn_blocking(move || import_media(&lib, paths))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn import_media(lib: &Library, paths: Vec<PathBuf>) -> MediaImport {
     let mut report = MediaImport {
         added: Vec::new(),
         failed: Vec::new(),
@@ -116,7 +123,7 @@ pub async fn add_media_files(
             }),
         }
     }
-    Ok(report)
+    report
 }
 
 /// Saves a YouTube link in `media/` and returns its path in the library.
@@ -144,7 +151,11 @@ pub async fn read_pdf(path: PathBuf) -> Result<Response, String> {
     if size > MAX_PDF_BYTES {
         return Err("That PDF is too big (over 512 MB).".into());
     }
-    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    // Read away from the async workers: a PDF can be hundreds of MB.
+    let bytes = tauri::async_runtime::spawn_blocking(move || std::fs::read(&path))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
     if !bytes.starts_with(b"%PDF") {
         return Err("That file is not a PDF.".into());
     }

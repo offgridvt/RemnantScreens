@@ -208,7 +208,7 @@ pub fn deck_pages(dir: &Path) -> Result<Vec<PathBuf>, LibraryError> {
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.is_file() && !is_hidden(p) && file_kind(p) == Some(MediaKind::Picture))
         .collect();
-    pages.sort_by_key(|p| natural_key(&p.file_name().unwrap_or_default().to_string_lossy()));
+    pages.sort_by_cached_key(|p| natural_key(&p.file_name().unwrap_or_default().to_string_lossy()));
     Ok(pages)
 }
 
@@ -250,7 +250,7 @@ pub fn list_media(media_dir: &Path) -> Vec<MediaEntry> {
             }
         })
         .collect();
-    entries.sort_by_key(|e| natural_key(&e.name));
+    entries.sort_by_cached_key(|e| natural_key(&e.name));
     entries
 }
 

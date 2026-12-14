@@ -287,3 +287,9 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** in the maintainer's words: "the first digit in a release version is for major releases (and exiting beta), second is for feature upgrades, third is for bug fixes and code optimizations and very minor tweaks (like adding the help link to settings in the last release)." So 1.0.0 leaves the beta, a release with a new or changed feature raises the middle number (the Bible browser is 0.5.0), and a release with only fixes, faster or leaner code or a very small change raises the last number (0.4.1). CONTRIBUTING.md, AGENTS.md and the changelog say the same.
 
 **Why:** the maintainer's rule, written down so every release and every agent numbers versions the same way.
+
+## 2026-12-14: 0.5.1 is a speed release, and two suggestions were left out
+
+**Decision:** the maintainer had a review of the code for wasted work made, and asked for 0.5.1 with the fixes that were checked and found worth doing (copying big files without holding up the app, fewer redraws while typing and dragging, fewer file reads, faster slide fitting). Two of the review's suggestions were left out on purpose. Release builds keep Rust's default of unwinding a panic, and keep their symbols: `panic = "abort"` would close the app on any crash, where `AppState::lock` is written so a crash cannot stop a service, and stripping would make crash reports unreadable. And the order of service's slide pictures and the Next preview still build the whole item: a song's slides all use one size, so its first slide can't be fitted without the others. Remembering built items between edits would remove that work, and is left for later.
+
+**Why:** speed is worth having only where nothing a service depends on changes.

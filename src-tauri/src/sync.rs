@@ -42,8 +42,14 @@ fn computer_id(inner: &Inner) -> String {
     inner.computer.computer_id.clone().unwrap_or_default()
 }
 
-/// The name people know this computer by, e.g. "Church Mac mini".
+/// The name people know this computer by, e.g. "Church Mac mini". Asked
+/// once, since on a Mac it runs a small program, and kept for the run.
 pub fn computer_name() -> String {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(ask_computer_name).clone()
+}
+
+fn ask_computer_name() -> String {
     let name = {
         #[cfg(target_os = "macos")]
         {

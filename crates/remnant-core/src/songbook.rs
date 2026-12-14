@@ -65,6 +65,25 @@ impl Songbook {
         Ok(book)
     }
 
+    /// Reads one file of `songs_dir` again, after it was saved, instead of
+    /// the whole folder.
+    pub fn reload_file(&mut self, songs_dir: &Path, name: &str) {
+        self.songs.remove(name);
+        self.problems.retain(|p| p.file != name);
+        let parsed = fs::read(songs_dir.join(name))
+            .map_err(|e| e.to_string())
+            .and_then(|b| parse_added(&decode_text(&b)).map_err(|e| e.to_string()));
+        match parsed {
+            Ok(song) => {
+                self.songs.insert(name.to_string(), song);
+            }
+            Err(problem) => self.problems.push(FileProblem {
+                file: name.to_string(),
+                problem,
+            }),
+        }
+    }
+
     pub fn len(&self) -> usize {
         self.songs.len()
     }
@@ -179,6 +198,21 @@ pub fn read_song_text(songs_dir: &Path, file: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_song_is_read_again_on_its_own() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let first = save_song(dir, None, "Morning Song\n\nVerse 1\nOne\n").unwrap();
+        save_song(dir, None, "Evening Song\n\nVerse 1\nTwo\n").unwrap();
+        let mut book = Songbook::load(dir).unwrap();
+        save_song(dir, Some(&first), "Morning Hymn\n\nVerse 1\nChanged\n").unwrap();
+        book.reload_file(dir, &first);
+        assert_eq!(book.get(&first).unwrap().title, "Morning Hymn");
+        assert_eq!(book.len(), 2);
+        let fresh = Songbook::load(dir).unwrap();
+        assert_eq!(book.list(), fresh.list());
+    }
 
     // Made-up songs written for these tests (no copyrighted text).
     const SPECIAL: &str = "Light Upon the Water\nWords: A. Writer\nCCLI: 123\n\nVerse 1\nLight upon the water,\nMorning on the shore.\n\nChorus\nSing it out once more.\n";

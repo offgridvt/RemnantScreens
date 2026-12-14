@@ -9,13 +9,19 @@ import { draggable } from "./drag";
 import { slideList } from "./slide-list";
 
 let query = "";
+let searches = 0;
 let results: HymnSummary[] = [];
 
 export async function searchHymns(q = query) {
   query = q;
+  // A slower answer to an earlier search must not replace a newer one.
+  const asked = ++searches;
   try {
-    results = await api.searchHymns(q);
+    const found = await api.searchHymns(q);
+    if (asked !== searches) return;
+    results = found;
   } catch (e) {
+    if (asked !== searches) return;
     ctx.fail(e);
   }
   ctx.changed();

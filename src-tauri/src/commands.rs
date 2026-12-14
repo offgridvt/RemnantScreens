@@ -267,8 +267,14 @@ pub async fn import_hymnal(
         .as_ref()
         .ok_or("Choose a library folder first.")?
         .hymnal_dir();
-    let report = import_folder(&PathBuf::from(path), &hymnal_dir).map_err(|e| e.to_string())?;
-    let hymnal = Hymnal::load(&hymnal_dir).map_err(|e| e.to_string())?;
+    // Hundreds of files, so read and written away from the async workers.
+    let (report, hymnal) = tauri::async_runtime::spawn_blocking(move || {
+        let report = import_folder(&PathBuf::from(path), &hymnal_dir)?;
+        Ok::<_, remnant_core::library::LibraryError>((report, Hymnal::load(&hymnal_dir)?))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
     state.lock().hymnal = hymnal;
     Ok(report)
 }
