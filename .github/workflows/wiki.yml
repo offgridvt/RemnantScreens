@@ -1,0 +1,63 @@
+# Copies the guides in docs/ into the repository's GitHub wiki.
+#
+# The docs folder is the source. Each time one of the guides changes on main,
+# this rewrites the wiki's Home page, sidebar and one page per guide (see
+# .github/scripts/wiki_pages.py) and pushes them, so the wiki always matches
+# main. It can also be run by hand from the Actions page. Pages added to the
+# wiki by hand are left alone; edits to the copied pages are replaced.
+#
+# GitHub makes a wiki's repository only when its first page is saved, so the
+# wiki needs one page made by hand (Wiki tab -> Create the first page) before
+# this can push.
+
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/INSTALL-AND-SETUP.md
+      - docs/VOLUNTEER-GUIDE.md
+      - docs/SHORTCUTS.md
+      - .github/scripts/wiki_pages.py
+      - .github/workflows/wiki.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  wiki:
+    name: Copy the guides to the wiki
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the wiki
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki; then
+            echo "::error::The wiki has no pages yet. Open the Wiki tab, click Create the first page and save it, then run this again."
+            exit 1
+          fi
+
+      - name: Make the pages
+        run: python3 .github/scripts/wiki_pages.py . wiki "$GITHUB_REPOSITORY"
+
+      - name: Push them
+        working-directory: wiki
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki already matches the guides."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Copy the guides from ${GITHUB_SHA::7}"
+          git push
