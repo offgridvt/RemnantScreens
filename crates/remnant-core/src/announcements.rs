@@ -318,14 +318,17 @@ pub fn pages_from_typed(typed: &Announcements, style: &TextStyle) -> FreeformSet
 
 /// The slides for the announcement pages: one per page, labeled
 /// "Announcement 1" and so on. `usual` is the announcements background
-/// from Settings, for pages that use it.
+/// from Settings, for pages that use it, and `default_slide` the default
+/// slide, for pages built on it or using its background.
 pub fn page_slides(
     set: &FreeformSet,
     usual: Option<&str>,
+    default_slide: &crate::freeform::DefaultSlideFill,
     resolve: &dyn Fn(&str) -> Option<String>,
 ) -> Presentation {
     let mut set = set.clone();
     set.use_background(usual);
+    set.use_default_slide(default_slide);
     let mut p = crate::freeform::freeform_slides(&set, resolve);
     p.title = PAGES_TITLE.to_string();
     for (i, slide) in p.slides.iter_mut().enumerate() {
@@ -399,7 +402,12 @@ mod tests {
         set.pages[0].background = PageBackground::Usual;
         set.pages.push(crate::freeform::FreeformPage::blank());
         let resolve = |p: &str| Some(format!("/lib/{p}"));
-        let p = page_slides(&set, Some("backgrounds/sky.jpg"), &resolve);
+        let p = page_slides(
+            &set,
+            Some("backgrounds/sky.jpg"),
+            &Default::default(),
+            &resolve,
+        );
         assert_eq!(p.title, "Announcements");
         assert_eq!(p.slides[1].label, "Announcement 2");
         let OutputContent::Freeform { page, .. } = &p.slides[0].content else {
@@ -407,11 +415,9 @@ mod tests {
         };
         assert_eq!(
             page.background,
-            PageBackground::File {
-                path: "/lib/backgrounds/sky.jpg".into()
-            }
+            PageBackground::file("/lib/backgrounds/sky.jpg")
         );
-        let p = page_slides(&set, None, &resolve);
+        let p = page_slides(&set, None, &Default::default(), &resolve);
         let OutputContent::Freeform { page, .. } = &p.slides[0].content else {
             panic!("not freeform");
         };

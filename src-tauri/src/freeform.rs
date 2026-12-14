@@ -24,6 +24,49 @@ pub async fn list_freeform(state: State<'_, AppState>) -> Result<Vec<FreeformSum
     Ok(freeform::list(&library(&inner)?.freeform_dir()))
 }
 
+/// The default slide as a page built on it shows it, with full paths on
+/// this computer, for the editor's preview: the page's background is the
+/// default slide's (faded as Settings says) and its base holds the logo and
+/// words.
+#[tauri::command]
+pub async fn default_slide_page(
+    state: State<'_, AppState>,
+) -> Result<freeform::FreeformPage, String> {
+    let inner = state.lock();
+    let src = inner.library_src();
+    let library = library(&inner)?;
+    let mut set = FreeformSet::new("Default slide");
+    set.pages[0].background = freeform::PageBackground::DefaultSlide;
+    set.pages[0].base = Some(freeform::SlideBase::default());
+    set.use_default_slide(&crate::live::default_slide_fill(&src));
+    let resolve = |relative: &str| {
+        library
+            .resolve(relative)
+            .filter(|p| p.exists())
+            .map(|p| p.to_string_lossy().into_owned())
+    };
+    Ok(set.pages[0].for_screen(&resolve))
+}
+
+/// The freeform sets, and the announcements, with a page that uses the
+/// library file `path`, such as a picture from the Media tab, by name.
+#[tauri::command]
+pub async fn freeform_uses(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Vec<String>, String> {
+    let inner = state.lock();
+    let library = library(&inner)?;
+    let mut uses = freeform::sets_using(&library.freeform_dir(), &path);
+    let pages = library
+        .announcements_dir()
+        .join(remnant_core::announcements::PAGES_FILE);
+    if FreeformSet::load(&pages).is_ok_and(|set| set.files().iter().any(|f| f == &path)) {
+        uses.push("Announcements".to_string());
+    }
+    Ok(uses)
+}
+
 /// One set, to edit.
 #[tauri::command]
 pub async fn get_freeform(state: State<'_, AppState>, file: String) -> Result<FreeformSet, String> {

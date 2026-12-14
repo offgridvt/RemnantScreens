@@ -154,6 +154,8 @@ pub fn run() {
             freeform::duplicate_freeform,
             freeform::rename_freeform,
             freeform::delete_freeform,
+            freeform::default_slide_page,
+            freeform::freeform_uses,
             writings::list_writings,
             writings::writing_books,
             writings::get_writing_text,

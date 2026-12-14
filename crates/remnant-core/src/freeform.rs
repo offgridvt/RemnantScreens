@@ -10,6 +10,14 @@
 //!
 //! The file name is the set's handle: a schedule refers to the set by it, so
 //! renaming a set changes only its title, never its file.
+//!
+//! A page can be built on the default slide ([`SlideBase`]): the default
+//! slide's logo, heading and wording are drawn behind its layers, each where
+//! Settings puts it unless the page hid or moved it. The page keeps only
+//! that link and its own changes, never a copy of the default slide, which
+//! is filled in each time the slides are made
+//! ([`FreeformSet::use_default_slide`]), so a change in Settings shows on
+//! every page built on it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,15 +25,21 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::library::{safe_file_name, write_atomic, LibraryError};
-use crate::look::{safe_color, Align, FontChoice, Vertical, MAX_TEXT_SIZE, MIN_CHOSEN_SIZE};
+use crate::look::{
+    safe_color, Align, BackgroundTone, BoxPlace, DefaultLayout, FontChoice, TextPlace, TextShadow,
+    Vertical, MAX_TEXT_SIZE, MIN_CHOSEN_SIZE,
+};
 use crate::output::{OutputContent, SlideStyle};
 use crate::schedule::{new_id, unused_path};
 use crate::slides::{Presentation, Slide};
 
 /// The value of `format` in a freeform file.
 pub const FORMAT: &str = "remnantscreens-freeform";
-/// The newest version of the format this app writes.
-pub const FORMAT_VERSION: u32 = 1;
+/// The newest version of the format this app reads and writes. Version 2
+/// added pages built on the default slide and the default slide's
+/// background; a set that uses neither is still written as version 1, so
+/// older apps can open it.
+pub const FORMAT_VERSION: u32 = 2;
 /// The file extension of a freeform set.
 pub const EXTENSION: &str = "rsfree";
 /// The library folder freeform sets live in.
@@ -63,6 +77,68 @@ pub struct FreeformPage {
     /// Drawn in order: the first layer is at the back.
     #[serde(default)]
     pub layers: Vec<Layer>,
+    /// Built on the default slide: its logo, heading and wording are drawn
+    /// behind the layers. `None` is a page of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<SlideBase>,
+}
+
+/// What a page built on the default slide does with each of its parts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SlideBase {
+    pub logo: BasePart<BoxPlace>,
+    pub heading: BasePart<TextPlace>,
+    pub wording: BasePart<TextPlace>,
+    /// The default slide itself, filled in for the screen by
+    /// [`FreeformSet::use_default_slide`]; not saved.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shown: Option<DefaultSlideBase>,
+}
+
+/// Everything a page needs to show the default slide: its logo, words and
+/// look, and its background (relative to the library) with its fade.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DefaultSlideFill {
+    pub base: DefaultSlideBase,
+    pub background: Option<String>,
+    pub tone: Option<BackgroundTone>,
+}
+
+/// One part of the default slide on a page.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum BasePart<P> {
+    /// Where the default slide puts it.
+    #[default]
+    Follow,
+    /// Not on this page.
+    Hidden,
+    /// On this page in its own place and size. What is in it (the picture,
+    /// or the words, font, color and shadow) still follows Settings.
+    Moved { place: P },
+}
+
+/// The default slide's logo, words and look, as one page's base or the
+/// Default slide itself. Paths are relative to the library until
+/// [`FreeformPage::for_screen`] makes them full paths.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DefaultSlideBase {
+    /// The big line: the heading from Settings, or the church name.
+    pub heading: String,
+    /// The lines under it, without empty ones.
+    pub wording: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logo: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// `#rrggbb`, already checked.
+    pub color: String,
+    /// The church's own layout; `None` is the standard centered column.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<DefaultLayout>,
+    pub shadow: TextShadow,
 }
 
 /// What fills the page behind the layers.
@@ -72,11 +148,31 @@ pub enum PageBackground {
     /// One color, `#rrggbb`.
     Color { color: String },
     /// A picture or video in the library (a video plays muted and loops).
-    File { path: String },
+    File {
+        path: String,
+        /// How the picture is toned down: only for the screen, when it is
+        /// the default slide's background; not saved.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tone: Option<BackgroundTone>,
+    },
     /// The background chosen in Settings for this kind of slide (offered
     /// for announcements). See [`FreeformSet::use_background`]; anywhere
     /// else it is black.
     Usual,
+    /// The default slide's background from Settings (the season's photo or
+    /// video, faded as Settings says), on any page. See
+    /// [`FreeformSet::use_default_slide`]; black when there is none.
+    DefaultSlide,
+}
+
+impl PageBackground {
+    /// A picture or video in the library, as saved.
+    pub fn file(path: &str) -> PageBackground {
+        PageBackground::File {
+            path: path.to_string(),
+            tone: None,
+        }
+    }
 }
 
 impl Default for PageBackground {
@@ -258,9 +354,15 @@ impl FreeformSet {
     pub fn save(&self, path: &Path) -> Result<(), FreeformError> {
         let mut clean = self.clone();
         clean.format = FORMAT.to_string();
-        clean.format_version = FORMAT_VERSION;
+        clean.format_version = clean.version_needed();
         clean.fill_ids();
         for page in &mut clean.pages {
+            if let Some(base) = &mut page.base {
+                base.shown = None;
+            }
+            if let PageBackground::File { tone, .. } = &mut page.background {
+                *tone = None;
+            }
             for layer in &mut page.layers {
                 if let LayerContent::Youtube {
                     video_id,
@@ -278,6 +380,24 @@ impl FreeformSet {
         let json = serde_json::to_string_pretty(&clean).expect("a set always serializes");
         write_atomic(path, format!("{json}\n").as_bytes())?;
         Ok(())
+    }
+
+    /// True when a page is built on the default slide or uses its
+    /// background, so the default slide's files are needed too.
+    pub fn uses_default_slide(&self) -> bool {
+        self.pages
+            .iter()
+            .any(|p| p.base.is_some() || p.background == PageBackground::DefaultSlide)
+    }
+
+    /// The oldest format version that holds the set as it is: 1 unless it
+    /// uses the default slide, so older apps can still open it.
+    pub fn version_needed(&self) -> u32 {
+        if self.uses_default_slide() {
+            2
+        } else {
+            1
+        }
     }
 
     pub(crate) fn fill_ids(&mut self) {
@@ -301,7 +421,7 @@ impl FreeformSet {
     pub fn files(&self) -> Vec<String> {
         let mut out = Vec::new();
         for page in &self.pages {
-            if let PageBackground::File { path } = &page.background {
+            if let PageBackground::File { path, .. } = &page.background {
                 out.push(path.clone());
             }
             for layer in &page.layers {
@@ -322,17 +442,60 @@ impl FreeformSet {
 }
 
 impl FreeformSet {
+    /// [`FreeformSet::files`], plus the default slide's photo, logo and font
+    /// from `look` when a page is built on it or uses its background.
+    pub fn needed_files(&self, look: &crate::look::Look) -> Vec<String> {
+        let mut out = self.files();
+        if self.uses_default_slide() {
+            let d = &look.default_slide;
+            out.extend(
+                [&d.background, &d.logo, &d.font]
+                    .into_iter()
+                    .flatten()
+                    .filter(|p| !p.is_empty())
+                    .cloned(),
+            );
+            out.sort();
+            out.dedup();
+        }
+        out
+    }
+
     /// Gives every page that uses the usual background `usual` (a picture
     /// or video in the library), or black when there is none.
     pub fn use_background(&mut self, usual: Option<&str>) {
         for page in &mut self.pages {
             if page.background == PageBackground::Usual {
                 page.background = match usual {
-                    Some(path) => PageBackground::File {
-                        path: path.to_string(),
-                    },
+                    Some(path) => PageBackground::file(path),
                     None => PageBackground::default(),
                 };
+            }
+        }
+    }
+
+    /// Fills in the default slide for every page that uses it: `base` on
+    /// pages built on it, and `background` (a picture or video in the
+    /// library, faded by `tone`) for pages with the default slide's
+    /// background. With no background, the tone's color shows, or black.
+    pub fn use_default_slide(&mut self, fill: &DefaultSlideFill) {
+        let (base, background, tone) = (&fill.base, fill.background.as_deref(), fill.tone.as_ref());
+        for page in &mut self.pages {
+            if page.background == PageBackground::DefaultSlide {
+                page.background = match background {
+                    Some(path) => PageBackground::File {
+                        path: path.to_string(),
+                        tone: tone.cloned(),
+                    },
+                    None => PageBackground::Color {
+                        color: tone
+                            .map(|t| t.behind.clone())
+                            .unwrap_or_else(|| "#000000".to_string()),
+                    },
+                };
+            }
+            if let Some(b) = &mut page.base {
+                b.shown = Some(base.clone());
             }
         }
     }
@@ -455,6 +618,7 @@ impl FreeformPage {
             id: new_id(),
             background: PageBackground::default(),
             layers: Vec::new(),
+            base: None,
         }
     }
 
@@ -467,12 +631,39 @@ impl FreeformPage {
             PageBackground::Color { color } => PageBackground::Color {
                 color: safe_color_or(color, "#000000"),
             },
-            PageBackground::File { path } => match resolve(path) {
-                Some(full) => PageBackground::File { path: full },
-                None => PageBackground::default(),
-            },
-            PageBackground::Usual => PageBackground::default(),
+            PageBackground::File { path, tone } => {
+                let tone = tone.as_ref().and_then(|t| t.checked());
+                match resolve(path) {
+                    Some(full) => PageBackground::File { path: full, tone },
+                    // A missing photo shows the color it would fade to.
+                    None => PageBackground::Color {
+                        color: tone
+                            .map(|t| t.behind)
+                            .unwrap_or_else(|| "#000000".to_string()),
+                    },
+                }
+            }
+            PageBackground::Usual | PageBackground::DefaultSlide => PageBackground::default(),
         };
+        let base = self.base.as_ref().map(|b| SlideBase {
+            logo: match &b.logo {
+                BasePart::Moved { place } => BasePart::Moved {
+                    place: place.checked(),
+                },
+                other => other.clone(),
+            },
+            heading: checked_text_part(&b.heading),
+            wording: checked_text_part(&b.wording),
+            shown: b.shown.as_ref().map(|d| DefaultSlideBase {
+                heading: d.heading.clone(),
+                wording: d.wording.clone(),
+                logo: d.logo.as_deref().and_then(resolve),
+                font: d.font.as_deref().and_then(resolve),
+                color: safe_color(&d.color),
+                layout: d.layout.map(|l| l.checked()),
+                shadow: d.shadow.checked(),
+            }),
+        });
         let layers = self
             .layers
             .iter()
@@ -533,7 +724,17 @@ impl FreeformPage {
             id: self.id.clone(),
             background,
             layers,
+            base,
         }
+    }
+}
+
+fn checked_text_part(part: &BasePart<TextPlace>) -> BasePart<TextPlace> {
+    match part {
+        BasePart::Moved { place } => BasePart::Moved {
+            place: place.checked(),
+        },
+        other => other.clone(),
     }
 }
 
@@ -749,6 +950,29 @@ pub fn list(dir: &Path) -> Vec<FreeformSummary> {
     out
 }
 
+/// The titles of the sets in `dir` with a page that uses the library file
+/// `path` (a picture, background or font), such as a picture from the
+/// Media tab.
+pub fn sets_using(dir: &Path, path: &str) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = entries
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let file = p.file_name()?.to_string_lossy().into_owned();
+            if file.starts_with('.') || !file.ends_with(&format!(".{EXTENSION}")) {
+                return None;
+            }
+            let set = FreeformSet::load(&p).ok()?;
+            set.files().iter().any(|f| f == path).then_some(set.title)
+        })
+        .collect();
+    out.sort_by_key(|t| t.to_lowercase());
+    out
+}
+
 /// The path of set `file` in `dir`, refusing names that try to leave the
 /// folder or aren't freeform files.
 pub fn set_path(dir: &Path, file: &str) -> Result<PathBuf, FreeformError> {
@@ -873,9 +1097,7 @@ mod tests {
 
     fn sample() -> FreeformSet {
         let mut set = FreeformSet::new("Baptism");
-        set.pages[0].background = PageBackground::File {
-            path: "backgrounds/lake.jpg".into(),
-        };
+        set.pages[0].background = PageBackground::file("backgrounds/lake.jpg");
         set.pages[0].layers = vec![
             Layer {
                 id: String::new(),
@@ -919,6 +1141,7 @@ mod tests {
                     player: String::new(),
                 },
             }],
+            base: None,
         });
         set
     }
@@ -1044,9 +1267,7 @@ mod tests {
         };
         assert_eq!(
             page.background,
-            PageBackground::File {
-                path: "/lib/backgrounds/lake.jpg".into()
-            }
+            PageBackground::file("/lib/backgrounds/lake.jpg")
         );
         assert_eq!(page.layers.len(), 2, "the missing picture is left out");
         let LayerContent::Text { color, .. } = &page.layers[1].content else {
@@ -1155,5 +1376,297 @@ mod tests {
         let rich = write_rich(&lines);
         assert_eq!(rich, "Plain __under\\_lined** both**__");
         assert_eq!(rich_to_plain(&rich), "Plain under_lined both");
+    }
+
+    // ---------- pages built on the default slide (0.6.0) ----------
+
+    fn church_look() -> crate::look::Look {
+        let mut look = crate::look::Look::default();
+        look.default_slide.background = Some("backgrounds/spring.jpg".into());
+        look.default_slide.logo = Some("settings/logo.png".into());
+        look.default_slide.wording = vec!["Welcome".into(), "".into(), "Sabbath 11 AM".into()];
+        look
+    }
+
+    fn built_on_default() -> FreeformSet {
+        let mut set = FreeformSet::new("Baptism");
+        set.pages[0].background = PageBackground::DefaultSlide;
+        set.pages[0].base = Some(SlideBase::default());
+        set.pages[0].layers.push(text_layer(80));
+        set
+    }
+
+    fn full(p: &str) -> Option<String> {
+        Some(format!("/lib/{p}"))
+    }
+
+    #[test]
+    fn a_set_without_the_default_slide_stays_at_version_1_and_reads_the_same() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("Baptism.rsfree");
+        let set = sample();
+        set.save(&path).unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        assert!(
+            raw.contains("\"formatVersion\": 1"),
+            "older apps can still open it"
+        );
+        assert!(!raw.contains("base"));
+        let back = FreeformSet::load(&path).unwrap();
+        back.save(&path).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            raw,
+            "unchanged by a second save"
+        );
+    }
+
+    #[test]
+    fn a_set_built_on_the_default_slide_is_version_2_and_keeps_its_choices() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("Baptism.rsfree");
+        let mut set = built_on_default();
+        let base = set.pages[0].base.as_mut().unwrap();
+        base.logo = BasePart::Moved {
+            place: BoxPlace {
+                x: 1500,
+                y: 40,
+                width: 360,
+                height: 180,
+            },
+        };
+        base.wording = BasePart::Hidden;
+        // Filled in for the screen; never saved.
+        base.shown = Some(church_look().default_slide.base("Example Church"));
+        set.save(&path).unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        assert!(raw.contains("\"formatVersion\": 2"));
+        assert!(
+            !raw.contains("shown"),
+            "the default slide itself isn't copied in"
+        );
+        assert!(!raw.contains("logo.png"), "nor its logo");
+        let back = FreeformSet::load(&path).unwrap();
+        let mut expected = built_on_default();
+        let b = expected.pages[0].base.as_mut().unwrap();
+        b.logo = BasePart::Moved {
+            place: BoxPlace {
+                x: 1500,
+                y: 40,
+                width: 360,
+                height: 180,
+            },
+        };
+        b.wording = BasePart::Hidden;
+        assert_eq!(back.pages[0].base, expected.pages[0].base);
+        assert_eq!(back.pages[0].background, PageBackground::DefaultSlide);
+    }
+
+    #[test]
+    fn a_page_following_every_part_shows_what_the_default_slide_shows() {
+        let look = church_look();
+        let mut set = built_on_default();
+        set.use_default_slide(&look.default_slide_fill("Example Church"));
+        let page = set.pages[0].for_screen(&full);
+        let shown = page.base.unwrap().shown.unwrap();
+        let slide =
+            crate::slides::default_slide_from(&look.default_slide.base("Example Church"), &full);
+        let OutputContent::DefaultSlide {
+            heading,
+            wording,
+            logo,
+            font,
+            color,
+            layout,
+            shadow,
+            ..
+        } = &slide.slides[0].content
+        else {
+            panic!("default slide");
+        };
+        assert_eq!(&shown.heading, heading);
+        assert_eq!(
+            heading, "Example Church",
+            "the church name when Settings has no heading"
+        );
+        assert_eq!(&shown.wording, wording);
+        assert_eq!(wording, &["Welcome", "Sabbath 11 AM"]);
+        assert_eq!(&shown.logo, logo);
+        assert_eq!(shown.logo.as_deref(), Some("/lib/settings/logo.png"));
+        assert_eq!(&shown.font, font);
+        assert_eq!(&shown.color, color);
+        assert_eq!(&shown.layout, layout);
+        assert_eq!(&shown.shadow, shadow);
+        assert_eq!(
+            page.background,
+            PageBackground::file("/lib/backgrounds/spring.jpg")
+        );
+    }
+
+    #[test]
+    fn a_moved_logo_keeps_its_place_and_follows_a_new_picture() {
+        let place = BoxPlace {
+            x: 1500,
+            y: 40,
+            width: 360,
+            height: 180,
+        };
+        let mut set = built_on_default();
+        set.pages[0].base.as_mut().unwrap().logo = BasePart::Moved { place };
+        let mut look = church_look();
+        look.default_slide.logo = Some("settings/new-logo.png".into());
+        set.use_default_slide(&look.default_slide_fill("Example Church"));
+        let page = set.pages[0].for_screen(&full);
+        let base = page.base.unwrap();
+        assert_eq!(base.logo, BasePart::Moved { place });
+        assert_eq!(
+            base.shown.unwrap().logo.as_deref(),
+            Some("/lib/settings/new-logo.png")
+        );
+    }
+
+    #[test]
+    fn moved_parts_are_kept_on_the_stage_and_at_least_12_pt() {
+        let mut set = built_on_default();
+        let base = set.pages[0].base.as_mut().unwrap();
+        base.logo = BasePart::Moved {
+            place: BoxPlace {
+                x: 5000,
+                y: -300,
+                width: 10,
+                height: 9000,
+            },
+        };
+        base.heading = BasePart::Moved {
+            place: TextPlace {
+                x: -40,
+                y: 2000,
+                width: 3000,
+                size: 2,
+                align: Align::Left,
+            },
+        };
+        let page = set.pages[0].for_screen(&full);
+        let base = page.base.unwrap();
+        let BasePart::Moved { place: logo } = base.logo else {
+            panic!("moved")
+        };
+        assert_eq!(
+            (logo.x, logo.y, logo.width, logo.height),
+            (1880, 0, 40, 1080)
+        );
+        let BasePart::Moved { place: heading } = base.heading else {
+            panic!("moved")
+        };
+        assert_eq!(heading.size, MIN_CHOSEN_SIZE);
+        assert_eq!((heading.x, heading.width), (0, 1920));
+        assert!(heading.y <= 1080);
+        assert_eq!(base.wording, BasePart::Follow);
+    }
+
+    #[test]
+    fn the_default_slide_background_is_its_photo_faded_or_the_color_behind() {
+        let mut look = church_look();
+        look.default_slide.fade = 40;
+        look.default_slide.behind = "#FFFFFF".into();
+        let mut set = built_on_default();
+        set.use_default_slide(&look.default_slide_fill("Example Church"));
+        let tone = Some(crate::look::BackgroundTone {
+            fade: 40,
+            behind: "#ffffff".into(),
+        });
+        assert_eq!(
+            set.pages[0].for_screen(&full).background,
+            PageBackground::File {
+                path: "/lib/backgrounds/spring.jpg".into(),
+                tone: tone.clone()
+            }
+        );
+        // A photo that isn't on this computer shows the color behind it.
+        assert_eq!(
+            set.pages[0].for_screen(&|_| None).background,
+            PageBackground::Color {
+                color: "#ffffff".into()
+            }
+        );
+        // No photo at all: the color.
+        look.default_slide.background = None;
+        let mut set = built_on_default();
+        set.use_default_slide(&look.default_slide_fill("Example Church"));
+        assert_eq!(
+            set.pages[0].background,
+            PageBackground::Color {
+                color: "#ffffff".into()
+            }
+        );
+        // Not filled in: black, as for the usual background.
+        let set = built_on_default();
+        assert_eq!(
+            set.pages[0].for_screen(&full).background,
+            PageBackground::default()
+        );
+    }
+
+    #[test]
+    fn clear_text_takes_the_default_slides_words_and_keeps_its_logo() {
+        let mut set = built_on_default();
+        set.use_default_slide(&church_look().default_slide_fill("Example Church"));
+        let content = OutputContent::Freeform {
+            page: set.pages[0].for_screen(&full),
+            style: SlideStyle::default(),
+        };
+        let OutputContent::Freeform { page, .. } = content.without_text() else {
+            panic!("page")
+        };
+        let shown = page.base.unwrap().shown.unwrap();
+        assert!(shown.heading.is_empty() && shown.wording.is_empty());
+        assert!(shown.logo.is_some());
+        assert!(page.layers.is_empty(), "the page's own text goes too");
+    }
+
+    #[test]
+    fn the_default_slides_files_are_needed_only_by_sets_that_use_it() {
+        let look = church_look();
+        assert_eq!(
+            sample().needed_files(&look),
+            ["backgrounds/lake.jpg", "freeform/pictures/dove.png"]
+        );
+        let mut set = built_on_default();
+        set.pages[0].layers.push(Layer {
+            content: LayerContent::Picture {
+                path: "media/Baptism.jpg".into(),
+            },
+            ..text_layer(80)
+        });
+        assert_eq!(
+            set.needed_files(&look),
+            [
+                "backgrounds/spring.jpg",
+                "media/Baptism.jpg",
+                "settings/logo.png"
+            ]
+        );
+    }
+
+    #[test]
+    fn sets_using_a_media_file_are_found_by_title() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut a = FreeformSet::new("Welcome");
+        a.pages[0].layers.push(Layer {
+            content: LayerContent::Picture {
+                path: "media/Baptism.jpg".into(),
+            },
+            ..text_layer(80)
+        });
+        let mut b = FreeformSet::new("baptism slides");
+        b.pages[0].background = PageBackground::file("media/Baptism.jpg");
+        add(tmp.path(), &a).unwrap();
+        add(tmp.path(), &b).unwrap();
+        add(tmp.path(), &FreeformSet::new("Other")).unwrap();
+        assert_eq!(
+            sets_using(tmp.path(), "media/Baptism.jpg"),
+            ["baptism slides", "Welcome"]
+        );
+        assert!(sets_using(tmp.path(), "media/Other.jpg").is_empty());
     }
 }
