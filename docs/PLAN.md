@@ -453,7 +453,7 @@ The phase names ("Version 1", "Version 1.1") are names for groups of work, not v
    - CCLI auto-reporting, if CCLI allows
    - Bible word search
    - Direct PowerPoint import
-   - Freeform pages built on the default slide as a linked base, and pictures and videos from the Media tab used on freeform pages without a second copy, and a fade slider with a color behind the season's photo (planned for 0.6.0, the maintainer's ask, 2026-12-14; not built yet; see [plans/0.6.0.md](plans/0.6.0.md))
+   - Freeform pages built on the default slide as a linked base, and pictures and videos from the Media tab used on freeform pages without a second copy, and a fade slider with a color behind the season's photo (0.6.0, the maintainer's ask, 2026-12-14; built and in review; see [plans/0.6.0.md](plans/0.6.0.md))
 
 Version 1 is everything a normal Sabbath needs; the iPad remote and Pack wait for 1.1 because the service can run without them. Each phase is built in small steps, each with its tests, and the maintainer tries each step on the Mac mini before the next begins.
 

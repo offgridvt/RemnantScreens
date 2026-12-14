@@ -167,6 +167,7 @@ Click **Settings → Look of the slides**. Each change is saved in the library s
 
 1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
    - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
+   - **Fade the photo** and **Color behind the photo:** if the photo is too bold behind the words, slide **Fade the photo** to the right. The photo fades toward the color behind it (**Black**, **White** or any color). The logo and words don't fade. With no photo, that color is the whole background.
    - **Logo:** click **Choose…** and pick the church's logo (a PNG with a clear background looks best).
    - **Heading** (left empty, it uses the church name) and **Wording**, one line per line, for example a welcome or a verse.
    - **Layout:** **Standard (everything centered)**, or **My own (move and size each part)** to drag the logo, heading and wording on the preview.
