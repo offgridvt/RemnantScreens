@@ -1587,3 +1587,10 @@ details.slide-style .style-body {
 details.slide-style .style-part h4 {
   margin: 6px 0 2px;
 }
+
+/* The one-click Go live button on every schedule part that has something in it. */
+.entry-main .entry-go-live {
+  flex: none;
+  padding: 2px 9px;
+  font-size: 12px;
+}
