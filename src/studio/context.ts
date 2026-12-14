@@ -29,6 +29,8 @@ type Listener = () => void;
 class Context {
   overview: Overview | null = null;
   live: LiveView | null = null;
+  /** `live` as JSON, to tell when a new view is the same as the one drawn. */
+  private liveKey = "";
   selection: Selection | null = null;
   /** The open schedule or template, or null. */
   schedule: ScheduleView | null = null;
@@ -62,6 +64,7 @@ class Context {
     try {
       this.overview = await api.getOverview();
       this.live = this.overview.live;
+      this.liveKey = JSON.stringify(this.live);
     } catch (e) {
       this.fail(e);
     }
@@ -87,12 +90,25 @@ class Context {
   }
 
   private afterLive(view: LiveView) {
-    this.live = view;
     if (!this.overview?.sanctuary.showing) {
       this.say("Sent. The sanctuary output is off, so only the preview shows it.");
     } else {
       this.say("");
     }
+    this.setLive(view);
+  }
+
+  /**
+   * Keeps what is live and redraws, unless it is the same as what is drawn
+   * already. Each change reaches the window twice, as the command's answer
+   * and as the "live-changed" event (which also brings changes made from
+   * the remote), so this draws once per press of Next instead of twice.
+   */
+  private setLive(view: LiveView) {
+    const key = JSON.stringify(view);
+    if (this.live && key === this.liveKey) return;
+    this.live = view;
+    this.liveKey = key;
     this.changed();
   }
 
@@ -186,8 +202,7 @@ class Context {
 
   /** Called when the backend says live changed (e.g. from another window). */
   liveChanged(view: LiveView) {
-    this.live = view;
-    this.changed();
+    this.setLive(view);
   }
 }
 

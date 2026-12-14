@@ -24,14 +24,21 @@ fn library(inner: &Inner) -> Result<&Library, String> {
 
 /// Reads the `songs/` folder again (a song may have come in from the other
 /// computer) and returns the songs that match `query`.
+/// Searches the added songs. With `reload` (when the Songs tab opens) the
+/// songs folder is read again first, to see songs added on the other
+/// computer; typing in the search box searches the songs already loaded,
+/// without reading every song file again for each letter.
 #[tauri::command]
 pub async fn search_songs(
     state: State<'_, AppState>,
     query: String,
+    reload: Option<bool>,
 ) -> Result<Vec<SongSummary>, String> {
     let mut inner = state.lock();
     let dir = library(&inner)?.songs_dir();
-    inner.songbook = Songbook::load(&dir).map_err(|e| e.to_string())?;
+    if reload.unwrap_or(false) {
+        inner.songbook = Songbook::load(&dir).map_err(|e| e.to_string())?;
+    }
     Ok(inner.songbook.search(&query, 200))
 }
 

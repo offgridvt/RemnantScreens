@@ -29,10 +29,12 @@ let results: SongSummary[] = [];
 /** The song being edited: its file, or "" for a new song; null when not editing. */
 let editing: string | null = null;
 
-export async function searchSongs(q = query) {
+/** Searches the added songs. `reload` reads the songs folder again first,
+ * for songs added on the other computer; typing searches what is loaded. */
+export async function searchSongs(q = query, reload = false) {
   query = q;
   try {
-    results = await api.searchSongs(q);
+    results = await api.searchSongs(q, reload);
   } catch (e) {
     ctx.fail(e);
   }

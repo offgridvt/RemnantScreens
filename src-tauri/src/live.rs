@@ -342,14 +342,27 @@ pub async fn get_presentation(
 ) -> Result<Presentation, String> {
     let inner = state.lock();
     let options = entry_options(&inner, schedule_entry.as_deref());
-    // A part of the open schedule comes from the pack when one is open; an
-    // item picked in a tab comes from the library.
-    let src = if schedule_entry.is_some() {
+    let src = source_for(&inner, &item, schedule_entry.as_deref());
+    build_presentation(&src, &item, options.as_ref())
+}
+
+/// Whether an item is read from the open schedule's source (the open pack,
+/// if there is one) rather than the library. A part of the open schedule
+/// comes from the pack; an item picked in a tab comes from the library. The
+/// default slide always belongs to the service, so with a pack open the
+/// Default slide button, the D key and the remote show the pack's, as
+/// Background only does.
+fn from_schedule(item: &ItemRef, schedule_entry: Option<&str>) -> bool {
+    schedule_entry.is_some() || matches!(item, ItemRef::DefaultSlide)
+}
+
+/// Where an item's content comes from (see [`from_schedule`]).
+fn source_for<'a>(inner: &'a Inner, item: &ItemRef, schedule_entry: Option<&str>) -> Src<'a> {
+    if from_schedule(item, schedule_entry) {
         inner.schedule_src()
     } else {
         inner.library_src()
-    };
-    build_presentation(&src, &item, options.as_ref())
+    }
 }
 
 /// The options of an entry of the open schedule, by id.
@@ -427,9 +440,14 @@ pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
 }
 
 pub fn live_view(inner: &Inner) -> LiveView {
+    live_view_with(inner, &schedule_entries(inner))
+}
+
+/// [`live_view`] with the open schedule's entries already worked out, so a
+/// step doesn't read the library's files for them twice.
+fn live_view_with(inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
     let live = &inner.live;
-    let schedule = schedule_entries(inner);
-    let next = match live.step_target(true, &schedule) {
+    let next = match live.step_target(true, schedule) {
         Step::Slide(i) => live.item.as_ref().and_then(|l| {
             l.presentation.slides.get(i).map(|s| NextView {
                 label: s.label.clone(),
@@ -466,8 +484,13 @@ pub fn live_view(inner: &Inner) -> LiveView {
 /// window. Called after every change, and only after an explicit operator
 /// action: nothing else changes the sanctuary screen.
 fn publish(app: &AppHandle, inner: &Inner) -> LiveView {
+    publish_with(app, inner, &schedule_entries(inner))
+}
+
+/// [`publish`] with the open schedule's entries already worked out.
+fn publish_with(app: &AppHandle, inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
     changed();
-    let view = live_view(inner);
+    let view = live_view_with(inner, schedule);
     let _ = app.emit_to(SANCTUARY, SHOW, &view.content);
     let _ = app.emit_to(STUDIO, LIVE_CHANGED, &view);
     view
@@ -513,7 +536,7 @@ pub fn go_to_schedule_entry(
         ));
     }
     go_to_entry(&mut inner, &schedule, index, false)?;
-    Ok(publish(&app, &inner))
+    Ok(publish_with(&app, &inner, &schedule))
 }
 
 /// Puts an item on the screen at `slide`.
@@ -527,11 +550,7 @@ pub async fn go_live(
 ) -> Result<LiveView, String> {
     let mut inner = state.lock();
     let options = entry_options(&inner, schedule_entry.as_deref());
-    let src = if schedule_entry.is_some() {
-        inner.schedule_src()
-    } else {
-        inner.library_src()
-    };
+    let src = source_for(&inner, &item, schedule_entry.as_deref());
     let presentation = build_presentation(&src, &item, options.as_ref())?;
     if presentation.slides.is_empty() {
         return Err("That item has nothing to show.".into());
@@ -605,9 +624,9 @@ pub async fn step(
         Step::ScheduleItem { index, last_slide } => {
             go_to_entry(&mut inner, &schedule, index, last_slide)?;
         }
-        Step::End => return Ok(live_view(&inner)),
+        Step::End => return Ok(live_view_with(&inner, &schedule)),
     }
-    Ok(publish(&app, &inner))
+    Ok(publish_with(&app, &inner, &schedule))
 }
 
 /// Next item (Shift+Right) or previous item (Shift+Left) in the schedule.
@@ -622,9 +641,9 @@ pub async fn step_item(
     match inner.live.item_step_target(forward, &schedule) {
         Some(index) => {
             go_to_entry(&mut inner, &schedule, index, false)?;
-            Ok(publish(&app, &inner))
+            Ok(publish_with(&app, &inner, &schedule))
         }
-        None => Ok(live_view(&inner)),
+        None => Ok(live_view_with(&inner, &schedule)),
     }
 }
 
@@ -697,4 +716,26 @@ pub async fn get_live_view(state: State<'_, AppState>) -> Result<LiveView, Strin
 #[tauri::command]
 pub async fn get_live(state: State<'_, AppState>) -> Result<OutputContent, String> {
     Ok(state.lock().live.content())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_default_slide_comes_from_the_service() {
+        // With a pack open, the service's source is the pack: the default
+        // slide comes from there whether it is sent from a schedule entry,
+        // the Default slide button, the D key or the remote.
+        assert!(from_schedule(&ItemRef::DefaultSlide, None));
+        assert!(from_schedule(&ItemRef::DefaultSlide, Some("e1")));
+    }
+
+    #[test]
+    fn a_part_of_the_schedule_comes_from_the_service_and_a_tab_item_from_the_library() {
+        let hymn = ItemRef::Hymn { number: 108 };
+        assert!(from_schedule(&hymn, Some("e1")));
+        assert!(!from_schedule(&hymn, None));
+        assert!(!from_schedule(&ItemRef::Announcements, None));
+    }
 }

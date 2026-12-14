@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.4.0. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.4.1. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |

@@ -267,7 +267,7 @@ const tabs: [Tab, string, IconName][] = [
 function setTab(id: Tab) {
   if (id === "announcements" && tab !== id) reloadAnnouncements();
   if (tab === "announcements" && id !== tab) leaveAnnouncementsTab();
-  if (id === "songs" && tab !== id) void searchSongs();
+  if (id === "songs" && tab !== id) void searchSongs(undefined, true);
   if (id === "media" && tab !== id) void reloadMedia();
   if (id === "freeform" && tab !== id) void reloadFreeform();
   if (id === "writings" && tab !== id) void reloadWritings();

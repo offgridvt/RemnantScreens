@@ -5,7 +5,7 @@
 //     transitions (look.ts)
 //   During the service: the Readings look-up page, the remote control and
 //     the CCLI usage report
-//   Help and updates: updates, crash reports and reporting a problem
+//   Help and updates: the user guides, updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api, type DisplayView, type ImportReport } from "../shared/api";
@@ -300,6 +300,30 @@ export function settingsTab(): HTMLElement {
       remoteSection(),
     ],
     help: () => [
+      h(
+        "section",
+        {},
+        h("h3", {}, "User guides"),
+        h(
+          "p",
+          { class: "hint" },
+          "The install and setup guide, the volunteer guide with step-by-step procedures, and the keyboard shortcuts, on the RemnantScreens wiki. They open in your web browser.",
+        ),
+        h(
+          "button",
+          {
+            class: "btn",
+            onclick: async () => {
+              try {
+                await api.openGuidesPage();
+              } catch (e) {
+                ctx.fail(e);
+              }
+            },
+          },
+          "User guides",
+        ),
+      ),
       h(
         "section",
         {},
