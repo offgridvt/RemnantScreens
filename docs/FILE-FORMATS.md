@@ -300,6 +300,33 @@ A reading: a passage pasted from a book. The file name is its handle (a schedule
 - In the app, a passage is pasted as text. A reference code at the end of a paragraph (`{AA 9.1}`, or `{The Acts of the Apostles 9.1}`), gives that paragraph its book, page and paragraph, and the app knows the codes of the common books (`AA`, `DA`, `GC`, `1T` to `9T`, `1SM` to `3SM` and others; `writings::BOOKS`). A code's paragraph may be a list too (`{Education 7.3,4,5}`), for a block that covers several. Paragraphs without a code take the paragraph numbers typed in the form in turn: one number, a range (`1-5`) or a list (`1, 3, 5`); the last block takes any numbers left over, and blocks after the numbers run out count on from the last one. Change shows the passage as text with a code after each paragraph.
 - At most 200,000 characters. The app writes the file atomically.
 
+## Packs (`*.rspack`, since 0.4.0)
+
+A pack is one schedule and every file it uses, made with **Pack…** and run with **Open a pack…**. It is a zip file named `.rspack`, laid out like a small library folder:
+
+```
+pack.json                      first in the zip
+library.json
+settings/look.json             if the library has one
+settings/church.json           if the library has one
+schedules/<the schedule>.rsched
+hymnal/...                     only the hymns the schedule uses
+songs/... writings/... freeform/... media/...    only what it uses
+announcements/...              when the schedule shows the announcements
+```
+
+`pack.json`:
+
+```json
+{ "kind": "RemnantScreens pack", "format": 1, "schedule": "2026-12-19.rsched", "appVersion": "0.4.0" }
+```
+
+- `kind` is always `RemnantScreens pack`, so that another zip file is not taken for a pack. `format` is 1; a pack with a higher number says it needs a newer version of the app. `schedule` is the schedule's file name inside `schedules/`. `appVersion` is the version that made it.
+- The backgrounds, logo and fonts that the look and the schedule's slides use go in too. A guest-slide folder goes in page by page. Pictures, videos and sounds are stored as they are; other files are compressed.
+- No computer settings, passwords, PINs, the remote's settings or the CCLI usage log go in. A YouTube item is only its link.
+- Files a schedule uses but the library doesn't have are left out and named in the status bar.
+- On opening, only plain relative paths are unpacked (no `..`, no absolute paths); anything else is skipped. The pack is unpacked into `open-packs/` in the app's local data folder and run from there. Save writes the pack file again from that folder (through `name.rspack.part`, renamed when complete); Save as writes a new one.
+
 ## Computer settings (`computer-settings.json`)
 
 Kept on each computer, not in the library, because each computer has different screens. macOS: `~/Library/Application Support/org.remnantscreens.app/`. Windows: `%APPDATA%\org.remnantscreens.app\`. Linux: `~/.config/org.remnantscreens.app/`.

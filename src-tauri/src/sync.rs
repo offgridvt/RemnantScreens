@@ -76,6 +76,10 @@ pub fn other_computer(inner: &Inner, path: &Path) -> Option<OpenMarker> {
 
 /// The full path of the open schedule, if one is open.
 fn open_path(inner: &Inner) -> Option<PathBuf> {
+    // A pack's schedule is this computer's own copy, so it gets no marker.
+    if inner.pack.is_some() {
+        return None;
+    }
     let library = inner.library.as_ref()?;
     let open = inner.schedule.as_ref()?;
     Some(open.path(library))
@@ -104,22 +108,26 @@ pub fn release(inner: &Inner) {
 
 /// The checks for the open schedule.
 pub fn check(inner: &Inner) -> SyncCheck {
-    let (Some(library), Some(open)) = (inner.library.as_ref(), inner.schedule.as_ref()) else {
+    let (Some(library), Some(open)) = (inner.schedule_library(), inner.schedule.as_ref()) else {
         return SyncCheck::default();
     };
-    let path = open.path(library);
-    let now_open = other_marker(&path, &computer_id(inner));
-    // Our marker went away (the other computer closed it and removed its
-    // own over ours); put ours back so a computer opening it later is warned.
-    if now_open.is_none() && !remnant_core::sync::marker_path(&path).exists() {
-        mark_open(inner);
-    }
-    let also_open = now_open.or_else(|| open.also_open.clone());
+    let also_open = if inner.pack.is_some() {
+        None
+    } else {
+        let path = open.path(library);
+        let now_open = other_marker(&path, &computer_id(inner));
+        // Our marker went away (the other computer closed it and removed its
+        // own over ours); put ours back so a computer opening it later is warned.
+        if now_open.is_none() && !remnant_core::sync::marker_path(&path).exists() {
+            mark_open(inner);
+        }
+        now_open.or_else(|| open.also_open.clone())
+    };
     let freeform_dir = library.freeform_dir();
     let announcements = library
         .announcements_dir()
         .join(remnant_core::announcements::PAGES_FILE);
-    let needed = needed_files_with(&open.schedule, &inner.look, &|item| {
+    let needed = needed_files_with(&open.schedule, inner.schedule_src().look, &|item| {
         let path = match item {
             ItemRef::Freeform { file } => remnant_core::freeform::set_path(&freeform_dir, file),
             ItemRef::Announcements => Ok(announcements.clone()),
@@ -169,8 +177,7 @@ fn request_download(path: &Path) {
 pub async fn download_files(state: State<'_, AppState>) -> Result<usize, String> {
     let inner = state.lock();
     let library = inner
-        .library
-        .as_ref()
+        .schedule_library()
         .ok_or("Choose a library folder first.")?;
     let waiting: Vec<PathBuf> = check(&inner)
         .files

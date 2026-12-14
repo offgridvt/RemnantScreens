@@ -2,7 +2,7 @@
 
 This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
 
-It is written for version 0.3.0. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+It is written for version 0.4.0. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
 
 Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
 
@@ -99,7 +99,7 @@ The RemnantScreens window has:
 
 - a **toolbar** at the top: the state of the sanctuary screen, **Turn output on**, **Default slide**, **Background only** and **Clear text**;
 - the **Order of service** panel on the left;
-- the **library tabs** in the middle: **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform** and **Settings**;
+- the **library tabs** in the middle: **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and **Settings**, which is the gear at the right end of the tabs;
 - the **Live** and **Next** previews on the right, with **◀ Previous** and **Next ▶**;
 - a **status bar** at the bottom with the app's messages.
 
@@ -113,7 +113,7 @@ The library folder holds everything the church makes in RemnantScreens. Decide f
 
 ### A folder on this computer
 
-1. Click the **Settings** tab, then **Library** in the menu on the left.
+1. Click the **Settings** tab (the gear at the right end of the tabs), then **Library** in the menu on the left.
 2. Click **Choose library folder…**.
 3. Choose an empty folder, for example a new folder named `RemnantScreens` in Documents, and click **Open** (on Windows, **Select Folder**).
 

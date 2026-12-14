@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.3.0. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.4.0. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -14,8 +14,9 @@ It is written for version 0.3.0. If a button has a different name in the app, pl
 | [6. Announcements, pictures and videos](#sop-6-announcements-pictures-and-videos) | During the week |
 | [7. Remote control from a phone or tablet](#sop-7-remote-control-from-a-phone-or-tablet) | When the speaker moves the slides |
 | [8. Backing up the library](#sop-8-backing-up-the-library) | Monthly, and after big changes |
-| [9. CCLI usage report](#sop-9-ccli-usage-report) | When the church reports song use |
-| [10. When something goes wrong](#sop-10-when-something-goes-wrong) | Keep it handy |
+| [9. Pack a service](#sop-9-pack-a-service) | To run a service on another computer, or as a spare |
+| [10. CCLI usage report](#sop-10-ccli-usage-report) | When the church reports song use |
+| [11. When something goes wrong](#sop-11-when-something-goes-wrong) | Keep it handy |
 
 ---
 
@@ -26,8 +27,8 @@ It is written for version 0.3.0. If a button has a different name in the app, pl
 **The studio window:**
 
 - **Toolbar** (top): whether the sanctuary screen is connected and showing, **Turn output on/off**, **Default slide**, **Background only** and **Clear text**.
-- **Order of service** (left): the schedule for the service, one part per line.
-- **Tabs** (middle): **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform** and **Settings**. Click something in a tab to look at its slides; nothing goes live.
+- **Order of service** (left): the schedule for the service, one part per line, with a small picture of each part's first slide.
+- **Tabs** (middle): **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and the gear at the right end, which is **Settings**. Each tab has a small picture beside its name. Click something in a tab to look at its slides; nothing goes live.
 - **Live** and **Next** (right): what the sanctuary screen shows now, and what comes next. **◀ Previous** and **Next ▶** move through the slides.
 - **Status bar** (bottom): the app's messages, and the remote control's address and PIN when it is on.
 
@@ -102,7 +103,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 ### Before the service (arrive 20 to 30 minutes early)
 
 1. Turn on the projector or TV, then the computer. Open RemnantScreens.
-2. Check the toolbar. It should say **Sanctuary:** and the screen's name. If it says *not connected*, see [SOP 10](#sop-10-when-something-goes-wrong).
+2. Check the toolbar. It should say **Sanctuary:** and the screen's name. If it says *not connected*, see [SOP 11](#sop-11-when-something-goes-wrong).
 3. Click **Turn output on**. The sanctuary screen shows the default slide. (If it is already on, the button says **Turn output off**; leave it.)
 4. In the Order of service panel, click today's schedule (the dates show as MM/DD/YYYY).
 5. Read any yellow warning at the top of the schedule:
@@ -298,7 +299,51 @@ Do this only if the library is lost or damaged, or to set up a computer from a b
 
 ---
 
-## SOP 9. CCLI usage report
+## SOP 9. Pack a service
+
+A pack is one file that holds one service: its order of service and every hymn, song, picture, video and announcement it uses, with the look of the slides. Use it to run the service on a computer that doesn't have the library, such as a guest speaker's laptop or a spare computer, or keep it on a USB stick in case the library's cloud folder doesn't sync in time.
+
+**Copyright.** A pack holds the words of the hymns and songs and the pictures and videos in the service. Give a pack to another church only where the copyright allows it, for example when both churches have their own CCLI license for the songs in it.
+
+### Make a pack
+
+1. Open the schedule (SOP 2) and check that every part is filled.
+2. Click **Pack…** at the top of the Order of service panel.
+3. Choose where to save it, such as a USB stick, and click **Save**. The file name is the schedule's name with `.rspack` at the end. With videos this can take a minute; the status bar says when it is done and how big the pack is.
+
+A pack has no passwords, PINs or computer settings in it. YouTube videos are only links, so they still need the internet where the pack is run.
+
+### Run a service from a pack
+
+1. On the other computer, open RemnantScreens. If a schedule is open, click **Close**.
+2. Click **Open a pack…** and choose the `.rspack` file. A computer with no library yet has the same button.
+3. The order of service opens with a gold bar at the top that names the pack. Run the service as usual (SOP 3).
+
+The service runs from the pack. Nothing is copied into the library, and the library is not changed. Hymns and songs show the pack's words, even if the library has a different version.
+
+### Change a packed service
+
+You can change the order of service in a pack the same way as any schedule (SOP 2). A part you add comes from this computer's library. If you empty a hymn and put the same hymn back from the Hymns tab, the pack now has the library's version of it.
+
+Changes stay in the pack, never in the library. The bar at the top says **Not saved** until you save them:
+
+- **Save** puts the changes into the pack file.
+- **Save as…** saves a copy as a new pack and leaves the first one as it was.
+
+The Announcements tab and the other tabs still edit the library, not the pack.
+
+### Close the pack
+
+Click **Close pack** to go back to the library. If there are changes that aren't saved, closing the pack or quitting RemnantScreens asks what to do:
+
+- **Save:** put the changes into the pack file.
+- **Save as…:** save them as a new pack.
+- **Don't save:** leave the pack as it was.
+- **Cancel:** stay in the pack.
+
+---
+
+## SOP 10. CCLI usage report
 
 When the church reports its song use to CCLI:
 
@@ -309,7 +354,7 @@ When the church reports its song use to CCLI:
 
 ---
 
-## SOP 10. When something goes wrong
+## SOP 11. When something goes wrong
 
 **First, press D.** The default slide goes up and the congregation sees nothing wrong while you sort it out.
 

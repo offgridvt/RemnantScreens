@@ -62,6 +62,15 @@ With the Mac connected to its own monitor and the sanctuary screen:
 25. **Remote in the status bar (0.3.0).** With the remote control on, the bar at the bottom of the window shows its address and PIN. Turn the remote off and they go away.
 26. **Settings pages (0.3.0).** Settings has a menu on the left with Library, Sanctuary screen, Look of the slides, During the service, and Help and updates. Each setting is on its page, and Settings reopens on the page you last used while the app is open.
 27. **Color boxes (0.3.0).** Pick a color for the words in Look of the slides, for the default slide, for red letters and for a freeform text box. Each color box shows the color picked, not white.
+28. **Back up the library (0.3.0).** Settings → Library → Back up library…: save the zip on the Desktop. The message at the bottom says how many files went in. Unzip it: inside is a `RemnantScreens Library` folder. Choose that folder in Settings → Library → Choose a different folder… and check that the hymns, schedules and pictures are all there, then choose your real library folder again.
+29. **New look (0.4.0).** In dark mode (System Settings → Appearance → Dark) the window is night blue with gold buttons; the Live screen and the part on the sanctuary screen have a gold frame. In light mode the window is light with the same gold. Text in every tab, box and menu is easy to read in both.
+30. **Tab icons (0.4.0).** Each tab has a small picture beside its name. Settings is a gear alone at the right end; holding the pointer over it says Settings. Empty lists (a search with no results, a library with no media) show a picture and a hint.
+31. **Slide pictures (0.4.0).** Each part of the order of service shows a small picture of its first slide. Make the window narrow: the pictures go away so the names have room.
+32. **Pack a service (0.4.0).** Open a schedule with a hymn, a song, a picture and a video in it. Click Pack… and save the pack on the Desktop. The message at the bottom says how many files went in and how big the pack is.
+33. **Open a pack (0.4.0).** Close the schedule, click Open a pack… and choose the pack. The order of service opens with a gold bar naming the pack, and the service runs as usual. Check in the Finder that nothing new appeared in the library folder. Close pack goes back to the library's schedules.
+34. **Change a pack (0.4.0).** Open the pack, empty a part and Put here a different hymn. The bar says Not saved. Save, Close pack, Open a pack… again: the new hymn is there. Save as… makes a second pack and leaves the first as it was. Pack a song, then change its words in the Songs tab: the opened pack still shows the old words. Empty that part and Put here the same song: now it shows the library's words.
+35. **The save question (0.4.0).** With unsaved changes in a pack, try Close pack, then the window's red button, then ⌘Q. Each asks Save, Save as…, Don't save or Cancel. Cancel keeps the app open with the pack; Don't save closes without changing the pack file.
+36. **A pack on another computer (0.4.0).** Copy a pack to a Windows PC or another Mac that has RemnantScreens but no library (or a different one). Open a pack… there runs the whole service, with the pictures, videos and the church's look. YouTube needs the internet.
 
 ## If the sanctuary output is in the wrong place
 
@@ -74,4 +83,3 @@ Quit RemnantScreens, then open Terminal and run:
 Turn the output on. Terminal prints a line starting with `[sanctuary]` that lists the display's size and position and the screens macOS reports. Copy that line into the issue.
 
 Please report anything odd as an issue on GitHub (Issues → New issue → Report a problem). Screenshots help, but leave out song words and church content.
-28. **Back up the library (0.3.0).** Settings → Library → Back up library…: save the zip on the Desktop. The message at the bottom says how many files went in. Unzip it: inside is a `RemnantScreens Library` folder. Choose that folder in Settings → Library → Choose a different folder… and check that the hymns, schedules and pictures are all there, then choose your real library folder again.

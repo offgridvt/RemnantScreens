@@ -212,6 +212,11 @@ impl Hymnal {
         self.hymns.get(&number)
     }
 
+    /// The file name of hymn `number` in the hymnal folder.
+    pub fn file_of(&self, number: u32) -> Option<&str> {
+        self.files.get(&number).map(String::as_str)
+    }
+
     fn summary(&self, number: u32) -> HymnSummary {
         HymnSummary {
             number,

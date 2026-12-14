@@ -4,6 +4,7 @@
 
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { slideList } from "./slide-list";
 
 let typed = "";
@@ -39,11 +40,7 @@ export function bibleTab(): HTMLElement {
   body.replaceChildren(
     ctx.selection?.item.kind === "passage"
       ? slideList("")
-      : h(
-          "div",
-          { class: "detail empty" },
-          "The King James Version is built in. Type a reference and press Enter. Long passages are split between verses onto several slides.",
-        ),
+      : emptyState("bible", "The King James Version is built in. Type a reference and press Enter. Long passages are split between verses onto several slides."),
   );
   return view;
 }

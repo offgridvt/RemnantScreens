@@ -10,7 +10,14 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
+## 0.4.0 - 2026-12-14
+
 ### Added
+
+- Pack: the order of service has a Pack… button that saves the open schedule and every file it uses as one `.rspack` file, for a USB stick or another computer. A pack holds the schedule, its hymns, songs, readings, pictures, videos, PDF slides, freeform slides and announcements, their backgrounds and fonts, the default slide's photo, logo and wording, the church name and the look of the slides. It holds no computer settings and no passwords. Files the schedule uses that can't be found are named and left out.
+- Open a pack…: runs a service straight from a pack, on any computer with RemnantScreens. Nothing is copied into the library, and the library is not changed. The tabs still show the library, and a part added to the pack's order of service comes in as the library has it. Changes stay in the pack until Save (back to the pack file) or Save as… (a new pack). Close pack goes back to the library's schedules. Closing the pack, opening another or quitting with changes not saved asks: Save, Save as, Don't save or Cancel.
+- A small picture of each part's first slide beside it in the order of service.
+- An icon beside the name of each tab, and a faint icon over the hint in an empty list.
 
 - docs/INSTALL-AND-SETUP.md: installing RemnantScreens on a Mac or Windows PC (with the warnings an unsigned app gets), connecting the sanctuary screen, choosing a local or cloud library folder kept on the computer, the church details and hymnal, the look of the slides, the remote control, the order of service template, a first backup and a second computer.
 - docs/VOLUNTEER-GUIDE.md: step-by-step procedures for volunteers new to the app: finding your way around, preparing the schedule, running the service, hymns and songs, Bible passages and readings, announcements and media, the remote control, backing up and restoring the library, the CCLI report, and what to do when something goes wrong.
@@ -18,10 +25,13 @@ What comes next is listed under [Next steps](README.md#next-steps) in the README
 
 ### Changed
 
+- A new look from the app's icon: night blue panels and a warm dawn gold in place of the standard blue, in dark mode; light mode keeps light panels with the same gold. The part of the service that is live and the Live screen are framed in gold.
+- The Settings tab is a gear at the end of the tabs (named Settings for screen readers and in its tooltip).
 - The remote control's PIN page says the PIN is at the bottom of the RemnantScreens window, or in Settings → During the service → Remote control.
 
 ### Fixed
 
+- In dark mode, the box for typing freeform and announcement words had a white background under light words.
 - The Release workflow finds the installers inside the folders their artifacts keep. Before, it tried to attach the folders, and the first draft release had no files.
 
 ## 0.3.0 - 2026-12-13

@@ -1,0 +1,595 @@
+//! Packs: one schedule and every file it uses, as one `.rspack` file, for a
+//! USB stick or another computer.
+//!
+//! A pack is a zip. Inside, the files sit at the same places as in a
+//! library folder (`library.json`, `settings/look.json`, `schedules/…`,
+//! `hymnal/…`, `songs/…`, `media/…` and so on), plus `pack.json`, which
+//! names the schedule. Opening a pack unpacks it into a folder of its own,
+//! which then works like a small library holding only that service; the
+//! church's library is not touched. See docs/FILE-FORMATS.md.
+//!
+//! A pack holds no computer settings and no secrets: only the look of the
+//! slides, the church's name and wording, the schedule and its files.
+
+use std::collections::BTreeSet;
+use std::fs::{self, File};
+use std::io::{self, BufWriter, Read, Write};
+use std::path::{Component, Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
+
+use crate::announcements;
+use crate::freeform::{self, FreeformSet};
+use crate::hymnal::Hymnal;
+use crate::items::ItemRef;
+use crate::library::LIBRARY_FILE;
+use crate::look::Look;
+use crate::schedule::Schedule;
+use crate::sync::needed_files_with;
+
+/// The file extension of a pack.
+pub const PACK_EXTENSION: &str = "rspack";
+/// The file inside a pack that says what it is.
+pub const PACK_INFO: &str = "pack.json";
+/// The pack format this version writes and reads.
+pub const PACK_FORMAT: u32 = 1;
+
+/// `pack.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackInfo {
+    /// Always "RemnantScreens pack", so another zip is not taken for one.
+    pub kind: String,
+    pub format: u32,
+    /// The schedule's file name inside `schedules/`.
+    pub schedule: String,
+    /// The version of the app that made it.
+    pub app_version: String,
+}
+
+const PACK_KIND: &str = "RemnantScreens pack";
+
+/// What went into a pack.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackReport {
+    /// Files in the pack, `pack.json` not counted.
+    pub files: usize,
+    /// Their size before compressing, in bytes.
+    pub bytes: u64,
+    /// Files the schedule uses that could not be found or read, relative to
+    /// the library. The pack is made without them, and the parts that use
+    /// them show as missing, as they would in the library.
+    pub missing: Vec<String>,
+}
+
+/// Files that are already compressed are stored as they are.
+const STORED: &[&str] = &[
+    "jpg", "jpeg", "png", "gif", "webp", "heic", "mp4", "m4v", "mov", "webm", "mkv", "avi", "mp3",
+    "m4a", "aac", "ogg", "zip", "pdf", "woff", "woff2",
+];
+
+/// The files, relative to the library folder at `root`, that the schedule
+/// `schedules/<schedule_file>` needs: the schedule itself, the library's
+/// own file, the look and the church settings, the hymns, songs, readings,
+/// pictures, videos, guest slides, freeform slides and announcement pages
+/// it uses, and the backgrounds, logo and fonts of their look. A guest
+/// slide folder is listed page by page. Files that are not there are
+/// listed too; [`write_pack`] reports them as missing.
+pub fn pack_files(root: &Path, schedule_file: &str) -> Result<Vec<String>, String> {
+    let schedule_rel = format!("schedules/{schedule_file}");
+    let schedule = Schedule::load(&root.join(&schedule_rel)).map_err(|e| e.to_string())?;
+    let look = Look::load(&root.join("settings/look.json")).unwrap_or_default();
+    let mut files = BTreeSet::new();
+    files.insert(LIBRARY_FILE.to_string());
+    files.insert(schedule_rel);
+    for optional in ["settings/look.json", "settings/church.json"] {
+        if root.join(optional).is_file() {
+            files.insert(optional.to_string());
+        }
+    }
+    let items: Vec<&ItemRef> = schedule
+        .entries
+        .iter()
+        .filter_map(|e| e.item.as_ref())
+        .collect();
+    if items.iter().any(|i| matches!(i, ItemRef::Hymn { .. })) {
+        let hymnal = Hymnal::load(&root.join("hymnal")).unwrap_or_default();
+        for item in &items {
+            if let ItemRef::Hymn { number } = item {
+                if let Some(file) = hymnal.file_of(*number) {
+                    files.insert(format!("hymnal/{file}"));
+                }
+            }
+        }
+    }
+    if items.iter().any(|i| matches!(i, ItemRef::Announcements)) {
+        for name in [announcements::PAGES_FILE, "announcements.json"] {
+            let rel = format!("announcements/{name}");
+            if root.join(&rel).is_file() {
+                files.insert(rel);
+            }
+        }
+    }
+    let set_files = |item: &ItemRef| {
+        let path = match item {
+            ItemRef::Freeform { file } => freeform::set_path(&root.join(freeform::FOLDER), file),
+            ItemRef::Announcements => {
+                Ok(root.join("announcements").join(announcements::PAGES_FILE))
+            }
+            _ => return Vec::new(),
+        };
+        path.and_then(|p| FreeformSet::load(&p))
+            .map(|set| set.files())
+            .unwrap_or_default()
+    };
+    for path in needed_files_with(&schedule, &look, &set_files).into_keys() {
+        if !safe_relative(&path) {
+            continue;
+        }
+        let full = root.join(&path);
+        if full.is_dir() {
+            // Guest slides: the pages in the folder.
+            if let Ok(read) = fs::read_dir(&full) {
+                for entry in read.filter_map(|e| e.ok()) {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if !name.starts_with('.') && entry.file_type().is_ok_and(|t| t.is_file()) {
+                        files.insert(format!("{path}/{name}"));
+                    }
+                }
+            }
+        } else {
+            files.insert(path);
+        }
+    }
+    Ok(files.into_iter().collect())
+}
+
+/// Packs the schedule `schedules/<schedule_file>` of the library folder at
+/// `root`, with every file it uses, into `dest`. The pack is written next
+/// to `dest` first and renamed into place when complete, so a pack that
+/// fails part way never leaves a broken file, and saving over the pack
+/// that is open is safe.
+pub fn write_pack(
+    root: &Path,
+    schedule_file: &str,
+    dest: &Path,
+    app_version: &str,
+) -> Result<PackReport, String> {
+    let is_pack = dest
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(PACK_EXTENSION));
+    if !is_pack {
+        return Err(format!(
+            "A pack can only be saved as a .{PACK_EXTENSION} file."
+        ));
+    }
+    let files = pack_files(root, schedule_file)?;
+    let info = PackInfo {
+        kind: PACK_KIND.into(),
+        format: PACK_FORMAT,
+        schedule: schedule_file.to_string(),
+        app_version: app_version.to_string(),
+    };
+    let part = dest.with_extension(format!("{PACK_EXTENSION}.part"));
+    match write_zip(root, &files, &info, &part) {
+        Ok(report) => {
+            fs::rename(&part, dest).map_err(|e| {
+                let _ = fs::remove_file(&part);
+                format!("Couldn't save the pack: {e}")
+            })?;
+            Ok(report)
+        }
+        Err(e) => {
+            let _ = fs::remove_file(&part);
+            Err(format!("Couldn't save the pack: {e}"))
+        }
+    }
+}
+
+fn write_zip(
+    root: &Path,
+    files: &[String],
+    info: &PackInfo,
+    part: &Path,
+) -> io::Result<PackReport> {
+    let mut zip = ZipWriter::new(BufWriter::new(File::create(part)?));
+    let mut report = PackReport {
+        files: 0,
+        bytes: 0,
+        missing: Vec::new(),
+    };
+    let json = serde_json::to_string_pretty(info).expect("pack info serializes");
+    zip.start_file(PACK_INFO, SimpleFileOptions::default())?;
+    zip.write_all(json.as_bytes())?;
+    for rel in files {
+        let full = root.join(rel);
+        let Ok(mut file) = File::open(&full) else {
+            report.missing.push(rel.clone());
+            continue;
+        };
+        let meta = file.metadata()?;
+        if !meta.is_file() {
+            report.missing.push(rel.clone());
+            continue;
+        }
+        let stored = Path::new(rel)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| STORED.iter().any(|s| s.eq_ignore_ascii_case(e)));
+        let options = SimpleFileOptions::default()
+            .compression_method(if stored {
+                CompressionMethod::Stored
+            } else {
+                CompressionMethod::Deflated
+            })
+            .large_file(meta.len() >= u32::MAX as u64);
+        zip.start_file(rel.as_str(), options)?;
+        match io::copy(&mut file, &mut zip) {
+            Ok(n) => {
+                report.files += 1;
+                report.bytes += n;
+            }
+            Err(e) => {
+                return Err(io::Error::new(
+                    e.kind(),
+                    format!("{rel} could not be read ({e})"),
+                ))
+            }
+        }
+    }
+    zip.finish()?.flush()?;
+    Ok(report)
+}
+
+/// A path relative to the library that stays inside it.
+fn safe_relative(path: &str) -> bool {
+    let p = Path::new(path);
+    !path.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))
+}
+
+/// Unpacks the pack at `pack` into `dest`, which is emptied first, and
+/// returns what `pack.json` says. Only plain files at plain paths inside
+/// `dest` are unpacked; anything else in the zip is left out.
+pub fn open_pack(pack: &Path, dest: &Path) -> Result<PackInfo, String> {
+    let not_a_pack = || "That file is not a RemnantScreens pack.".to_string();
+    let file = File::open(pack).map_err(|e| format!("Couldn't open the pack: {e}"))?;
+    let mut zip = ZipArchive::new(file).map_err(|_| not_a_pack())?;
+    let info: PackInfo = {
+        let mut entry = zip.by_name(PACK_INFO).map_err(|_| not_a_pack())?;
+        let mut text = String::new();
+        entry.read_to_string(&mut text).map_err(|_| not_a_pack())?;
+        serde_json::from_str(&text).map_err(|_| not_a_pack())?
+    };
+    if info.kind != PACK_KIND {
+        return Err(not_a_pack());
+    }
+    if info.format > PACK_FORMAT {
+        return Err(
+            "This pack was made by a newer version of RemnantScreens. Update the app to open it."
+                .into(),
+        );
+    }
+    if !safe_relative(&info.schedule) || info.schedule.contains('/') {
+        return Err(not_a_pack());
+    }
+    if dest.exists() {
+        fs::remove_dir_all(dest).map_err(|e| format!("Couldn't clear the pack folder: {e}"))?;
+    }
+    fs::create_dir_all(dest).map_err(|e| format!("Couldn't make the pack folder: {e}"))?;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i).map_err(|_| not_a_pack())?;
+        if !entry.is_file() || entry.name().is_ok_and(|n| n == PACK_INFO) {
+            continue;
+        }
+        let Some(rel) = entry.enclosed_name() else {
+            continue;
+        };
+        if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+            continue;
+        }
+        let out: PathBuf = dest.join(&rel);
+        if let Some(dir) = out.parent() {
+            fs::create_dir_all(dir).map_err(|e| format!("Couldn't unpack the pack: {e}"))?;
+        }
+        let mut target =
+            File::create(&out).map_err(|e| format!("Couldn't unpack the pack: {e}"))?;
+        io::copy(&mut entry, &mut target).map_err(|e| format!("Couldn't unpack the pack: {e}"))?;
+    }
+    if !dest.join(LIBRARY_FILE).is_file() || !dest.join("schedules").join(&info.schedule).is_file()
+    {
+        return Err(not_a_pack());
+    }
+    Ok(info)
+}
+
+/// Copies the file at `rel` from the library folder `from` into the pack
+/// folder `to`, replacing what is there. A guest slide folder is copied
+/// page by page, and its old pages are removed first. Missing files are
+/// skipped.
+pub fn copy_in(from: &Path, to: &Path, rel: &str) -> io::Result<()> {
+    if !safe_relative(rel) {
+        return Ok(());
+    }
+    let source = from.join(rel);
+    let target = to.join(rel);
+    if source.is_dir() {
+        if target.is_dir() {
+            fs::remove_dir_all(&target)?;
+        }
+        fs::create_dir_all(&target)?;
+        for entry in fs::read_dir(&source)?.filter_map(|e| e.ok()) {
+            let name = entry.file_name();
+            if !name.to_string_lossy().starts_with('.') && entry.file_type()?.is_file() {
+                fs::copy(entry.path(), target.join(name))?;
+            }
+        }
+    } else if source.is_file() {
+        if let Some(dir) = target.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fs::copy(&source, &target)?;
+    }
+    Ok(())
+}
+
+/// Brings `item` from the library folder `library` into the pack folder
+/// `pack`, as the library has it now, replacing the pack's own copy: its
+/// file (for a hymn, the hymnal file for that number, after removing the
+/// pack's own file for it) and the pictures and fonts inside freeform
+/// slides or announcement pages.
+pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<()> {
+    match item {
+        ItemRef::Hymn { number } => {
+            let Some(file) = Hymnal::load(&library.join("hymnal"))
+                .ok()
+                .and_then(|h| h.file_of(*number).map(str::to_string))
+            else {
+                return Ok(());
+            };
+            if let Ok(own) = Hymnal::load(&pack.join("hymnal")) {
+                if let Some(old) = own.file_of(*number) {
+                    fs::remove_file(pack.join("hymnal").join(old))?;
+                }
+            }
+            copy_in(library, pack, &format!("hymnal/{file}"))
+        }
+        ItemRef::Song { file } => copy_in(library, pack, &format!("songs/{file}")),
+        ItemRef::Media { path } | ItemRef::Deck { path } => copy_in(library, pack, path),
+        ItemRef::Writing { file } => copy_in(
+            library,
+            pack,
+            &format!("{}/{file}", crate::writings::FOLDER),
+        ),
+        ItemRef::Freeform { file } => {
+            let rel = format!("{}/{file}", freeform::FOLDER);
+            copy_in(library, pack, &rel)?;
+            set_files_in(library, pack, &library.join(&rel))
+        }
+        ItemRef::Announcements => {
+            for name in [announcements::PAGES_FILE, "announcements.json"] {
+                copy_in(library, pack, &format!("announcements/{name}"))?;
+            }
+            let pages = library
+                .join("announcements")
+                .join(announcements::PAGES_FILE);
+            set_files_in(library, pack, &pages)
+        }
+        ItemRef::DefaultSlide | ItemRef::Passage { .. } => Ok(()),
+    }
+}
+
+fn set_files_in(library: &Path, pack: &Path, set: &Path) -> io::Result<()> {
+    if let Ok(set) = FreeformSet::load(set) {
+        for rel in set.files() {
+            copy_in(library, pack, &rel)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schedule::ScheduleEntry;
+
+    fn entry(label: &str, item: ItemRef) -> ScheduleEntry {
+        ScheduleEntry::new(label, Some(item))
+    }
+
+    /// A library with two hymns, a song, a picture, a guest slide folder and
+    /// a background, and a schedule that uses some of them.
+    fn library() -> (tempfile::TempDir, PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("lib");
+        crate::library::Library::create(&root, "0.4.0").unwrap();
+        fs::write(
+            root.join("hymnal/024 - Lift Up the Trumpet.txt"),
+            "Lift Up the Trumpet\n\nVerse 1\nLift up the trumpet\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("hymnal/100 - Morning Light.txt"),
+            "Morning Light\n\nVerse 1\nMorning light is here\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("songs/Amazing Grace.txt"),
+            "Amazing Grace\n\nVerse 1\nAmazing grace\n",
+        )
+        .unwrap();
+        fs::create_dir_all(root.join("media/Guest")).unwrap();
+        fs::write(root.join("media/Guest/page-001.png"), b"png").unwrap();
+        fs::write(root.join("media/Guest/.DS_Store"), b"mac").unwrap();
+        fs::write(root.join("media/photo.jpg"), b"jpg").unwrap();
+        fs::write(root.join("media/unused.jpg"), b"jpg").unwrap();
+        fs::write(root.join("backgrounds/sky.jpg"), b"sky").unwrap();
+        let look = Look {
+            backgrounds: crate::look::Backgrounds {
+                songs: Some("backgrounds/sky.jpg".into()),
+                ..Default::default()
+            },
+            ..Look::default()
+        };
+        crate::library::write_json(&root.join("settings/look.json"), &look).unwrap();
+        let mut schedule = Schedule::new("Sabbath", "2026-12-19");
+        schedule.entries = vec![
+            entry("Opening hymn", ItemRef::Hymn { number: 24 }),
+            entry(
+                "Song",
+                ItemRef::Song {
+                    file: "Amazing Grace.txt".into(),
+                },
+            ),
+            entry(
+                "Photo",
+                ItemRef::Media {
+                    path: "media/photo.jpg".into(),
+                },
+            ),
+            entry(
+                "Guest",
+                ItemRef::Deck {
+                    path: "media/Guest".into(),
+                },
+            ),
+            entry(
+                "Gone",
+                ItemRef::Media {
+                    path: "media/gone.mp4".into(),
+                },
+            ),
+        ];
+        schedule
+            .save(&root.join("schedules/2026-12-19 Sabbath.rsched"))
+            .unwrap();
+        (tmp, root)
+    }
+
+    fn names(pack: &Path) -> Vec<String> {
+        let mut zip = ZipArchive::new(File::open(pack).unwrap()).unwrap();
+        let mut names: Vec<String> = zip.file_names().map(|n| n.unwrap().to_string()).collect();
+        names.sort();
+        let _ = zip.by_name(PACK_INFO).unwrap();
+        names
+    }
+
+    #[test]
+    fn a_pack_holds_the_schedule_and_only_the_files_it_uses() {
+        let (tmp, root) = library();
+        let dest = tmp.path().join("Sabbath.rspack");
+        let report = write_pack(&root, "2026-12-19 Sabbath.rsched", &dest, "0.4.0").unwrap();
+        assert_eq!(report.missing, ["media/gone.mp4"]);
+        assert_eq!(
+            names(&dest),
+            [
+                "backgrounds/sky.jpg",
+                "hymnal/024 - Lift Up the Trumpet.txt",
+                "library.json",
+                "media/Guest/page-001.png",
+                "media/photo.jpg",
+                "pack.json",
+                "schedules/2026-12-19 Sabbath.rsched",
+                "settings/look.json",
+                "songs/Amazing Grace.txt",
+            ]
+        );
+        assert_eq!(report.files, 8);
+        assert!(!tmp.path().join("Sabbath.rspack.part").exists());
+    }
+
+    #[test]
+    fn a_pack_opens_into_a_folder_of_its_own() {
+        let (tmp, root) = library();
+        let dest = tmp.path().join("Sabbath.rspack");
+        write_pack(&root, "2026-12-19 Sabbath.rsched", &dest, "0.4.0").unwrap();
+        let work = tmp.path().join("open");
+        fs::create_dir_all(&work).unwrap();
+        fs::write(work.join("left over.txt"), b"old").unwrap();
+        let info = open_pack(&dest, &work).unwrap();
+        assert_eq!(info.schedule, "2026-12-19 Sabbath.rsched");
+        assert!(!work.join("left over.txt").exists());
+        let library = crate::library::Library::open(&work).unwrap();
+        let hymnal = Hymnal::load(&library.hymnal_dir()).unwrap();
+        assert_eq!(hymnal.len(), 1);
+        assert!(hymnal.get(24).is_some());
+        assert!(work.join("media/Guest/page-001.png").is_file());
+        // Packing the opened pack again gives the same files.
+        let again = tmp.path().join("Again.rspack");
+        write_pack(&work, &info.schedule, &again, "0.4.0").unwrap();
+        assert_eq!(names(&again), names(&dest));
+    }
+
+    #[test]
+    fn only_a_pack_opens() {
+        let tmp = tempfile::tempdir().unwrap();
+        let other = tmp.path().join("other.rspack");
+        fs::write(&other, b"not a zip").unwrap();
+        let err = open_pack(&other, &tmp.path().join("open")).unwrap_err();
+        assert!(err.contains("not a RemnantScreens pack"), "{err}");
+        assert!(
+            write_pack(tmp.path(), "x.rsched", &tmp.path().join("x.zip"), "0.4.0")
+                .unwrap_err()
+                .contains(".rspack")
+        );
+    }
+
+    #[test]
+    fn unsafe_paths_in_a_pack_are_left_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let pack = tmp.path().join("bad.rspack");
+        {
+            let mut zip = ZipWriter::new(File::create(&pack).unwrap());
+            let info = PackInfo {
+                kind: PACK_KIND.into(),
+                format: PACK_FORMAT,
+                schedule: "s.rsched".into(),
+                app_version: "0.4.0".into(),
+            };
+            zip.start_file(PACK_INFO, SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(serde_json::to_string(&info).unwrap().as_bytes())
+                .unwrap();
+            for name in ["library.json", "schedules/s.rsched", "../escape.txt"] {
+                zip.start_file(name, SimpleFileOptions::default()).unwrap();
+                zip.write_all(b"{}").unwrap();
+            }
+            zip.finish().unwrap();
+        }
+        let work = tmp.path().join("open");
+        open_pack(&pack, &work).unwrap();
+        assert!(!tmp.path().join("escape.txt").exists());
+        assert!(work.join("schedules/s.rsched").is_file());
+    }
+
+    #[test]
+    fn an_item_added_from_the_library_replaces_the_packs_own_copy() {
+        let (tmp, root) = library();
+        let dest = tmp.path().join("Sabbath.rspack");
+        write_pack(&root, "2026-12-19 Sabbath.rsched", &dest, "0.4.0").unwrap();
+        let work = tmp.path().join("open");
+        open_pack(&dest, &work).unwrap();
+        // The pack's hymn 24 was edited and renamed in the pack.
+        fs::remove_file(work.join("hymnal/024 - Lift Up the Trumpet.txt")).unwrap();
+        fs::write(
+            work.join("hymnal/024 - Edited.txt"),
+            "Edited\n\nVerse 1\nChanged words\n",
+        )
+        .unwrap();
+        bring_item_in(&root, &work, &ItemRef::Hymn { number: 24 }).unwrap();
+        let hymnal = Hymnal::load(&work.join("hymnal")).unwrap();
+        assert!(hymnal.problems.is_empty());
+        assert_eq!(hymnal.get(24).unwrap().title, "Lift Up the Trumpet");
+        // A hymn the pack did not have comes in too.
+        bring_item_in(&root, &work, &ItemRef::Hymn { number: 100 }).unwrap();
+        assert!(Hymnal::load(&work.join("hymnal"))
+            .unwrap()
+            .get(100)
+            .is_some());
+        // And the library itself is untouched.
+        assert!(root.join("hymnal/024 - Lift Up the Trumpet.txt").is_file());
+        assert!(!root.join("hymnal/024 - Edited.txt").exists());
+    }
+}

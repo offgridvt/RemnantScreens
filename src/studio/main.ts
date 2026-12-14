@@ -32,6 +32,7 @@ import { videoControls } from "./video-controls";
 import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
 import { remoteBadge, startRemoteBadge } from "./remote-settings";
+import { icon, type IconName } from "./icons";
 import "./studio.css";
 
 type Tab = "hymns" | "songs" | "bible" | "writings" | "announcements" | "media" | "freeform" | "settings";
@@ -251,15 +252,16 @@ function renderLive(view: LiveView | null) {
 
 // ---------- tabs ----------
 
-const tabs: [Tab, string][] = [
-  ["hymns", "Hymns"],
-  ["songs", "Songs"],
-  ["bible", "Bible"],
-  ["writings", "Readings"],
-  ["announcements", "Announcements"],
-  ["media", "Media"],
-  ["freeform", "Freeform"],
-  ["settings", "Settings"],
+// Each tab has an icon beside its name; Settings is a gear alone, at the end.
+const tabs: [Tab, string, IconName][] = [
+  ["hymns", "Hymns", "hymns"],
+  ["songs", "Songs", "songs"],
+  ["bible", "Bible", "bible"],
+  ["writings", "Readings", "readings"],
+  ["announcements", "Announcements", "announcements"],
+  ["media", "Media", "media"],
+  ["freeform", "Freeform", "freeform"],
+  ["settings", "Settings", "settings"],
 ];
 
 function setTab(id: Tab) {
@@ -276,9 +278,22 @@ function setTab(id: Tab) {
 
 function renderTabs() {
   tabBar.replaceChildren(
-    ...tabs.map(([id, label]) =>
-      h("button", { class: `tab ${tab === id ? "active" : ""} ${id === "settings" ? "end" : ""}`, onclick: () => setTab(id) }, label),
-    ),
+    ...tabs.map(([id, label, name]) => {
+      const gear = id === "settings";
+      const button = h(
+        "button",
+        {
+          class: `tab ${tab === id ? "active" : ""} ${gear ? "end icon-only" : ""}`,
+          title: gear ? label : undefined,
+          "aria-label": gear ? label : undefined,
+          "aria-current": tab === id ? "page" : undefined,
+          onclick: () => setTab(id),
+        },
+        gear ? null : h("span", {}, label),
+      );
+      button.prepend(icon(name, gear ? 18 : 15));
+      return button;
+    }),
   );
 }
 

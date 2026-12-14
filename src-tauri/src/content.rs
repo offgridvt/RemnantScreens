@@ -121,7 +121,7 @@ pub async fn add_song_files(
 /// The announcement pages (a freeform set).
 #[tauri::command]
 pub async fn get_announcements(state: State<'_, AppState>) -> Result<FreeformSet, String> {
-    load_announcements(&state.lock())
+    load_announcements(&state.lock().library_src())
 }
 
 /// Saves the announcement pages. What is live doesn't change until the

@@ -4,6 +4,7 @@
 import { api, type HymnSummary } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { draggable } from "./drag";
 import { slideList } from "./slide-list";
 
@@ -40,8 +41,8 @@ const view = h("div", { class: "split" }, h("div", { class: "pane" }, search, li
 
 export function hymnsTab(): HTMLElement {
   const lib = ctx.overview?.library;
-  if (!lib) return h("div", { class: "empty" }, "Choose a library folder in Settings to begin.");
-  if (lib.hymnCount === 0) return h("div", { class: "empty" }, "No hymns yet. Import your hymnal folder in Settings.");
+  if (!lib) return emptyState("hymns", "Choose a library folder in Settings to begin.");
+  if (lib.hymnCount === 0) return emptyState("hymns", "No hymns yet. Import your hymnal folder in Settings.");
   const selected = ctx.selection?.item.kind === "hymn" ? ctx.selection.item.number : null;
   list.replaceChildren(
     ...results.map((hm) =>
@@ -61,7 +62,7 @@ export function hymnsTab(): HTMLElement {
     ),
   );
   detail.replaceChildren(
-    ctx.selection?.item.kind === "hymn" ? slideList("") : h("div", { class: "detail empty" }, "Pick a hymn to see its verses."),
+    ctx.selection?.item.kind === "hymn" ? slideList("") : emptyState("hymns", "Pick a hymn to see its verses."),
   );
   return view;
 }

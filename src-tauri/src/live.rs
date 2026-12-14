@@ -23,11 +23,11 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::output_window::{LIVE_CHANGED, SANCTUARY, SHOW, STUDIO};
-use crate::state::{AppState, Inner};
+use crate::state::{AppState, Inner, Src};
 
 /// A library path as a full path on this computer, for the renderer.
-fn full_path(inner: &Inner, relative: Option<&str>) -> Option<String> {
-    let library = inner.library.as_ref()?;
+fn full_path(src: &Src, relative: Option<&str>) -> Option<String> {
+    let library = src.library.as_ref()?;
     let path = library.resolve(relative?)?;
     Some(path.to_string_lossy().into_owned())
 }
@@ -35,22 +35,22 @@ fn full_path(inner: &Inner, relative: Option<&str>) -> Option<String> {
 /// Builds the slides for an item, with the background and transition for
 /// its kind of content, or the schedule entry's own if it has them.
 pub fn build_presentation(
-    inner: &Inner,
+    src: &Src,
     item: &ItemRef,
     options: Option<&EntryOptions>,
 ) -> Result<Presentation, String> {
     let kind = item.content_kind();
-    let look = &inner.look;
+    let look = &src.look;
     let text_style = options
         .and_then(|o| o.text_style.as_ref())
         .unwrap_or_else(|| look.text_styles.for_kind(kind));
     let background = options
         .and_then(|o| o.background.as_deref())
         .or_else(|| look.background_for(kind));
-    let mut presentation = build_slides(inner, item, text_style, background)?;
+    let mut presentation = build_slides(src, item, text_style, background)?;
     if kind != ContentKind::Announcements {
         // Announcement slides may each have their own style, set already.
-        let mut words = text_look(inner, text_style);
+        let mut words = text_look(src, text_style);
         if kind == ContentKind::Bible && look.red_letters.on {
             words.red_color = look.red_letters.safe_color();
         }
@@ -69,20 +69,20 @@ pub fn build_presentation(
         presentation.set_footer_spot(look.writing_reference);
     }
     let style = SlideStyle {
-        background: full_path(inner, background),
+        background: full_path(src, background),
         transition: options
             .and_then(|o| o.transition)
             .unwrap_or_else(|| look.transitions.for_kind(kind)),
     };
     presentation.set_style(&style);
-    if let Some(song) = song_of(inner, item) {
+    if let Some(song) = song_of(src, item) {
         let hidden = options.is_some_and(|o| o.hide_credit);
         let placement = if hidden {
             CreditPlacement::Off
         } else {
             look.credit_placement
         };
-        let license = inner
+        let license = src
             .library
             .as_ref()
             .and_then(|l| l.church_settings().ok())
@@ -94,10 +94,10 @@ pub fn build_presentation(
 }
 
 /// The song behind an item, if it is a hymn or song.
-fn song_of<'a>(inner: &'a Inner, item: &ItemRef) -> Option<&'a remnant_core::song::Song> {
+fn song_of<'a>(src: &'a Src<'a>, item: &ItemRef) -> Option<&'a remnant_core::song::Song> {
     match item {
-        ItemRef::Hymn { number } => inner.hymnal.get(*number),
-        ItemRef::Song { file } => inner.songbook.get(file),
+        ItemRef::Hymn { number } => src.hymnal.get(*number),
+        ItemRef::Song { file } => src.songbook.get(file),
         _ => None,
     }
 }
@@ -105,8 +105,8 @@ fn song_of<'a>(inner: &'a Inner, item: &ItemRef) -> Option<&'a remnant_core::son
 /// Notes in the CCLI usage log that a song went live today. Songs without a
 /// CCLI song number are not noted, and a song counts once a day. A failure
 /// here never stops the song from showing.
-fn record_usage(inner: &Inner, item: &ItemRef) {
-    let (Some(library), Some(song)) = (inner.library.as_ref(), song_of(inner, item)) else {
+fn record_usage(inner: &Inner, src: &Src, item: &ItemRef) {
+    let (Some(library), Some(song)) = (inner.library.as_ref(), song_of(src, item)) else {
         return;
     };
     if song.credits.ccli_song_number.is_none() {
@@ -126,25 +126,25 @@ fn record_usage(inner: &Inner, item: &ItemRef) {
 }
 
 /// A text style for the renderer, with the font file as a full path.
-fn text_look(inner: &Inner, style: &TextStyle) -> remnant_core::output::TextLook {
-    style.text_look(|p| full_path(inner, Some(p)))
+fn text_look(src: &Src, style: &TextStyle) -> remnant_core::output::TextLook {
+    style.text_look(|p| full_path(src, Some(p)))
 }
 
 /// `background` is the usual background for the item (the schedule entry's
 /// own, if it has one); announcement pages that use the usual background
 /// take it.
 fn build_slides(
-    inner: &Inner,
+    src: &Src,
     item: &ItemRef,
     style: &TextStyle,
     background: Option<&str>,
 ) -> Result<Presentation, String> {
     let area = style.text_box(TextBox::SLIDE);
-    let title = inner.look.song_title;
+    let title = src.look.song_title;
     match item {
         ItemRef::DefaultSlide => {
-            let d = &inner.look.default_slide;
-            let church = inner
+            let d = &src.look.default_slide;
+            let church = src
                 .library
                 .as_ref()
                 .and_then(|l| l.church_settings().ok())
@@ -158,15 +158,15 @@ fn build_slides(
             Ok(default_slide_laid_out(
                 &heading,
                 &d.wording,
-                full_path(inner, d.logo.as_deref()),
-                full_path(inner, d.font.as_deref()),
+                full_path(src, d.logo.as_deref()),
+                full_path(src, d.font.as_deref()),
                 &d.color,
                 d.layout.as_ref(),
                 &d.shadow,
             ))
         }
         ItemRef::Hymn { number } => {
-            let song = inner
+            let song = src
                 .hymnal
                 .get(*number)
                 .ok_or_else(|| format!("There is no hymn {number} in the hymnal."))?;
@@ -174,23 +174,23 @@ fn build_slides(
         }
         ItemRef::Passage { reference } => {
             let mut passage = Bible::kjv().lookup(reference).map_err(|e| e.to_string())?;
-            if inner.look.red_letters.on {
+            if src.look.red_letters.on {
                 Bible::kjv().mark_red_letters(&mut passage);
             }
             Ok(passage_slides(&passage, &area))
         }
         ItemRef::Song { file } => {
-            let song = inner.songbook.get(file).ok_or_else(|| {
+            let song = src.songbook.get(file).ok_or_else(|| {
                 format!("The song file \"{file}\" is not in the library's songs folder.")
             })?;
             Ok(song_slides_titled(song, &area, title))
         }
         ItemRef::Announcements => {
-            let library = inner
+            let library = src
                 .library
                 .as_ref()
                 .ok_or("Choose a library folder first.")?;
-            let set = load_announcements(inner)?;
+            let set = load_announcements(src)?;
             let resolve = |relative: &str| {
                 library
                     .resolve(relative)
@@ -202,7 +202,7 @@ fn build_slides(
             Ok(slides)
         }
         ItemRef::Media { path } => {
-            let full = media_file(inner, path)?;
+            let full = media_file(src, path)?;
             if media::is_youtube_file(&full) {
                 let link = media::read_youtube(&full)?;
                 let mut slides = media::youtube_slides(&item.describe(), &link);
@@ -218,7 +218,7 @@ fn build_slides(
             ))
         }
         ItemRef::Deck { path } => {
-            let dir = media_file(inner, path)?;
+            let dir = media_file(src, path)?;
             let pages: Vec<String> = media::deck_pages(&dir)
                 .map_err(|e| e.to_string())?
                 .iter()
@@ -230,7 +230,7 @@ fn build_slides(
             Ok(deck_slides(&item.describe(), &pages))
         }
         ItemRef::Freeform { file } => {
-            let library = inner
+            let library = src
                 .library
                 .as_ref()
                 .ok_or("Choose a library folder first.")?;
@@ -252,7 +252,7 @@ fn build_slides(
             Ok(slides)
         }
         ItemRef::Writing { file } => {
-            let library = inner
+            let library = src
                 .library
                 .as_ref()
                 .ok_or("Choose a library folder first.")?;
@@ -286,14 +286,14 @@ fn fill_youtube_players(slides: &mut Presentation) {
 
 /// Whether the file an item needs (a song, freeform slides, a picture,
 /// video or guest slides) is gone from the library.
-fn item_missing(inner: &Inner, item: &ItemRef) -> bool {
+fn item_missing(src: &Src, item: &ItemRef) -> bool {
     match item {
-        ItemRef::Hymn { .. } | ItemRef::Song { .. } => song_of(inner, item).is_none(),
-        ItemRef::Media { path } | ItemRef::Deck { path } => media_file(inner, path).is_err(),
-        ItemRef::Freeform { file } => inner.library.as_ref().is_none_or(|library| {
+        ItemRef::Hymn { .. } | ItemRef::Song { .. } => song_of(src, item).is_none(),
+        ItemRef::Media { path } | ItemRef::Deck { path } => media_file(src, path).is_err(),
+        ItemRef::Freeform { file } => src.library.as_ref().is_none_or(|library| {
             freeform::set_path(&library.freeform_dir(), file).map_or(true, |p| !p.exists())
         }),
-        ItemRef::Writing { file } => inner.library.as_ref().is_none_or(|library| {
+        ItemRef::Writing { file } => src.library.as_ref().is_none_or(|library| {
             writings::writing_path(&library.writings_dir(), file).map_or(true, |p| !p.exists())
         }),
         ItemRef::DefaultSlide | ItemRef::Passage { .. } | ItemRef::Announcements => false,
@@ -302,8 +302,8 @@ fn item_missing(inner: &Inner, item: &ItemRef) -> bool {
 
 /// A picture, video or slide folder in the library, as a full path, if it
 /// is there.
-fn media_file(inner: &Inner, relative: &str) -> Result<std::path::PathBuf, String> {
-    let library = inner
+fn media_file(src: &Src, relative: &str) -> Result<std::path::PathBuf, String> {
+    let library = src
         .library
         .as_ref()
         .ok_or("Choose a library folder first.")?;
@@ -321,14 +321,14 @@ fn media_file(inner: &Inner, relative: &str) -> Result<std::path::PathBuf, Strin
 /// The announcement pages, read from the library each time so an edit on
 /// the other computer is seen. The first time, the typed slides of the
 /// older announcements file become pages.
-pub fn load_announcements(inner: &Inner) -> Result<FreeformSet, String> {
-    let library = inner
+pub fn load_announcements(src: &Src) -> Result<FreeformSet, String> {
+    let library = src
         .library
         .as_ref()
         .ok_or("Choose a library folder first.")?;
     announcements::load_pages(
         &library.announcements_dir(),
-        &inner.look.text_styles.announcements,
+        &src.look.text_styles.announcements,
     )
     .map_err(|e| e.to_string())
 }
@@ -342,7 +342,14 @@ pub async fn get_presentation(
 ) -> Result<Presentation, String> {
     let inner = state.lock();
     let options = entry_options(&inner, schedule_entry.as_deref());
-    build_presentation(&inner, &item, options.as_ref())
+    // A part of the open schedule comes from the pack when one is open; an
+    // item picked in a tab comes from the library.
+    let src = if schedule_entry.is_some() {
+        inner.schedule_src()
+    } else {
+        inner.library_src()
+    };
+    build_presentation(&src, &item, options.as_ref())
 }
 
 /// The options of an entry of the open schedule, by id.
@@ -387,6 +394,7 @@ pub struct LiveView {
 /// The open schedule's entries, for Next and Previous. Announcements with
 /// nothing typed count as empty, so Next goes past them.
 pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
+    let src = inner.schedule_src();
     let mut entries = inner
         .schedule
         .as_ref()
@@ -396,10 +404,7 @@ pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
     // and Previous rather than stopping the service with an error; the
     // order of service shows it as missing.
     for e in &mut entries {
-        if e.item
-            .as_ref()
-            .is_some_and(|item| item_missing(inner, item))
-        {
+        if e.item.as_ref().is_some_and(|item| item_missing(&src, item)) {
             e.item = None;
         }
     }
@@ -407,7 +412,7 @@ pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
         .iter()
         .any(|e| e.item == Some(ItemRef::Announcements))
     {
-        let none = load_announcements(inner)
+        let none = load_announcements(&src)
             .map(|a| a.pages.is_empty())
             .unwrap_or(true);
         if none {
@@ -432,7 +437,8 @@ pub fn live_view(inner: &Inner) -> LiveView {
             })
         }),
         Step::ScheduleItem { index, .. } => schedule[index].item.as_ref().and_then(|item| {
-            let p = build_presentation(inner, item, Some(&schedule[index].options)).ok()?;
+            let p = build_presentation(&inner.schedule_src(), item, Some(&schedule[index].options))
+                .ok()?;
             let first = p.slides.into_iter().next()?;
             Some(NextView {
                 label: format!("{} · {}", p.title, first.label),
@@ -521,11 +527,16 @@ pub async fn go_live(
 ) -> Result<LiveView, String> {
     let mut inner = state.lock();
     let options = entry_options(&inner, schedule_entry.as_deref());
-    let presentation = build_presentation(&inner, &item, options.as_ref())?;
+    let src = if schedule_entry.is_some() {
+        inner.schedule_src()
+    } else {
+        inner.library_src()
+    };
+    let presentation = build_presentation(&src, &item, options.as_ref())?;
     if presentation.slides.is_empty() {
         return Err("That item has nothing to show.".into());
     }
-    record_usage(&inner, &item);
+    record_usage(&inner, &src, &item);
     inner.live.go(item, presentation, slide, schedule_entry);
     Ok(publish(&app, &inner))
 }
@@ -538,7 +549,7 @@ pub fn start_on_default_slide(inner: &mut Inner) {
         return;
     }
     let item = ItemRef::DefaultSlide;
-    if let Ok(presentation) = build_presentation(inner, &item, None) {
+    if let Ok(presentation) = build_presentation(&inner.library_src(), &item, None) {
         if !presentation.slides.is_empty() {
             inner.live.go(item, presentation, 0, None);
         }
@@ -556,7 +567,8 @@ fn go_to_entry(
     let Some(item) = entry.item.clone() else {
         return Ok(());
     };
-    let presentation = build_presentation(inner, &item, Some(&entry.options))?;
+    let src = inner.schedule_src();
+    let presentation = build_presentation(&src, &item, Some(&entry.options))?;
     if presentation.slides.is_empty() {
         return Err(format!("\"{}\" has nothing to show.", entry.label));
     }
@@ -565,7 +577,7 @@ fn go_to_entry(
     } else {
         0
     };
-    record_usage(inner, &item);
+    record_usage(inner, &src, &item);
     inner
         .live
         .go(item, presentation, slide, Some(entry.id.clone()));
@@ -663,7 +675,7 @@ pub async fn live_control(
             // The default slide's background and transition, with its
             // heading, wording and logo taken off. The live
             // item stays, so Next carries on from where it was.
-            let p = build_presentation(&inner, &ItemRef::DefaultSlide, None)?;
+            let p = build_presentation(&inner.schedule_src(), &ItemRef::DefaultSlide, None)?;
             let content = p
                 .slides
                 .first()

@@ -9,6 +9,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { api, type WritingSummary } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { draggable } from "./drag";
 import { slideList } from "./slide-list";
 
@@ -189,7 +190,7 @@ async function deletePassage(file: string) {
 
 export function writingsTab(): HTMLElement {
   const lib = ctx.overview?.library;
-  if (!lib) return h("div", { class: "empty" }, "Choose a library folder in Settings to begin.");
+  if (!lib) return emptyState("readings", "Choose a library folder in Settings to begin.");
   const selected = ctx.selection?.item.kind === "writing" ? ctx.selection.item.file : null;
   list.replaceChildren(
     ...passages.map((p) =>
@@ -212,7 +213,7 @@ export function writingsTab(): HTMLElement {
     ),
   );
   if (passages.length === 0) {
-    list.append(h("li", { class: "muted" }, "No passages yet. Press Paste a passage to add one."));
+    list.append(h("li", { class: "list-empty" }, emptyState("readings", "No passages yet. Press Paste a passage to add one.")));
   }
   if (editing !== null) {
     if (detail.firstChild !== editor) detail.replaceChildren(editor);
@@ -226,11 +227,7 @@ export function writingsTab(): HTMLElement {
     );
   } else {
     detail.replaceChildren(
-      h(
-        "div",
-        { class: "detail empty" },
-        "Pick a passage to see its slides, or press Paste a passage to add one.",
-      ),
+      emptyState("readings", "Pick a passage to see its slides, or press Paste a passage to add one."),
     );
   }
   return view;

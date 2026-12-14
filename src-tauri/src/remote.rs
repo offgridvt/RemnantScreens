@@ -738,12 +738,21 @@ fn send_file(app: &AppHandle, stream: &mut TcpStream, request: &Request) {
     let Some(wanted) = request.query_value("p") else {
         return not_found(stream);
     };
-    let root = {
+    // The library's files, and an open pack's.
+    let roots: Vec<PathBuf> = {
         let state = app.state::<AppState>();
         let inner = state.lock();
-        inner.library.as_ref().map(|l| l.root().to_path_buf())
+        inner
+            .library
+            .iter()
+            .chain(inner.pack.as_ref().map(|p| &p.work))
+            .map(|l| l.root().to_path_buf())
+            .collect()
     };
-    let Some(path) = root.and_then(|root| inside_library(&root, Path::new(&wanted))) else {
+    let Some(path) = roots
+        .iter()
+        .find_map(|root| inside_library(root, Path::new(&wanted)))
+    else {
         return not_found(stream);
     };
     let Some(content_type) = file_type(&path) else {

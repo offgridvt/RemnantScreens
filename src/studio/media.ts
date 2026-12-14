@@ -12,6 +12,7 @@ import { api, type ItemRef, type MediaEntry } from "../shared/api";
 import { STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { draggable } from "./drag";
 import { slideList } from "./slide-list";
 
@@ -236,7 +237,7 @@ const view = h(
 
 export function mediaTab(): HTMLElement {
   const lib = ctx.overview?.library;
-  if (!lib) return h("div", { class: "empty" }, "Choose a library folder in Settings to begin.");
+  if (!lib) return emptyState("media", "Choose a library folder in Settings to begin.");
   const sel = ctx.selection?.item;
   const selectedPath = sel && (sel.kind === "media" || sel.kind === "deck") ? sel.path : null;
   list.replaceChildren(
@@ -270,8 +271,8 @@ export function mediaTab(): HTMLElement {
     ),
   );
   if (entries.length === 0) {
-    list.append(h("li", { class: "muted" }, "No pictures, videos, slides or YouTube links yet."));
+    list.append(h("li", { class: "list-empty" }, emptyState("media", "No pictures, videos, slides or YouTube links yet.")));
   }
-  detail.replaceChildren(selectedPath ? slideList("") : h("div", { class: "detail empty" }, "Pick a picture, video, slides or YouTube link to see them."));
+  detail.replaceChildren(selectedPath ? slideList("") : emptyState("media", "Pick a picture, video, slides or YouTube link to see them."));
   return view;
 }

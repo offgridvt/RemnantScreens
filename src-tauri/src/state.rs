@@ -73,6 +73,99 @@ pub struct Inner {
     pub last_displays: Vec<DisplayInfo>,
     /// Video volume set in the studio, in percent; `None` is full volume.
     pub media_volume: Option<u8>,
+    /// The pack open in the studio window, if any. Its schedule is
+    /// `schedule`, and its parts come from the pack, not the library.
+    pub pack: Option<OpenPack>,
+}
+
+/// A pack opened in the studio window: unpacked into a folder of its own
+/// that works like a small library holding only that service. The
+/// church's library is not touched while it is open.
+pub struct OpenPack {
+    /// The pack file it was opened from or last saved to.
+    pub file: PathBuf,
+    /// The folder it was unpacked into.
+    pub work: Library,
+    pub hymnal: Hymnal,
+    pub songbook: Songbook,
+    pub look: Look,
+    /// Counts its changes, so saving knows whether a change came in while
+    /// the pack was being written.
+    pub edits: u64,
+    /// `edits` when it was opened or last saved.
+    pub saved_edits: u64,
+}
+
+impl OpenPack {
+    pub fn new(file: PathBuf, work: Library) -> OpenPack {
+        let mut pack = OpenPack {
+            file,
+            work,
+            hymnal: Hymnal::default(),
+            songbook: Songbook::default(),
+            look: Look::default(),
+            edits: 0,
+            saved_edits: 0,
+        };
+        pack.reload();
+        pack
+    }
+
+    /// Changed since it was opened or saved.
+    pub fn dirty(&self) -> bool {
+        self.edits != self.saved_edits
+    }
+
+    /// Reads the hymns, songs and look in the pack folder again.
+    pub fn reload(&mut self) {
+        self.hymnal = Hymnal::load(&self.work.hymnal_dir()).unwrap_or_default();
+        self.songbook = Songbook::load(&self.work.songs_dir()).unwrap_or_default();
+        self.look = Look::load(&self.work.look_path()).unwrap_or_default();
+    }
+}
+
+/// Where items are read from: the church's library, or an open pack.
+#[derive(Clone, Copy)]
+pub struct Src<'a> {
+    pub library: Option<&'a Library>,
+    pub hymnal: &'a Hymnal,
+    pub songbook: &'a Songbook,
+    pub look: &'a Look,
+}
+
+impl Inner {
+    /// The church's library, for the tabs and Settings.
+    pub fn library_src(&self) -> Src<'_> {
+        Src {
+            library: self.library.as_ref(),
+            hymnal: &self.hymnal,
+            songbook: &self.songbook,
+            look: &self.look,
+        }
+    }
+
+    /// Where the open schedule's parts come from: the open pack, if there
+    /// is one, else the library.
+    pub fn schedule_src(&self) -> Src<'_> {
+        match &self.pack {
+            Some(pack) => Src {
+                library: Some(&pack.work),
+                hymnal: &pack.hymnal,
+                songbook: &pack.songbook,
+                look: &pack.look,
+            },
+            None => self.library_src(),
+        }
+    }
+
+    /// The folder the open schedule lives in: the open pack's, or the
+    /// library.
+    pub fn schedule_library(&self) -> Option<&Library> {
+        match &self.pack {
+            Some(pack) => Some(&pack.work),
+            None => self.library.as_ref(),
+        }
+    }
 }
 
 pub struct AppState {
@@ -121,6 +214,7 @@ pub fn load_library(inner: &mut Inner, library: Library) {
     // A schedule belongs to the library it came from.
     crate::sync::release(inner);
     inner.schedule = None;
+    inner.pack = None;
     inner.library = Some(library);
 }
 

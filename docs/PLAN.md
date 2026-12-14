@@ -294,7 +294,7 @@ RemnantScreens Library/
 
 - **Missing or not-yet-downloaded files:** when a schedule opens, the app checks every file it refers to. Cloud services like iCloud can leave a placeholder that isn't downloaded yet; the app asks the system to download it and warns the operator about anything still missing.
 - **Open on another computer:** when a schedule opens, the app leaves a small marker file naming the computer. If another computer has the same schedule open, the app warns before editing.
-- **Pack command:** bundles one schedule and every file it uses into a single file, for a USB stick or for sharing with another church. Unpacking adds the files to the library.
+- **Pack command:** bundles one schedule and every file it uses into a single file, for a USB stick or for sharing with another church. Unpacking adds the files to the library. (Changed in 0.4.0: a pack runs on its own and adds nothing to the library; see DECISIONS.md.)
 
 ## Technology choice
 
@@ -409,7 +409,7 @@ Sources: [The Remnant in the App Store](https://apps.apple.com/us/app/id15018992
 
 The phase names ("Version 1", "Version 1.1") are names for groups of work, not version numbers. Version numbers follow the rule in [CONTRIBUTING.md](../CONTRIBUTING.md#version-numbers): 0.x is the beta, and 1.0.0 comes when the maintainer says the app is out of beta.
 
-**Where the phases stand (version 0.2.0):** phases 1 and 2 are built and waiting on the phase 2 gate. From phase 3, the remote control is already built (for any phone or tablet, not only an iPad), and the app ships no church logo. From phase 4, the default slide can have a video background (not yet tried on a Mac). Still to do: the Pack command, a tested Windows installer, Mac and Windows code signing, a setup guide for other churches, the presenter display, CCLI auto-reporting and Bible word search. Built beyond this plan, at the first church's request: freeform slides with layers and YouTube, announcements as freeform pages with rich text, fonts kept in the library, the look of the words for each kind of slide, the default slide's own layout, red letters, and readings pasted from books. [CHANGELOG.md](../CHANGELOG.md) lists everything each version does. PowerPoint import was built in 0.1.0 and taken out in 0.2.0 (see DECISIONS).
+**Where the phases stand (version 0.4.0):** phases 1 and 2 are built and waiting on the phase 2 gate. From phase 3, the remote control is already built (for any phone or tablet, not only an iPad), and the app ships no church logo. The Pack command is built (0.4.0). From phase 4, the default slide can have a video background (not yet tried on a Mac). Still to do: a tested Windows installer, Mac and Windows code signing, a setup guide for other churches, the presenter display, CCLI auto-reporting and Bible word search. Built beyond this plan, at the first church's request: freeform slides with layers and YouTube, announcements as freeform pages with rich text, fonts kept in the library, the look of the words for each kind of slide, the default slide's own layout, red letters, and readings pasted from books. [CHANGELOG.md](../CHANGELOG.md) lists everything each version does. PowerPoint import was built in 0.1.0 and taken out in 0.2.0 (see DECISIONS).
 
 1. **Foundation** (the app skeleton)
    - Repo with AGENTS.md and the plan
@@ -439,7 +439,7 @@ The phase names ("Version 1", "Version 1.1") are names for groups of work, not v
    *Gate: The maintainer runs a real Sabbath service with it.*
 3. **Version 1.1** (ready to share)
    - iPad remote
-   - Pack command (moved up to version 0.4.0, at the maintainer's ask, 2026-12-14)
+   - Pack command (moved up to version 0.4.0 at the maintainer's ask, 2026-12-14, and built there)
    - Windows installer tested
    - Mac and Windows code signing
    - Public build without church logo

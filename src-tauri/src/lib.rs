@@ -7,6 +7,7 @@
 //!   to the library's pictures, videos and fonts.
 //! - `live`: what is on the sanctuary screen, Go live, Next and Previous.
 //! - `schedules`: the open schedule and its templates.
+//! - `packs`: one schedule and its files as one file, and running from one.
 //! - `output_window`: the sanctuary output window and the display watcher.
 //! - `sync`: safety checks for a library shared between computers.
 //! - `log`: the app's own log file, for problem reports.
@@ -21,6 +22,7 @@ mod live;
 mod log;
 mod media;
 mod output_window;
+mod packs;
 mod remote;
 mod reports;
 mod schedules;
@@ -70,6 +72,7 @@ pub fn run() {
                 crash::set_enabled(inner.computer.crash_reports == Some(true));
             }
             app.manage(state);
+            packs::clear_at_start(app.handle());
             #[cfg(target_os = "macos")]
             if let Some(studio) = app.get_webview_window(STUDIO) {
                 let _ = output_window::macos::disallow_full_screen(&studio);
@@ -82,7 +85,13 @@ pub fn run() {
         .on_window_event(|window, event| {
             // Closing the studio window quits the app, output window included.
             if window.label() == STUDIO {
-                if let WindowEvent::CloseRequested { .. } = event {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    // An open pack with changes not saved asks first.
+                    if packs::quit_needs_asking(window.app_handle()) {
+                        api.prevent_close();
+                        packs::ask_before_quit(window.app_handle());
+                        return;
+                    }
                     window.app_handle().exit(0);
                 }
             }
@@ -167,10 +176,27 @@ pub fn run() {
             reports::save_problem_report,
             reports::open_problem_page,
             sync::download_files,
+            packs::pack_schedule,
+            packs::open_pack,
+            packs::save_pack,
+            packs::close_pack,
+            packs::quit_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while running RemnantScreens")
         .run(|app, event| {
+            // Quit from the menu (or the Dock) with an open pack's changes
+            // not saved asks first, as closing the window does.
+            if let RunEvent::ExitRequested {
+                code: None, api, ..
+            } = &event
+            {
+                if packs::quit_needs_asking(app) {
+                    api.prevent_exit();
+                    packs::ask_before_quit(app);
+                    return;
+                }
+            }
             // However the app quits, take this computer's "open" marker
             // away from the schedule.
             if let RunEvent::Exit = event {

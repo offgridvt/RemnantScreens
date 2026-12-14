@@ -6,6 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { api, type SongSummary } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { draggable } from "./drag";
 import { slideList } from "./slide-list";
 
@@ -135,7 +136,7 @@ async function addFiles() {
 
 export function songsTab(): HTMLElement {
   const lib = ctx.overview?.library;
-  if (!lib) return h("div", { class: "empty" }, "Choose a library folder in Settings to begin.");
+  if (!lib) return emptyState("songs", "Choose a library folder in Settings to begin.");
   const selected = ctx.selection?.item.kind === "song" ? ctx.selection.item.file : null;
   list.replaceChildren(
     ...results.map((s) =>
@@ -172,7 +173,7 @@ export function songsTab(): HTMLElement {
       slideList("", h("button", { class: "btn", onclick: () => void startEditing(selected) }, "Edit")),
     );
   } else {
-    detail.replaceChildren(h("div", { class: "detail empty" }, "Pick a song to see its slides."));
+    detail.replaceChildren(emptyState("songs", "Pick a song to see its slides."));
   }
   return view;
 }
