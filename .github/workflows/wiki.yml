@@ -35,7 +35,7 @@ jobs:
     name: Copy the guides to the wiki
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Get the wiki
         env:
