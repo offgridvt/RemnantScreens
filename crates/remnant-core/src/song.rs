@@ -181,7 +181,12 @@ pub fn decode_text(bytes: &[u8]) -> String {
     } else {
         encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned()
     };
-    text.replace("\r\n", "\n").replace('\r', "\n")
+    // Most files have no carriage returns; those are kept as they are.
+    if text.contains('\r') {
+        text.replace("\r\n", "\n").replace('\r', "\n")
+    } else {
+        text
+    }
 }
 
 /// If `line` is a section heading like "Verse 2", "Refrain" or "Chorus:",

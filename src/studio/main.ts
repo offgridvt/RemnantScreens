@@ -229,7 +229,13 @@ function describe(content: OutputContent): string {
   }
 }
 
+/** The live view the two previews show now, so they are drawn again only
+ * when it changes (not on every letter typed in a search box). */
+let drawnLive: LiveView | null | undefined;
+
 function renderLive(view: LiveView | null) {
+  if (drawnLive !== undefined && view === drawnLive) return;
+  drawnLive = view;
   const content = view?.content ?? { kind: "black" };
   livePreview.show(content);
   let caption: string;

@@ -117,12 +117,17 @@ pub async fn bring_in_file(
     if !ok {
         return Err(format!("That file can't be used here. Choose {what}."));
     }
-    let inner = state.lock();
-    let library = inner
+    // A background can be a big video, so it is copied away from the app's
+    // state and the async workers.
+    let library = state
+        .lock()
         .library
-        .as_ref()
+        .clone()
         .ok_or("Choose a library folder first.")?;
-    library.bring_in(&source, folder).map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || library.bring_in(&source, folder))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 /// Deletes one of the church's fonts from the library. Words that used it

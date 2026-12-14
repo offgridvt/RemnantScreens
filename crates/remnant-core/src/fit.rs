@@ -83,9 +83,32 @@ impl TextBox {
         self.min_size.max(SMALLEST_CHOSEN_SIZE)
     }
 
-    fn sizes_largest_first(&self) -> impl Iterator<Item = u32> {
+    /// The largest allowed size for which `ok` is true, or `None` if it is
+    /// false even at the smallest. `ok` must be true for every size below
+    /// one it is true for, as fitting text is: bigger text never takes less
+    /// room. So the sizes are halved down to the answer, a handful of tries
+    /// instead of one per size.
+    fn largest_size(&self, ok: impl Fn(u32) -> bool) -> Option<u32> {
         let min = self.floor();
-        (min..=self.max_size.max(min)).rev()
+        let max = self.max_size.max(min);
+        // Most short sections fit at the largest size: one try.
+        if ok(max) {
+            return Some(max);
+        }
+        if !ok(min) {
+            return None;
+        }
+        // ok(lo) is true and ok(hi + 1) is false.
+        let (mut lo, mut hi) = (min, max - 1);
+        while lo < hi {
+            let mid = lo + (hi - lo).div_ceil(2);
+            if ok(mid) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        Some(lo)
     }
 }
 
@@ -213,14 +236,13 @@ pub fn fits(lines: &[SlideLine], size: u32, area: &TextBox) -> bool {
 /// The largest allowed size at which `lines` fit, or `None` if they do not
 /// fit even at the smallest size.
 pub fn largest_fitting_size(lines: &[SlideLine], area: &TextBox) -> Option<u32> {
-    area.sizes_largest_first().find(|&s| fits(lines, s, area))
+    area.largest_size(|s| fits(lines, s, area))
 }
 
 /// The largest allowed size at which every group fits. Groups that do not
 /// fit at the smallest size are ignored here (they should have been split).
 pub fn common_size(groups: &[Vec<SlideLine>], area: &TextBox) -> u32 {
-    area.sizes_largest_first()
-        .find(|&s| groups.iter().all(|g| fits(g, s, area)))
+    area.largest_size(|s| groups.iter().all(|g| fits(g, s, area)))
         .unwrap_or(area.floor())
 }
 
@@ -233,8 +255,7 @@ pub fn common_size_in(groups: &[(&[SlideLine], &TextBox)]) -> u32 {
         return MIN_SIZE;
     };
     first
-        .sizes_largest_first()
-        .find(|&s| groups.iter().all(|(g, area)| fits(g, s, area)))
+        .largest_size(|s| groups.iter().all(|(g, area)| fits(g, s, area)))
         .unwrap_or(first.floor())
 }
 
@@ -293,10 +314,26 @@ pub fn split_long_verse(line: &SlideLine, area: &TextBox) -> Vec<SlideLine> {
             verse: verse.clone(),
             text: words[start..end].join(" "),
         };
-        // The most words that fit.
+        // The most words that fit (at least one). More words never take
+        // less room, so the count is found by doubling and then halving,
+        // rather than by measuring the piece again for each word added.
+        let ok = |end: usize| fits(&[piece(end)], min, area);
         let mut end = start + 1;
-        while end < words.len() && fits(&[piece(end + 1)], min, area) {
-            end += 1;
+        let mut step = 1;
+        while end < words.len() && ok((end + step).min(words.len())) {
+            end = (end + step).min(words.len());
+            step *= 2;
+        }
+        // ok(end) holds (or end is start + 1), and the first size tried
+        // after it, end + step or every word, did not.
+        let mut hi = (end + step).min(words.len()) - 1;
+        while end < hi {
+            let mid = end + (hi - end).div_ceil(2);
+            if ok(mid) {
+                end = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
         // Prefer to end at punctuation, if that keeps at least half the words.
         if end < words.len() {
@@ -398,6 +435,125 @@ mod tests {
             assert!(!fits(&l, s + 1, &TextBox::SLIDE));
         }
         assert!(s >= MIN_SIZE);
+    }
+
+    /// Made-up words of many lengths, the same every run.
+    fn made_up_text(seed: u64, words: usize) -> String {
+        let mut x = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let mut out = Vec::new();
+        for _ in 0..words {
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let len = 1 + (x >> 33) as usize % 14;
+            let word: String = (0..len)
+                .map(|i| (b'a' + ((x >> (i % 30)) % 26) as u8) as char)
+                .collect();
+            out.push(if (x >> 7).is_multiple_of(9) {
+                format!("{word}.")
+            } else {
+                word
+            });
+        }
+        out.join(" ")
+    }
+
+    #[test]
+    fn halving_finds_the_same_size_as_trying_every_size() {
+        for seed in 0..60u64 {
+            let words = 1 + (seed as usize * 7) % 90;
+            let lines = vec![SlideLine {
+                verse: (seed % 2 == 0).then(|| (seed % 40).to_string()),
+                text: made_up_text(seed, words),
+            }];
+            for area in [
+                TextBox::SLIDE,
+                TextBox {
+                    max_size: 200,
+                    ..TextBox::SLIDE
+                },
+                TextBox {
+                    width: 700.0,
+                    height: 400.0,
+                    ..TextBox::SLIDE
+                },
+            ] {
+                let every = (area.floor()..=area.max_size.max(area.floor()))
+                    .rev()
+                    .find(|&s| fits(&lines, s, &area));
+                assert_eq!(largest_fitting_size(&lines, &area), every, "seed {seed}");
+            }
+        }
+    }
+
+    #[test]
+    fn long_verses_split_the_same_as_adding_a_word_at_a_time() {
+        // The way pieces were found before: one word more each time.
+        fn one_at_a_time(line: &SlideLine, area: &TextBox) -> Vec<SlideLine> {
+            let min = area.floor();
+            if fits(std::slice::from_ref(line), min, area) {
+                return vec![line.clone()];
+            }
+            let words: Vec<&str> = line.text.split_whitespace().collect();
+            let mut pieces = Vec::new();
+            let mut start = 0;
+            while start < words.len() {
+                let verse = if pieces.is_empty() {
+                    line.verse.clone()
+                } else {
+                    None
+                };
+                let piece = |end: usize| SlideLine {
+                    verse: verse.clone(),
+                    text: words[start..end].join(" "),
+                };
+                let mut end = start + 1;
+                while end < words.len() && fits(&[piece(end + 1)], min, area) {
+                    end += 1;
+                }
+                if end < words.len() {
+                    let floor = start + (end - start).div_ceil(2);
+                    if let Some(p) = (floor..=end)
+                        .rev()
+                        .find(|&i| words[i - 1].ends_with(['.', ';', ':', '?', '!', ',']))
+                    {
+                        end = p;
+                    }
+                }
+                pieces.push(piece(end));
+                start = end;
+            }
+            pieces
+        }
+        for seed in 0..12u64 {
+            let line = SlideLine {
+                verse: Some("16".into()),
+                text: made_up_text(seed, 150 + seed as usize * 40),
+            };
+            for area in [
+                TextBox::SLIDE,
+                TextBox {
+                    width: 600.0,
+                    height: 300.0,
+                    ..TextBox::SLIDE
+                },
+            ] {
+                assert_eq!(
+                    split_long_verse(&line, &area),
+                    one_at_a_time(&line, &area),
+                    "seed {seed}"
+                );
+            }
+        }
+        // A word too long for a slide on its own is still a piece of its own.
+        let line = SlideLine {
+            verse: None,
+            text: format!("short {} short", "x".repeat(3000)),
+        };
+        let pieces = split_long_verse(&line, &TextBox::SLIDE);
+        assert_eq!(pieces, one_at_a_time(&line, &TextBox::SLIDE));
     }
 
     #[test]
