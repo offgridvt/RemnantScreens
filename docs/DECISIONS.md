@@ -275,3 +275,9 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** a review of 0.4.0 found the code in good shape, with one bug and a few slow spots. 0.4.1 fixes the bug (the Default slide in a pack), lets Download now ask for files without holding up the app, reads the order of service's files once per press of Next, draws a press of Next once in the studio, and searches songs from memory while typing. Left for after the first real service: keeping the announcements and church settings in memory instead of reading them for each Next, redrawing only the part of the studio that changed, a list of the church's fonts kept in memory, and one "open" marker per computer instead of one shared file.
 
 **Why:** the maintainer's choice: small, low-risk fixes before a service; larger changes wait until the app has run a real service.
+
+## 2026-12-14: Browsing the Bible by book, chapter and verse, in a future release
+
+**Decision:** a future release (no version chosen yet) adds a second way to find a passage in the Bible tab. The reference search bar stays at the top of the tab. Under it, the books scroll in their traditional order, Genesis to Revelation, not alphabetically. Clicking a book shows its chapters, and clicking a chapter shows its verses. Not built until the maintainer asks; details still open are marked **(suggestion)** under Bible passages in PLAN.md.
+
+**Why:** the maintainer's ask. Not every operator knows a reference or how to type it, and browsing in the order of the Bible is how people find a book in a printed one.

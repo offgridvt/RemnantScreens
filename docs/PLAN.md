@@ -123,6 +123,7 @@ CCLI has no public way for software to send reports; only its paid partner produ
 - The reference appears on every slide of the passage.
 - Long passages split automatically across slides; see Text sizing.
 - Search by words is planned for a later version.
+- **Browse the books (planned for a future release, the maintainer's ask, 2026-12-14; not built yet).** A second way to find a passage, beside the reference search, which stays at the top of the Bible tab. Under the search bar, the 66 books in their traditional order (Genesis to Revelation, not alphabetical) scroll in a list. Clicking a book shows its chapters; clicking a chapter shows that chapter's verses. Showing them as the chapter's slides, the same as typing the reference, so a verse can be picked and sent like any slide, is a **(suggestion)**, as is a way back from the verses to the chapters and from the chapters to the books.
 
 ### Media
 
@@ -451,6 +452,7 @@ The phase names ("Version 1", "Version 1.1") are names for groups of work, not v
    - Video default background
    - CCLI auto-reporting, if CCLI allows
    - Bible word search
+   - Browsing the Bible by book, chapter and verse (the maintainer's ask, 2026-12-14; no version chosen yet)
    - Direct PowerPoint import
 
 Version 1 is everything a normal Sabbath needs; the iPad remote and Pack wait for 1.1 because the service can run without them. Each phase is built in small steps, each with its tests, and the maintainer tries each step on the Mac mini before the next begins.

@@ -65,8 +65,9 @@ After that:
 4. **Try it in a real service.** The first church runs a Sabbath service, and what they find is fixed in fix releases.
 5. **Check what hasn't been tried on a Mac yet.** Still to try on a Mac with two screens: transitions, video files and video backgrounds, YouTube on the sanctuary screen, the remote control on a phone over church Wi-Fi, and a library shared between two computers through a cloud folder. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
 6. **Get ready to share with other churches.** A tested Windows installer, and code signing for Mac and Windows so they open without warnings.
-7. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
-8. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
+7. **A future release: browse the Bible.** In the Bible tab, under the search bar (which stays at the top), the books in their traditional order from Genesis to Revelation; click a book to see its chapters, and a chapter to see its verses. A second way to find a passage beside typing the reference. Not built yet; no version chosen. See Bible passages in [docs/PLAN.md](docs/PLAN.md).
+8. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
+9. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
 
 Version 1.0.0 comes when the app is out of beta. The full roadmap is under Build phases in [docs/PLAN.md](docs/PLAN.md), and open questions are in [docs/STATUS.md](docs/STATUS.md).
 
