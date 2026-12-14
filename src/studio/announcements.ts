@@ -5,6 +5,7 @@
 
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { announcementsEditor, leaveAnnouncements, openAnnouncements } from "./freeform";
 
 let loadedFor: string | null = null;
@@ -30,7 +31,7 @@ export function leaveAnnouncementsTab() {
 
 export function announcementsTab(): HTMLElement {
   const lib = ctx.overview?.library?.path ?? null;
-  if (!lib) return h("div", { class: "empty" }, "Choose a library folder in Settings to begin.");
+  if (!lib) return emptyState("announcements", "Choose a library folder in Settings to begin.");
   if (lib !== loadedFor) {
     loadedFor = lib;
     void openAnnouncements();
@@ -39,7 +40,7 @@ export function announcementsTab(): HTMLElement {
   if (editor) {
     if (host.lastChild !== editor) host.replaceChildren(hint, editor);
   } else {
-    host.replaceChildren(h("div", { class: "detail empty" }, "Loading the announcements…"));
+    host.replaceChildren(emptyState("announcements", "Loading the announcements…"));
   }
   return view;
 }

@@ -410,6 +410,8 @@ export interface EntryView {
   id: string;
   description: string | null;
   problem: string | null;
+  /** Its first slide, for the small picture beside it. */
+  thumbnail: OutputContent | null;
 }
 
 /** Another computer that has the schedule open (its marker file). */
@@ -439,6 +441,26 @@ export interface ScheduleView {
   schedule: Schedule;
   entries: EntryView[];
   sync: SyncCheck;
+  /** The pack it came from, when a pack is open. */
+  pack: PackView | null;
+}
+
+/** The pack open in the studio window. */
+export interface PackView {
+  /** The pack file's name, e.g. "2026-12-19 Sabbath.rspack". */
+  name: string;
+  /** Where the pack file is. */
+  file: string;
+  /** It has changes not saved in the pack file yet. */
+  dirty: boolean;
+}
+
+/** What went into a pack. */
+export interface PackReport {
+  files: number;
+  bytes: number;
+  /** Files the schedule uses that could not be found, so are not in the pack. */
+  missing: string[];
 }
 
 export interface ScheduleSummary {
@@ -632,6 +654,15 @@ export const api = {
   closeSchedule: () => invoke<void>("close_schedule"),
   getSchedule: () => invoke<ScheduleView | null>("get_schedule"),
   downloadFiles: () => invoke<number>("download_files"),
+  /** Saves the open schedule and every file it uses as one pack file. */
+  packSchedule: (dest: string) => invoke<PackReport>("pack_schedule", { dest }),
+  /** Opens a pack and shows its schedule; the library is not touched. */
+  openPack: (path: string) => invoke<ScheduleView>("open_pack", { path }),
+  /** Saves the open pack to its own file, or to `dest` (Save as). */
+  savePack: (dest: string | null = null) => invoke<PackView>("save_pack", { dest }),
+  closePack: () => invoke<void>("close_pack"),
+  /** Quits after the question about the pack's changes was answered. */
+  quitApp: () => invoke<void>("quit_app"),
   saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
   /** Asks GitHub for a newer version; null when this is the newest or GitHub can't be reached. */
   checkForUpdate: () => invoke<NewVersion | null>("check_for_update"),

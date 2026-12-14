@@ -12,6 +12,7 @@
 import {
   api,
   itemKey,
+  type OutputContent,
   type ItemRef,
   type Schedule,
   type ScheduleEntry,
@@ -24,6 +25,9 @@ import { ctx } from "./context";
 import { h, showDate } from "./dom";
 import { entryLookPanel, hasOwnLook } from "./entry-look";
 import { draggable, dropTarget, type DragPayload, type DropHalf } from "./drag";
+import { Stage } from "../shared/render";
+import { emptyState, icon } from "./icons";
+import { closePack, initPacks, openPack, packSchedule, savePack, savePackAs } from "./pack";
 
 const DEFAULT_SLIDE: ItemRef = { kind: "defaultSlide" };
 
@@ -55,6 +59,7 @@ export function nextSabbath(today = new Date()): string {
 
 export function initSchedulePanel(show: (item: ItemRef) => void): HTMLElement {
   showItem = show;
+  initPacks(loadSchedules);
   return host;
 }
 
@@ -62,7 +67,12 @@ export function initSchedulePanel(show: (item: ItemRef) => void): HTMLElement {
 export async function loadSchedules() {
   if (!ctx.overview?.library) {
     list = null;
-    ctx.setSchedule(null);
+    // A pack can be open without a library.
+    try {
+      ctx.setSchedule(await api.getSchedule());
+    } catch (e) {
+      ctx.fail(e);
+    }
     return;
   }
   try {
@@ -110,9 +120,25 @@ async function goLive(entry: ScheduleEntry) {
 
 // ---------- no schedule open ----------
 
+const openPackButton = () =>
+  h(
+    "button",
+    {
+      class: "btn",
+      title: "Run a service from a pack file, such as one on a USB stick. Your library is not changed.",
+      onclick: () => void openPack(),
+    },
+    "Open a pack…",
+  );
+
 function chooser(): HTMLElement {
   if (!ctx.overview?.library) {
-    return h("p", { class: "hint" }, "Choose a library folder in Settings to make schedules.");
+    return h(
+      "div",
+      { class: "column" },
+      emptyState("calendar", "Choose a library folder in Settings to make schedules, or open a pack."),
+      h("div", { class: "row" }, openPackButton()),
+    );
   }
   if (!list) return h("p", { class: "hint" }, "Loading…");
   const templateSelect = h(
@@ -151,8 +177,11 @@ function chooser(): HTMLElement {
         },
         "Make schedule",
       ),
+      openPackButton(),
     ),
-    list.schedules.length > 0 && h("h3", {}, "Schedules"),
+    list.schedules.length > 0
+      ? h("h3", {}, "Schedules")
+      : emptyState("calendar", "No schedules yet. Pick a date and a template, then press Make schedule."),
     h(
       "div",
       { class: "schedule-scroll" },
@@ -324,6 +353,21 @@ async function open(file: string, template: boolean) {
 
 // ---------- a schedule is open ----------
 
+/** The small slide pictures beside the entries, kept between redraws. */
+const thumbs = new Map<string, { key: string; host: HTMLElement }>();
+
+/** A small picture of an entry's first slide (or an empty box). */
+function thumbnail(id: string, content: OutputContent | null | undefined): HTMLElement {
+  const key = content ? JSON.stringify(content) : "";
+  const kept = thumbs.get(id);
+  if (kept && kept.key === key) return kept.host;
+  const host = h("div", { class: `entry-thumb ${content ? "" : "none"}`, "aria-hidden": "true" });
+  if (content) new Stage(host, true, false).show(content);
+  else host.append(icon("slides", 16));
+  thumbs.set(id, { key, host });
+  return host;
+}
+
 function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
   const view = ctx.schedule!.entries[index];
   const live = ctx.live?.scheduleEntry === entry.id;
@@ -379,12 +423,21 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
     },
     h(
       "div",
-      { class: "entry-head" },
-      label,
-      hasOwnLook(entry) && h("span", { class: "badge", title: "Has its own background or transition" }, "Own look"),
-      live && h("span", { class: "badge live" }, "Live"),
+      { class: "entry-main" },
+      thumbnail(entry.id, view?.thumbnail),
+      h(
+        "div",
+        { class: "entry-text" },
+        h(
+          "div",
+          { class: "entry-head" },
+          label,
+          hasOwnLook(entry) && h("span", { class: "badge", title: "Has its own background or transition" }, "Own look"),
+          live && h("span", { class: "badge live" }, "Live"),
+        ),
+        detail,
+      ),
     ),
-    detail,
     focusedId === entry.id &&
     h(
       "div",
@@ -484,6 +537,7 @@ function openSchedule(): HTMLElement {
   const s = view.schedule;
   const sel = selectedItem();
   const heading = view.template ? `Template: ${s.title}` : `${s.date ? showDate(s.date) + " · " : ""}${s.title}`;
+  const pack = view.pack;
   return h(
     "div",
     { class: "column" },
@@ -491,29 +545,68 @@ function openSchedule(): HTMLElement {
       "div",
       { class: "schedule-head" },
       h("strong", {}, heading),
-      h(
-        "button",
-        {
-          class: "btn small",
-          title: "Back to the list of schedules",
-          onclick: async () => {
-            await api.closeSchedule();
-            ctx.setSchedule(null);
-            await loadSchedules();
+      !pack &&
+        !view.template &&
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: "Save this service and every file it uses as one file, for a USB stick or another computer",
+            onclick: () => void packSchedule(),
           },
-        },
-        "Close",
-      ),
+          "Pack…",
+        ),
+      pack
+        ? h("button", { class: "btn small", title: "Back to your library's schedules", onclick: () => void closePack() }, "Close pack")
+        : h(
+            "button",
+            {
+              class: "btn small",
+              title: "Back to the list of schedules",
+              onclick: async () => {
+                await api.closeSchedule();
+                ctx.setSchedule(null);
+                await loadSchedules();
+              },
+            },
+            "Close",
+          ),
     ),
+    pack &&
+      h(
+        "div",
+        { class: "pack-bar", title: pack.file },
+        h(
+          "p",
+          {},
+          h("strong", {}, `Pack: ${pack.name}`),
+          pack.dirty && h("span", { class: "badge" }, "Not saved"),
+        ),
+        h(
+          "p",
+          { class: "hint" },
+          "The service runs from the pack. Parts you add come from your library, and changes stay in the pack until you save it.",
+        ),
+        h(
+          "div",
+          { class: "row" },
+          h(
+            "button",
+            { class: "btn small primary", disabled: !pack.dirty, title: "Save the changes into the pack file", onclick: () => void savePack() },
+            "Save",
+          ),
+          h("button", { class: "btn small", title: "Save a copy as a new pack", onclick: () => void savePackAs() }, "Save as…"),
+        ),
+      ),
     view.template && h("p", { class: "hint" }, "Changes here apply to new schedules made from this template."),
     syncWarnings(view),
     ...s.entries.map((e, i) => entryRow(e, i)),
     dropTarget(
       h(
         "div",
-        { class: "schedule-end" },
+        { class: `schedule-end ${s.entries.length === 0 ? "is-empty" : ""}` },
         s.entries.length === 0
-          ? "Empty. Drag a hymn, song, passage or other item here, or pick one and press Add picked item."
+          ? emptyState("calendar", "Nothing here yet. Drag a hymn, song, passage or other item here, or pick one and press Add picked item.")
           : "Drag items here to add them at the end",
       ),
       (payload) =>
@@ -567,6 +660,7 @@ function openSchedule(): HTMLElement {
         "Add part",
       ),
       !view.template &&
+        !pack &&
         h(
           "button",
           {

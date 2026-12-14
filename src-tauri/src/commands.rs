@@ -15,7 +15,7 @@ use crate::live::{live_view, LiveView};
 use crate::output_window;
 use crate::state::{load_library, AppState};
 
-const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -183,6 +183,9 @@ pub async fn choose_library(
     state: State<'_, AppState>,
     path: String,
 ) -> Result<LibraryOpened, String> {
+    if state.lock().pack.is_some() {
+        return Err("Close the pack first, then choose the library folder.".into());
+    }
     let (library, outcome) =
         Library::open_or_create(&PathBuf::from(&path), APP_VERSION).map_err(|e| e.to_string())?;
     let opened = LibraryOpened {

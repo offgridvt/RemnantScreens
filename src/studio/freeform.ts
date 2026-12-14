@@ -28,6 +28,7 @@ import { fileUrl, Stage, STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
 import { plainRich } from "../shared/rich";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { emptyState } from "./icons";
 import { centered, snapToMiddle } from "./default-layout";
 import { draggable } from "./drag";
 import { fontSelect } from "./fonts";
@@ -1076,7 +1077,7 @@ const view = h(
 
 export function freeformTab(): HTMLElement {
   const lib = ctx.overview?.library;
-  if (!lib) return h("div", { class: "empty" }, "Choose a library folder in Settings to begin.");
+  if (!lib) return emptyState("freeform", "Choose a library folder in Settings to begin.");
   const sel = ctx.selection?.item;
   const selected = sel?.kind === "freeform" ? sel.file : null;
   list.replaceChildren(
@@ -1099,7 +1100,7 @@ export function freeformTab(): HTMLElement {
       ),
     ),
   );
-  if (sets.length === 0) list.append(h("li", { class: "muted" }, "No freeform slides yet."));
+  if (sets.length === 0) list.append(h("li", { class: "list-empty" }, emptyState("freeform", "No freeform slides yet.")));
   // The editor gets the whole width; the list comes back with Done.
   view.classList.toggle("editing", editingFile !== null && set !== null);
   if (editingFile && set) {
@@ -1117,7 +1118,7 @@ export function freeformTab(): HTMLElement {
       ),
     );
   } else {
-    detail.replaceChildren(h("div", { class: "detail empty" }, "Pick freeform slides to see them, or press New freeform slides."));
+    detail.replaceChildren(emptyState("freeform", "Pick freeform slides to see them, or press New freeform slides."));
   }
   return view;
 }

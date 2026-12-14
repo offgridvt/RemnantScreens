@@ -10,7 +10,8 @@ use std::path::PathBuf;
 use remnant_core::items::ItemRef;
 use remnant_core::library::Library;
 use remnant_core::schedule::{
-    self as sched, list, new_id, starter_template, unused_path, Schedule, ScheduleSummary,
+    self as sched, list, new_id, starter_template, unused_path, EntryOptions, Schedule,
+    ScheduleSummary,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -51,6 +52,8 @@ pub struct EntryView {
     pub description: Option<String>,
     /// Why the item can't be shown, e.g. a hymn missing from the hymnal.
     pub problem: Option<String>,
+    /// Its first slide, for the small picture beside it.
+    pub thumbnail: Option<remnant_core::output::OutputContent>,
 }
 
 #[derive(Serialize)]
@@ -62,6 +65,8 @@ pub struct ScheduleView {
     pub entries: Vec<EntryView>,
     /// Missing or not-downloaded files, and another computer with it open.
     pub sync: SyncCheck,
+    /// The pack it came from, when a pack is open.
+    pub pack: Option<crate::packs::PackView>,
 }
 
 #[derive(Serialize)]
@@ -72,34 +77,50 @@ pub struct ScheduleList {
     pub open: Option<ScheduleView>,
 }
 
-fn describe(inner: &Inner, item: &ItemRef) -> (Option<String>, Option<String>) {
-    match item {
-        ItemRef::DefaultSlide => (Some("Default slide".into()), None),
-        _ => match build_presentation(inner, item, None) {
-            Ok(p) if p.slides.is_empty() => {
-                (Some(format!("{} (nothing typed yet)", p.title)), None)
-            }
-            Ok(p) => (Some(p.title), None),
-            Err(e) => (None, Some(e)),
-        },
+/// What an entry is, why it can't be shown, and its first slide.
+type Described = (
+    Option<String>,
+    Option<String>,
+    Option<remnant_core::output::OutputContent>,
+);
+
+fn describe(inner: &Inner, item: &ItemRef, options: &EntryOptions) -> Described {
+    let built = build_presentation(&inner.schedule_src(), item, Some(options));
+    let first =
+        |p: &remnant_core::slides::Presentation| p.slides.first().map(|s| s.content.clone());
+    match (item, built) {
+        (ItemRef::DefaultSlide, p) => (
+            Some("Default slide".into()),
+            None,
+            p.ok().as_ref().and_then(first),
+        ),
+        (_, Ok(p)) if p.slides.is_empty() => {
+            (Some(format!("{} (nothing typed yet)", p.title)), None, None)
+        }
+        (_, Ok(p)) => {
+            let thumb = first(&p);
+            (Some(p.title), None, thumb)
+        }
+        (_, Err(e)) => (None, Some(e), None),
     }
 }
 
-fn view(inner: &Inner) -> Option<ScheduleView> {
+pub fn view(inner: &Inner) -> Option<ScheduleView> {
     let open = inner.schedule.as_ref()?;
     let entries = open
         .schedule
         .entries
         .iter()
         .map(|e| {
-            let (description, problem) = match &e.item {
-                Some(item) => describe(inner, item),
-                None => (None, None),
+            let (description, problem, thumbnail) = match &e.item {
+                Some(item) => describe(inner, item, &e.options),
+                None => (None, None, None),
             };
             EntryView {
                 id: e.id.clone(),
                 description,
                 problem,
+                thumbnail,
             }
         })
         .collect();
@@ -109,7 +130,17 @@ fn view(inner: &Inner) -> Option<ScheduleView> {
         schedule: open.schedule.clone(),
         entries,
         sync: sync::check(inner),
+        pack: crate::packs::view(inner),
     })
+}
+
+/// Stops a change to the library's schedules while a pack is open, since
+/// the order of service shown is the pack's.
+fn no_pack(inner: &Inner) -> Result<(), String> {
+    match inner.pack {
+        Some(_) => Err("Close the pack first.".into()),
+        None => Ok(()),
+    }
 }
 
 fn library(inner: &Inner) -> Result<&Library, String> {
@@ -156,6 +187,7 @@ pub async fn new_schedule(
     title: Option<String>,
 ) -> Result<ScheduleView, String> {
     let mut inner = state.lock();
+    no_pack(&inner)?;
     let library = library(&inner)?;
     let mut schedule = match &template {
         Some(file) => {
@@ -204,6 +236,7 @@ pub async fn open_schedule(
     template: bool,
 ) -> Result<ScheduleView, String> {
     let mut inner = state.lock();
+    no_pack(&inner)?;
     let library = library(&inner)?;
     let dir = if template {
         library.templates_dir()
@@ -238,7 +271,10 @@ pub async fn save_schedule(
     schedule: Schedule,
 ) -> Result<ScheduleView, String> {
     let mut inner = state.lock();
-    let library = library(&inner)?.clone();
+    let library = inner
+        .schedule_library()
+        .ok_or("Choose a library folder first.")?
+        .clone();
     let Some(open) = inner.schedule.as_mut() else {
         return Err("No schedule is open.".into());
     };
@@ -251,7 +287,11 @@ pub async fn save_schedule(
     schedule
         .save(&open.path(&library))
         .map_err(|e| e.to_string())?;
-    open.schedule = schedule;
+    let before = std::mem::replace(&mut open.schedule, schedule);
+    let file = open.file.clone();
+    if inner.pack.is_some() {
+        crate::packs::schedule_changed(&mut inner, &before, &file);
+    }
     refresh_studio(&app, &inner);
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
@@ -263,6 +303,7 @@ pub async fn save_as_template(
     title: String,
 ) -> Result<ScheduleSummary, String> {
     let inner = state.lock();
+    no_pack(&inner)?;
     let library = library(&inner)?;
     let open = inner
         .schedule
@@ -305,10 +346,11 @@ pub async fn rename_template(
 ) -> Result<ScheduleSummary, String> {
     let mut inner = state.lock();
     let dir = library(&inner)?.templates_dir();
-    let is_open = inner
-        .schedule
-        .as_ref()
-        .is_some_and(|o| o.template && o.file == file);
+    let is_open = inner.pack.is_none()
+        && inner
+            .schedule
+            .as_ref()
+            .is_some_and(|o| o.template && o.file == file);
     if is_open {
         // Our open marker is named after the file, so take it away first.
         sync::release(&inner);
@@ -335,10 +377,11 @@ pub async fn delete_template(
 ) -> Result<(), String> {
     let mut inner = state.lock();
     let dir = library(&inner)?.templates_dir();
-    if inner
-        .schedule
-        .as_ref()
-        .is_some_and(|o| o.template && o.file == file)
+    if inner.pack.is_none()
+        && inner
+            .schedule
+            .as_ref()
+            .is_some_and(|o| o.template && o.file == file)
     {
         sync::release(&inner);
         inner.schedule = None;
@@ -355,10 +398,11 @@ pub async fn delete_schedule(
 ) -> Result<(), String> {
     let mut inner = state.lock();
     let dir = library(&inner)?.schedules_dir();
-    if inner
-        .schedule
-        .as_ref()
-        .is_some_and(|o| !o.template && o.file == file)
+    if inner.pack.is_none()
+        && inner
+            .schedule
+            .as_ref()
+            .is_some_and(|o| !o.template && o.file == file)
     {
         sync::release(&inner);
         inner.schedule = None;
@@ -370,6 +414,7 @@ pub async fn delete_schedule(
 #[tauri::command]
 pub async fn close_schedule(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let mut inner = state.lock();
+    no_pack(&inner)?;
     sync::release(&inner);
     inner.schedule = None;
     refresh_studio(&app, &inner);

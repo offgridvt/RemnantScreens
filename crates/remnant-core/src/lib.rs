@@ -33,6 +33,7 @@ pub mod live;
 pub mod look;
 pub mod media;
 pub mod output;
+pub mod pack;
 pub mod schedule;
 pub mod slides;
 pub mod song;

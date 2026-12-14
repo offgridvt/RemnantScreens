@@ -1,11 +1,21 @@
+/* The look, from the app icon: night blue and dawn gold. The current part
+   of the service and the Live screen are framed in gold. Light mode keeps
+   light panels with the same gold. */
 :root {
-  --bg: #f4f4f6;
+  color-scheme: light dark;
+  --bg: #f1f3f7;
   --panel: #ffffff;
-  --text: #1d1d1f;
-  --muted: #6e6e73;
-  --line: #d9d9de;
-  --accent: #2563eb;
-  --accent-soft: #e6eeff;
+  /* The toolbar and the status bar. */
+  --bar: #e8ecf3;
+  /* Entries, list rows and text boxes. */
+  --item: #f6f7fa;
+  --text: #182033;
+  --muted: #5d6679;
+  --line: #d5dae4;
+  --accent: #b9831c;
+  --accent-soft: #fbf0d9;
+  /* Text on a gold button. */
+  --on-accent: #1c1405;
   --live: #16a34a;
   --warn: #d97706;
   --error: #b91c1c;
@@ -17,12 +27,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e;
-    --panel: #2c2c2e;
-    --text: #f5f5f7;
-    --muted: #a1a1a6;
-    --line: #3a3a3c;
-    --accent-soft: #23324f;
+    --bg: #0c1627;
+    --panel: #0f1a2e;
+    --bar: #0a1322;
+    --item: #16233d;
+    --text: #eef2f8;
+    --muted: #9aa7bf;
+    --line: #26375a;
+    --accent: #e9b44c;
+    --accent-soft: #3a2e15;
+    --on-accent: #1c1405;
+    --live: #34c06a;
+    --error: #f87171;
   }
 }
 
@@ -48,7 +64,7 @@ body,
   gap: 8px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--bar);
 }
 
 .status {
@@ -94,7 +110,16 @@ body,
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.btn.primary:hover {
+  filter: brightness(1.08);
+}
+.btn:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .btn.small {
   padding: 2px 10px;
@@ -176,8 +201,10 @@ body,
   border-radius: 4px;
   flex: none;
 }
+/* The Live screen, framed in gold. */
 .live-preview {
-  border: 3px solid var(--live);
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 14px rgb(233 180 76 / 35%);
 }
 .next-preview {
   border: 3px solid var(--line);
@@ -209,8 +236,9 @@ body,
   background: var(--line);
 }
 .badge.live {
-  background: var(--live);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 /* A small window keeps Live and Next; the order of service narrows. */
@@ -229,8 +257,11 @@ body,
 
 .tab {
   font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
@@ -241,10 +272,24 @@ body,
 .tab.end {
   margin-left: auto;
 }
+.tab:hover {
+  color: var(--text);
+}
 .tab.active {
   background: var(--panel);
   color: var(--text);
   font-weight: 600;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.tab.active .icon {
+  color: var(--accent);
+}
+/* Settings: a gear on its own. */
+.tab.icon-only {
+  padding: 5px 9px;
+}
+.icon {
+  flex: none;
 }
 
 .tab-body {
@@ -262,7 +307,7 @@ body,
   gap: 12px;
   min-height: 28px;
   border-top: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--bar);
 }
 .message {
   flex: 1;
@@ -325,7 +370,7 @@ input {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--bg);
+  background: var(--item);
   color: var(--text);
 }
 
@@ -382,6 +427,37 @@ input {
   color: var(--muted);
   padding: 24px;
 }
+/* An empty list or panel: a faint icon over a one-line hint. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 28px 16px;
+}
+.empty-state p {
+  margin: 0;
+  max-width: 34em;
+}
+.empty-icon {
+  color: var(--accent);
+  opacity: 0.55;
+}
+.list li.list-empty {
+  cursor: default;
+  justify-content: center;
+}
+.list li.list-empty .empty-state {
+  padding: 16px 8px;
+}
+.schedule-end.is-empty {
+  border-style: dashed;
+}
+.schedule-end .empty-state {
+  padding: 12px 4px;
+}
 
 .card {
   border: 1px solid var(--line);
@@ -396,7 +472,8 @@ input {
   background: var(--accent-soft);
 }
 .card.is-live {
-  box-shadow: inset 4px 0 0 var(--live);
+  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
 .card-head {
   display: flex;
@@ -454,7 +531,7 @@ select {
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--bg);
+  background: var(--item);
   color: var(--text);
 }
 .new-schedule {
@@ -506,6 +583,10 @@ select {
   justify-content: space-between;
   gap: 8px;
 }
+.schedule-head strong {
+  flex: 1;
+  min-width: 0;
+}
 .entry {
   display: flex;
   flex-direction: column;
@@ -513,8 +594,49 @@ select {
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--bg);
+  background: var(--item);
   cursor: pointer;
+}
+/* The small slide picture beside each part. */
+.entry-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.entry-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.entry-thumb {
+  flex: none;
+  width: 64px;
+  height: 36px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--line);
+  position: relative;
+}
+.entry-thumb.none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+.entry.is-live .entry-thumb {
+  border-color: var(--accent);
+}
+/* A narrow order of service leaves the pictures out. */
+@media (max-width: 1050px) {
+  .entry-thumb {
+    display: none;
+  }
 }
 .entry.empty {
   border-style: dashed;
@@ -523,8 +645,10 @@ select {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+/* The part that is live, framed in gold. */
 .entry.is-live {
-  box-shadow: inset 4px 0 0 var(--live);
+  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent), 0 0 0 1px var(--accent);
 }
 .entry-head {
   display: flex;
@@ -641,7 +765,7 @@ textarea {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--bg);
+  background: var(--item);
   color: var(--text);
   resize: vertical;
 }
@@ -1127,7 +1251,7 @@ details > summary {
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line);
 }
 .font-name {
   flex: 1;
@@ -1159,14 +1283,15 @@ details > summary {
   max-height: 260px;
   overflow-y: auto;
   padding: 6px 8px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--item);
+  color: var(--text);
   line-height: 1.35;
   white-space: pre-wrap;
 }
 .rich-edit:focus {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
 .rich-edit ul {
@@ -1197,4 +1322,57 @@ input.narrow-text { width: 10em; }
   background: #fff;
   border-radius: 4px;
   image-rendering: pixelated;
+}
+
+/* An open pack, above its order of service. */
+.pack-bar {
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+.pack-bar p {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pack-bar .hint {
+  display: block;
+  font-size: 12px;
+}
+
+/* The question about an open pack's unsaved changes. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(4 9 18 / 55%);
+}
+.modal {
+  width: min(520px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+}
+.modal h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.modal p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.modal-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
