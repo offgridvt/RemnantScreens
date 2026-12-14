@@ -14,6 +14,14 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Which Mac builds the Mac app
+        type: choice
+        default: Own Mac (self-hosted runner)
+        options:
+          - Own Mac (self-hosted runner)
+          - GitHub-hosted Mac
 
 permissions:
   contents: read
@@ -47,7 +55,10 @@ jobs:
       fail-fast: true
       matrix:
         app: [macOS, Windows, Linux]
-    runs-on: ${{ matrix.app == 'macOS' && 'macos-latest' || matrix.app == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    # The Mac app is built on the project's own Mac (the maintainer's macOS
+    # virtual machine, a self-hosted runner, which must be running), unless
+    # "Run workflow" picks the GitHub-hosted Mac.
+    runs-on: ${{ matrix.app == 'macOS' && (inputs.mac == 'GitHub-hosted Mac' && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]')) || matrix.app == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v5
 
