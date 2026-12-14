@@ -1,11 +1,14 @@
 // The Bible tab: look up a passage in the built-in KJV by reference, or
 // browse to it: the books in Bible order, then a book's chapters, then a
 // chapter's verses. The passage is split into slides between verses (never
-// below 30 pt), and the reference is on every slide.
+// below 30 pt), and the reference is on every slide. A chapter or verse
+// button can be dragged into the order of service: a chapter adds the whole
+// chapter, a marked verse the marked passage, any other verse that verse.
 
 import { api, type BibleSpan, type BookOutline } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { draggable } from "./drag";
 import { emptyState } from "./icons";
 import { slideList } from "./slide-list";
 
@@ -170,8 +173,22 @@ function loadOutline() {
     });
 }
 
-function numberButton(n: number, classes: string, onclick: (e: MouseEvent) => void): HTMLElement {
-  return h("button", { class: classes, onclick }, String(n));
+/** A chapter or verse button that adds `reference()` when dragged into the
+ * order of service. */
+function numberButton(n: number, classes: string, onclick: (e: MouseEvent) => void, reference: () => string): HTMLElement {
+  const button = h("button", { class: classes, onclick, title: "Click to see it, drag into the order of service to add it" }, String(n));
+  return draggable(button, () => {
+    const r = reference();
+    return { kind: "item", item: { kind: "passage", reference: r }, label: r };
+  });
+}
+
+/** The passage a dragged verse adds: the marked passage when the verse is
+ * in it, or else the verse alone. */
+function verseReference(name: string, c: number, v: number, lastVerse: number): string {
+  const s = ctx.selection;
+  if (s?.item.kind === "passage" && marked(c, v, lastVerse)) return s.item.reference;
+  return `${name} ${c}:${v}`;
 }
 
 export function bibleTab(): HTMLElement {
@@ -187,7 +204,12 @@ export function bibleTab(): HTMLElement {
     chapterCaption.textContent = `${info.name}: chapters`;
     chapters.replaceChildren(
       ...info.verses.map((_, i) =>
-        numberButton(i + 1, i + 1 === chapter ? "selected" : "", () => openChapter(i + 1)),
+        numberButton(
+          i + 1,
+          i + 1 === chapter ? "selected" : "",
+          () => openChapter(i + 1),
+          () => chapterReference(info, i + 1),
+        ),
       ),
     );
   }
@@ -200,7 +222,12 @@ export function bibleTab(): HTMLElement {
     verseCaption.textContent = showChapters ? `${info.name} ${c}: verses (Shift-click for several)` : `${info.name}: verses (Shift-click for several)`;
     verses.replaceChildren(
       ...Array.from({ length: verseCount }, (_, i) =>
-        numberButton(i + 1, marked(c, i + 1, verseCount) ? "marked" : "", (e) => pickVerse(i + 1, e.shiftKey)),
+        numberButton(
+          i + 1,
+          marked(c, i + 1, verseCount) ? "marked" : "",
+          (e) => pickVerse(i + 1, e.shiftKey),
+          () => verseReference(info.name, c, i + 1, verseCount),
+        ),
       ),
     );
   }

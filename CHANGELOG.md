@@ -30,6 +30,7 @@ New ways to make freeform slides, and a way to quiet a bold season's photo. Plan
 ### Fixed
 
 - **Bold text with a shadow looked like several copies stacked up** on the sanctuary screen, the phone remote's live view and in previews, most of all with a church font that has no bold of its own (such as a script font). Safari and the Mac app make up the bold by printing the letters several times a pixel apart, and each printing cast its own shadow onto the one before. Shadows are now drawn once over the finished words (a CSS drop-shadow filter instead of text-shadow), for song and Bible text, headings, the credit line, the default slide's words and freeform text. This was in earlier versions too.
+- **A Bible passage could only be dragged into the order of service by its name above the slides**, which was easy to miss under the chapter and verse numbers. Now a chapter number can be dragged in for the whole chapter, and a verse number for that verse, or for the whole marked passage when the verse is marked. This was the same in earlier versions.
 
 ## 0.5.1 - 2026-12-14
 
