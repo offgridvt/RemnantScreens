@@ -71,6 +71,10 @@ With the Mac connected to its own monitor and the sanctuary screen:
 34. **Change a pack (0.4.0).** Open the pack, empty a part and Put here a different hymn. The bar says Not saved. Save, Close pack, Open a pack… again: the new hymn is there. Save as… makes a second pack and leaves the first as it was. Pack a song, then change its words in the Songs tab: the opened pack still shows the old words. Empty that part and Put here the same song: now it shows the library's words.
 35. **The save question (0.4.0).** With unsaved changes in a pack, try Close pack, then the window's red button, then ⌘Q. Each asks Save, Save as…, Don't save or Cancel. Cancel keeps the app open with the pack; Don't save closes without changing the pack file.
 36. **A pack on another computer (0.4.0).** Copy a pack to a Windows PC or another Mac that has RemnantScreens but no library (or a different one). Open a pack… there runs the whole service, with the pictures, videos and the church's look. YouTube needs the internet.
+37. **Default slide in a pack (0.4.1).** Give the library's default slide one heading and pack a service; then change the library's heading to something else. Open the pack and press the Default slide button, then D, then Default slide on the remote: each shows the pack's heading, the same as Background only shows the pack's background. Close pack and press D: the library's heading.
+38. **User guides (0.4.1).** Settings → Help and updates → User guides opens the RemnantScreens wiki in the web browser, with the install and setup guide, the volunteer guide and the shortcuts.
+39. **Download now and Next (0.4.1).** With a schedule whose files are still in iCloud (Optimize Mac Storage on, files with the cloud icon), press Download now in the order of service and at once press Next a few times: the slides move without waiting.
+40. **Songs search (0.4.1).** Type a song title letter by letter in the Songs tab: the list follows each letter. Add a song on the other computer, then click away from the Songs tab and back: the new song is listed.
 
 ## If the sanctuary output is in the wrong place
 

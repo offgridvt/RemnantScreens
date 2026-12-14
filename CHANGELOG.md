@@ -10,6 +10,20 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
+## 0.4.1 - 2026-12-14
+
+### Added
+
+- Settings → Help and updates has a User guides button that opens the install and setup guide, the volunteer guide and the shortcuts on the RemnantScreens wiki in the web browser.
+
+### Fixed
+
+- With a pack open, the Default slide button, the D key and the remote's Default slide showed the library's default slide (or a plain one on a computer without the library). They now show the pack's, as Background only already did.
+- Download now no longer holds up the rest of the app while it asks the computer to download each file, so Next and Previous keep working meanwhile.
+- Next and Previous read the library's files for the order of service once per press instead of twice.
+- The studio window draws a press of Next once instead of twice.
+- Typing in the Songs search box searches the songs already loaded instead of reading every song file again for each letter. Opening the Songs tab still reads the songs folder again, for songs added on the other computer.
+
 ## 0.4.0 - 2026-12-14
 
 ### Added

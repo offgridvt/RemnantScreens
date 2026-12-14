@@ -263,3 +263,15 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** the Pack command comes in 0.4.0 with the new look, instead of waiting for version 1.1. Pack… saves one schedule and every file it uses, with the look of the slides, as one file. Open a pack… runs the service from the pack itself: nothing is copied into the library folder, and the library is left untouched. A pack's schedule can be changed while it is open: parts can be removed, and items added from the library come in as the library's versions. Changes are kept in the pack, never the library. Close pack goes back to the library; with unsaved changes, closing the pack or quitting asks Save (update the pack file), Save as (a copy as a new pack), Don't save or Cancel. Reopening the last schedule, a presenter screen, code signing and self-installing updates stay low priority. Built in 0.4.0: a pack is a zip file named `.rspack`, opened into a folder of the app's own, and the question is the app's own (the system's message box has only two or three buttons). While a pack is open, the tabs still show and edit the library; only the order of service is the pack's.
 
 **Why:** the maintainer's choice: a pack shouldn't fill the library with its files, and the service should show exactly what was packed. Changes made in a packed service are saved back to a pack, the maintainer's choice too. A pack on a USB stick lets a service go ahead even if the library's cloud sync fails, which matters now that libraries live in cloud folders.
+
+## 2026-12-14: The guides live in docs and on the wiki; the app links to the wiki (0.4.1)
+
+**Decision:** the install and setup guide, the volunteer guide and the shortcuts are written in the `docs/` folder, and the Wiki workflow copies them to the GitHub wiki after each change on `main`. The wiki is never edited by hand. In 0.4.1 the app links to the wiki from Settings → Help and updates → User guides, which opens it in the web browser. Planned for 0.5.0, it came in 0.4.1 at the maintainer's request.
+
+**Why:** volunteers read the guides on the web without a copy of the repository, and the docs folder stays the one source, reviewed with the code.
+
+## 2026-12-14: 0.4.1 is a fix release after a code review
+
+**Decision:** a review of 0.4.0 found the code in good shape, with one bug and a few slow spots. 0.4.1 fixes the bug (the Default slide in a pack), lets Download now ask for files without holding up the app, reads the order of service's files once per press of Next, draws a press of Next once in the studio, and searches songs from memory while typing. Left for after the first real service: keeping the announcements and church settings in memory instead of reading them for each Next, redrawing only the part of the studio that changed, a list of the church's fonts kept in memory, and one "open" marker per computer instead of one shared file.
+
+**Why:** the maintainer's choice: small, low-risk fixes before a service; larger changes wait until the app has run a real service.

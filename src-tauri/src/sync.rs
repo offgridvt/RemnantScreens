@@ -173,20 +173,31 @@ fn request_download(path: &Path) {
 /// Asks the system to download the open schedule's files that are still in
 /// the cloud. Returns how many were asked for. The studio checks again a
 /// little later.
+///
+/// The files are listed while the app state is locked, then asked for after
+/// it is let go, so Next and the rest of the app never wait on the system's
+/// download requests (one `brctl` run per file on a Mac).
 #[tauri::command]
 pub async fn download_files(state: State<'_, AppState>) -> Result<usize, String> {
-    let inner = state.lock();
-    let library = inner
-        .schedule_library()
-        .ok_or("Choose a library folder first.")?;
-    let waiting: Vec<PathBuf> = check(&inner)
-        .files
-        .iter()
-        .filter(|f| f.state == FileState::NotDownloaded)
-        .map(|f| library.root().join(&f.path))
-        .collect();
-    for path in &waiting {
-        request_download(path);
-    }
-    Ok(waiting.len())
+    let waiting: Vec<PathBuf> = {
+        let inner = state.lock();
+        let library = inner
+            .schedule_library()
+            .ok_or("Choose a library folder first.")?;
+        check(&inner)
+            .files
+            .iter()
+            .filter(|f| f.state == FileState::NotDownloaded)
+            .map(|f| library.root().join(&f.path))
+            .collect()
+    };
+    let count = waiting.len();
+    tauri::async_runtime::spawn_blocking(move || {
+        for path in &waiting {
+            request_download(path);
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(count)
 }

@@ -128,6 +128,17 @@ pub async fn open_problem_page() -> Result<(), String> {
     }
 }
 
+/// The user guides (install and setup, the volunteer guide and the
+/// shortcuts), copied from the docs folder to the GitHub wiki.
+const GUIDES_PAGE: &str = "https://github.com/offgridvt/RemnantScreens/wiki";
+
+/// Opens the user guides on the wiki (Settings, Help and updates).
+#[tauri::command]
+pub async fn open_guides_page() -> Result<(), String> {
+    open_in_browser(GUIDES_PAGE)
+        .map_err(|e| format!("The web browser did not open ({e}). The guides are at {GUIDES_PAGE}"))
+}
+
 /// Opens a web address in the computer's web browser. Only for addresses
 /// the app made or the church typed in Settings, checked first.
 pub fn open_in_browser(url: &str) -> std::io::Result<()> {

@@ -175,6 +175,7 @@ pub fn run() {
             reports::save_ccli_report,
             reports::save_problem_report,
             reports::open_problem_page,
+            reports::open_guides_page,
             sync::download_files,
             packs::pack_schedule,
             packs::open_pack,
