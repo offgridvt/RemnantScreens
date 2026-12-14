@@ -10,6 +10,10 @@ GitHub's shared Mac machines are sometimes too busy to take a job, and a Mac bui
 
 When the virtual machine is off, choose **GitHub-hosted Mac** under *Which Mac builds the Mac app* in **Run workflow** (CI or Release).
 
+## Getting a test build onto your own Mac
+
+Each CI build made on the virtual machine also copies its `.dmg` into the `VM Share` folder in UTM's shared folder (`/Volumes/My Shared Files`, either spelling of the name), so you can open it on your own Mac without downloading it from GitHub. The copy's name ends with the branch and the commit, for example `RemnantScreens_0.5.0_universal_main_03ba91a.dmg`. When the shared folder isn't there, the step skips quietly. Release builds don't copy anything; they go to the draft release as before. Old copies stay until you delete them.
+
 ## Setting it up (once, in the virtual machine)
 
 The virtual machine needs Apple's command line tools (`xcode-select --install`). Rust and Node.js are installed by the workflow itself.

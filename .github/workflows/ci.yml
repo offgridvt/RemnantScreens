@@ -197,6 +197,35 @@ jobs:
           # repository has no SENTRY_DSN secret; the app then never asks.
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
 
+      # On the project's own Mac (the virtual machine), also put the .dmg in
+      # the machine's shared folder, so the maintainer can open it on his own
+      # Mac. Skips quietly when that folder isn't there, and never fails the
+      # build.
+      - name: Copy the Mac app to the shared folder
+        if: matrix.app == 'macOS' && runner.environment == 'self-hosted'
+        shell: bash
+        run: |
+          # The folder is "VM share" today; match its name in any case.
+          parent="/Volumes/My Shared Files"
+          shopt -s nocaseglob nullglob
+          found=("$parent"/VM?Share)
+          shopt -u nocaseglob nullglob
+          if [ ! -d "${found[0]:-}" ]; then
+            echo "No VM Share folder in $parent, so nothing copied."
+            exit 0
+          fi
+          share="${found[0]}"
+          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          for f in target/universal-apple-darwin/release/bundle/dmg/*.dmg; do
+            [ -e "$f" ] || continue
+            copy="$share/$(basename "$f" .dmg)_${branch//\//-}_${GITHUB_SHA::7}.dmg"
+            if cp "$f" "$copy"; then
+              echo "Copied to $copy"
+            else
+              echo "::warning::Couldn't copy the .dmg to the shared folder."
+            fi
+          done
+
       - name: Upload the app
         uses: actions/upload-artifact@v6
         with:
