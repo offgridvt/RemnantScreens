@@ -207,7 +207,9 @@ jobs:
         run: |
           share="/Volumes/My Shared Files/VM Share"
           if [ ! -d "$share" ]; then
-            echo "No shared folder, so nothing copied."
+            echo "No shared folder at $share, so nothing copied."
+            echo "/Volumes holds:"
+            ls -la /Volumes 2>&1 || true
             exit 0
           fi
           branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
