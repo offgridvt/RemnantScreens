@@ -276,8 +276,14 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 **Why:** the maintainer's choice: small, low-risk fixes before a service; larger changes wait until the app has run a real service.
 
-## 2026-12-14: Browsing the Bible by book, chapter and verse, in a future release
+## 2026-12-14: Browsing the Bible by book, chapter and verse (0.5.0)
 
-**Decision:** a future release (no version chosen yet) adds a second way to find a passage in the Bible tab. The reference search bar stays at the top of the tab. Under it, the books scroll in their traditional order, Genesis to Revelation, not alphabetically, in a column only as wide as the longest name needs, so the chapters and verses have room. Clicking a book shows its chapters, and clicking a chapter shows its verses. A reference typed in the search bar also opens the browser at that book and chapter, with the found verses marked, so the next or previous chapter is one click away. Not built until the maintainer asks; details still open are marked **(suggestion)** under Bible passages in PLAN.md.
+**Decision:** 0.5.0 adds a second way to find a passage in the Bible tab. The reference search bar stays at the top of the tab. Under it, the books scroll in their traditional order, Genesis to Revelation, not alphabetically, in a column only as wide as the longest name needs, so the chapters and verses have room. Clicking a book shows its chapters, and clicking a chapter shows its verses. A reference typed in the search bar also opens the browser at that book and chapter, with the found verses marked, so the next or previous chapter is one click away. Clicking a chapter selects the whole chapter as slides and shows its verse numbers; clicking a verse number selects that verse, and Shift-click a run of verses, so a passage can be found and picked without typing. Books with one chapter open straight to their verses. The engine gives the book list with each chapter's verse count (`Bible::outline`) and where a reference lies (`Bible::locate`), so the browser follows any passage that is selected, from the search bar or the order of service.
 
 **Why:** the maintainer's ask. Not every operator knows a reference or how to type it, and browsing in the order of the Bible is how people find a book in a printed one.
+
+## 2026-12-14: What each part of the version number is for
+
+**Decision:** in the maintainer's words: "the first digit in a release version is for major releases (and exiting beta), second is for feature upgrades, third is for bug fixes and code optimizations and very minor tweaks (like adding the help link to settings in the last release)." So 1.0.0 leaves the beta, a release with a new or changed feature raises the middle number (the Bible browser is 0.5.0), and a release with only fixes, faster or leaner code or a very small change raises the last number (0.4.1). CONTRIBUTING.md, AGENTS.md and the changelog say the same.
+
+**Why:** the maintainer's rule, written down so every release and every agent numbers versions the same way.

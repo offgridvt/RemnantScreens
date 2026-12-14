@@ -584,6 +584,21 @@ export interface Passage {
   verses: Verse[];
 }
 
+/** One book in the Bible tab's browser; `verses[c - 1]` is chapter c's verse count. */
+export interface BookOutline {
+  name: string;
+  verses: number[];
+}
+
+/** Where a passage lies: its book (0 is Genesis) and first and last verse. */
+export interface BibleSpan {
+  book: number;
+  startChapter: number;
+  startVerse: number;
+  endChapter: number;
+  endVerse: number;
+}
+
 export type MediaKind = "picture" | "video" | "deck" | "youtube";
 
 /** A picture, video or guest's slides in the library's media folder. */
@@ -625,6 +640,8 @@ export const api = {
   searchHymns: (query: string) => invoke<HymnSummary[]>("search_hymns", { query }),
   getHymn: (number: number) => invoke<Song>("get_hymn", { number }),
   lookupBible: (reference: string) => invoke<Passage>("lookup_bible", { reference }),
+  bibleOutline: () => invoke<BookOutline[]>("bible_outline"),
+  locateBible: (reference: string) => invoke<BibleSpan>("locate_bible", { reference }),
   getPresentation: (item: ItemRef, scheduleEntry: string | null = null) =>
     invoke<Presentation>("get_presentation", { item, scheduleEntry }),
   goLive: (item: ItemRef, slide: number, scheduleEntry: string | null = null) =>

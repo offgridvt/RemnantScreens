@@ -1,19 +1,113 @@
-// The Bible tab: look up a passage in the built-in KJV by reference. The
-// passage is split into slides between verses (never below 30 pt), and the
-// reference is on every slide.
+// The Bible tab: look up a passage in the built-in KJV by reference, or
+// browse to it: the books in Bible order, then a book's chapters, then a
+// chapter's verses. The passage is split into slides between verses (never
+// below 30 pt), and the reference is on every slide.
 
+import { api, type BibleSpan, type BookOutline } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
 import { emptyState } from "./icons";
 import { slideList } from "./slide-list";
 
+/** Genesis to Malachi; the New Testament starts at Matthew. */
+const OLD_TESTAMENT_BOOKS = 39;
+
 let typed = "";
+let outline: BookOutline[] | null = null;
+// What the browser shows: a book (0 is Genesis) and one of its chapters.
+let book: number | null = null;
+let chapter: number | null = null;
+// The verse clicked last, for Shift-click to pick a run of verses.
+let anchorVerse: number | null = null;
+// Where the selected passage lies, found once per reference.
+let locatedReference: string | null = null;
+let span: BibleSpan | null = null;
 
 async function lookUp() {
   const reference = typed.trim();
   if (!reference) return;
   await ctx.select({ kind: "passage", reference });
   if (ctx.selection) ctx.say("");
+}
+
+function pick(reference: string) {
+  typed = reference;
+  input.value = reference;
+  void lookUp();
+}
+
+function chapterReference(info: BookOutline, c: number): string {
+  return info.verses.length === 1 ? info.name : `${info.name} ${c}`;
+}
+
+function openBook(b: number) {
+  const info = outline?.[b];
+  if (!info) return;
+  book = b;
+  anchorVerse = null;
+  if (info.verses.length === 1) {
+    // Obadiah, Philemon, 2 and 3 John and Jude have one chapter: open it.
+    chapter = 1;
+    pick(chapterReference(info, 1));
+  } else {
+    chapter = null;
+    ctx.changed();
+  }
+}
+
+function openChapter(c: number) {
+  const info = book === null ? undefined : outline?.[book];
+  if (!info) return;
+  chapter = c;
+  anchorVerse = null;
+  pick(chapterReference(info, c));
+}
+
+function pickVerse(v: number, extend: boolean) {
+  const name = book === null ? undefined : outline?.[book]?.name;
+  if (name === undefined || chapter === null) return;
+  if (extend && anchorVerse !== null && anchorVerse !== v) {
+    const [a, b] = anchorVerse < v ? [anchorVerse, v] : [v, anchorVerse];
+    pick(`${name} ${chapter}:${a}-${b}`);
+  } else {
+    anchorVerse = v;
+    pick(`${name} ${chapter}:${v}`);
+  }
+}
+
+/** Opens the browser where the selected passage is (once per reference). */
+function followSelection() {
+  const s = ctx.selection;
+  const reference = s?.item.kind === "passage" ? s.item.reference : null;
+  if (reference === locatedReference) return;
+  locatedReference = reference;
+  span = null;
+  if (reference === null) return;
+  api
+    .locateBible(reference)
+    .then((found) => {
+      if (locatedReference !== reference) return;
+      span = found;
+      const moved = book !== found.book || chapter !== found.startChapter;
+      book = found.book;
+      chapter = found.startChapter;
+      if (moved) anchorVerse = found.startVerse;
+      ctx.changed();
+      requestAnimationFrame(() => bookItems[found.book]?.scrollIntoView({ block: "nearest" }));
+    })
+    .catch(() => {
+      // A reference the search can't read already shows its own message.
+    });
+}
+
+/** Whether a verse of the shown chapter is in the selected passage. Nothing is
+ * marked when the passage is the whole chapter. */
+function marked(c: number, v: number, lastVerse: number): boolean {
+  if (!span || span.book !== book) return false;
+  const after = (ac: number, av: number, bc: number, bv: number) => ac > bc || (ac === bc && av >= bv);
+  const wholeChapter = after(c, 1, span.startChapter, span.startVerse) && after(span.endChapter, span.endVerse, c, lastVerse);
+  if (wholeChapter) return false;
+  return after(c, v, span.startChapter, span.startVerse) && after(span.endChapter, span.endVerse, c, v);
 }
 
 const input = h("input", {
@@ -28,19 +122,96 @@ const input = h("input", {
     }
   },
 });
+
+// The books list is made once, when the outline arrives, so its scroll
+// position stays put; only the highlight changes.
+const books = h("ul", { class: "list bible-books" });
+let bookItems: HTMLElement[] = [];
+const chapters = h("div", { class: "number-grid" });
+const verses = h("div", { class: "number-grid" });
+const chapterCaption = h("p", { class: "grid-caption" });
+const verseCaption = h("p", { class: "grid-caption" });
 const body = h("div", { class: "detail-host" });
+const browser = h(
+  "div",
+  { class: "bible-browser" },
+  books,
+  h("div", { class: "bible-pick" }, chapterCaption, chapters, verseCaption, verses, body),
+);
 const view = h(
   "div",
   { class: "column fill" },
   h("div", { class: "row" }, input, h("button", { class: "btn", onclick: () => void lookUp() }, "Look up")),
-  body,
+  browser,
 );
 
+let outlineAsked = false;
+
+function loadOutline() {
+  if (outlineAsked) return;
+  outlineAsked = true;
+  api
+    .bibleOutline()
+    .then((found) => {
+      outline = found;
+      const testament = (label: string) => h("li", { class: "testament" }, label);
+      bookItems = found.map((b, i) => h("li", { onclick: () => openBook(i) }, b.name));
+      books.replaceChildren(
+        testament("Old Testament"),
+        ...bookItems.slice(0, OLD_TESTAMENT_BOOKS),
+        testament("New Testament"),
+        ...bookItems.slice(OLD_TESTAMENT_BOOKS),
+      );
+      ctx.changed();
+    })
+    .catch((e) => {
+      outlineAsked = false;
+      ctx.fail(e);
+    });
+}
+
+function numberButton(n: number, classes: string, onclick: (e: MouseEvent) => void): HTMLElement {
+  return h("button", { class: classes, onclick }, String(n));
+}
+
 export function bibleTab(): HTMLElement {
+  loadOutline();
+  followSelection();
+  bookItems.forEach((li, i) => li.classList.toggle("selected", i === book));
+
+  const info = (book !== null && outline?.[book]) || null;
+  const showChapters = info !== null && info.verses.length > 1;
+  chapterCaption.hidden = !showChapters;
+  chapters.hidden = !showChapters;
+  if (info && showChapters) {
+    chapterCaption.textContent = `${info.name}: chapters`;
+    chapters.replaceChildren(
+      ...info.verses.map((_, i) =>
+        numberButton(i + 1, i + 1 === chapter ? "selected" : "", () => openChapter(i + 1)),
+      ),
+    );
+  }
+
+  const verseCount = info && chapter !== null ? (info.verses[chapter - 1] ?? 0) : 0;
+  verseCaption.hidden = verseCount === 0;
+  verses.hidden = verseCount === 0;
+  if (info && chapter !== null && verseCount > 0) {
+    const c = chapter;
+    verseCaption.textContent = showChapters ? `${info.name} ${c}: verses (Shift-click for several)` : `${info.name}: verses (Shift-click for several)`;
+    verses.replaceChildren(
+      ...Array.from({ length: verseCount }, (_, i) =>
+        numberButton(i + 1, marked(c, i + 1, verseCount) ? "marked" : "", (e) => pickVerse(i + 1, e.shiftKey)),
+      ),
+    );
+  }
+
   body.replaceChildren(
     ctx.selection?.item.kind === "passage"
       ? slideList("")
-      : emptyState("bible", "The King James Version is built in. Type a reference and press Enter. Long passages are split between verses onto several slides."),
+      : emptyState(
+          "bible",
+          "The King James Version is built in. Pick a book and a chapter, or type a reference above and press Enter. Long passages are split between verses onto several slides.",
+        ),
   );
   return view;
 }

@@ -4,11 +4,18 @@ All notable changes to RemnantScreens are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Add a line under **Unreleased** with every change a user or the next developer would notice.
 
-Version numbers are **major.minor.fix**: the last number goes up for a release that only fixes bugs or glitches, the middle number for a release that adds or changes features, and the first for a major new version. Numbers don't roll over at 9 (0.11.2 is fine). 0.x versions are the beta, 1.0.0 is the first out of beta, and 1.x.y builds on version 1 until version 2. See [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
+Version numbers are **major.minor.fix**: the last number goes up for a release that only fixes bugs or glitches, makes the code faster or leaner, or makes a very small change (such as a link in Settings), the middle number for a release that adds or changes features, and the first for a major new version. Numbers don't roll over at 9 (0.11.2 is fine). 0.x versions are the beta, 1.0.0 is the first out of beta, and 1.x.y builds on version 1 until version 2. See [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
 
 ## Unreleased
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
+
+## 0.5.0 - not released yet
+
+### Added
+
+- The Bible tab has a second way to find a passage. Under the search bar, which stays at the top, the 66 books are listed in Bible order (Genesis to Revelation, Old and New Testament) in a column only as wide as the longest name. Click a book to see its chapters, and a chapter to see its verses and its slides. Click a verse number to pick that verse, or Shift-click to pick a run of verses. Books with one chapter, such as Jude, open straight to their verses.
+- Looking up a reference in the search bar, or picking a Bible passage in the order of service, opens the browser at that book and chapter with the passage's verses marked, so the chapter before or after is one click away.
 
 ## 0.4.1 - 2026-12-14
 

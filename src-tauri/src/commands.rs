@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use remnant_core::bible::{Bible, Passage};
+use remnant_core::bible::{Bible, BookOutline, Passage, Span};
 use remnant_core::displays::{describe, find_saved, suggest, SavedDisplay};
 use remnant_core::hymnal::{import_folder, HymnSummary, Hymnal, ImportReport};
 use remnant_core::library::{ChurchSettings, Library, OpenOutcome};
@@ -294,4 +294,16 @@ pub async fn get_hymn(state: State<'_, AppState>, number: u32) -> Result<Song, S
 #[tauri::command]
 pub async fn lookup_bible(reference: String) -> Result<Passage, String> {
     Bible::kjv().lookup(&reference).map_err(|e| e.to_string())
+}
+
+/// The books, chapters and verse counts for the Bible tab's browser.
+#[tauri::command]
+pub async fn bible_outline() -> Vec<BookOutline> {
+    Bible::kjv().outline()
+}
+
+/// Where a reference lies, so the Bible tab's browser can open at it.
+#[tauri::command]
+pub async fn locate_bible(reference: String) -> Result<Span, String> {
+    Bible::kjv().locate(&reference).map_err(|e| e.to_string())
 }

@@ -53,6 +53,27 @@ pub struct Passage {
     pub book_index: usize,
 }
 
+/// One book for the Bible tab's browser: its name and how many verses each
+/// chapter has (`verses[chapter - 1]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BookOutline {
+    pub name: &'static str,
+    pub verses: Vec<u32>,
+}
+
+/// Where a passage lies: its book (an index into [`BOOKS`]) and its first
+/// and last verse, so the Bible tab's browser can open at it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Span {
+    pub book: usize,
+    pub start_chapter: u32,
+    pub start_verse: u32,
+    pub end_chapter: u32,
+    pub end_verse: u32,
+}
+
 /// Reasons a passage could not be found.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LookupError {
@@ -216,6 +237,33 @@ impl Bible {
         self.books.iter().flatten().map(|c| c.len()).sum()
     }
 
+    /// The books in Bible order (Genesis to Revelation) with the number of
+    /// verses in each chapter, for the Bible tab's browser.
+    pub fn outline(&self) -> Vec<BookOutline> {
+        BOOKS
+            .iter()
+            .zip(&self.books)
+            .map(|(info, chapters)| BookOutline {
+                name: info.name,
+                verses: chapters.iter().map(|c| c.len() as u32).collect(),
+            })
+            .collect()
+    }
+
+    /// Where a typed reference lies, checked the same way as [`Bible::lookup`].
+    pub fn locate(&self, input: &str) -> Result<Span, LookupError> {
+        let passage = self.lookup(input)?;
+        let first = passage.verses.first().expect("a passage has a verse");
+        let last = passage.verses.last().expect("a passage has a verse");
+        Ok(Span {
+            book: passage.book_index,
+            start_chapter: first.chapter,
+            start_verse: first.verse,
+            end_chapter: last.chapter,
+            end_verse: last.verse,
+        })
+    }
+
     /// Looks up a typed reference such as "John 3:16-18", "Ps 23" or "1 Cor 13:4-7".
     pub fn lookup(&self, input: &str) -> Result<Passage, LookupError> {
         let r = parse_reference(input, |book| self.chapter_count(book))?;
@@ -297,6 +345,70 @@ impl Bible {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn outline_is_in_bible_order_with_verse_counts() {
+        let outline = Bible::kjv().outline();
+        assert_eq!(outline.len(), 66);
+        assert_eq!(outline[0].name, "Genesis");
+        assert_eq!(outline[0].verses.len(), 50);
+        assert_eq!(outline[18].name, "Psalms");
+        assert_eq!(outline[18].verses.len(), 150);
+        assert_eq!(outline[18].verses[118], 176);
+        assert_eq!(outline[42].name, "John");
+        assert_eq!(outline[42].verses[2], 36);
+        assert_eq!(outline[65].name, "Revelation");
+        let total: u32 = outline.iter().flat_map(|b| &b.verses).sum();
+        assert_eq!(total as usize, Bible::kjv().total_verses());
+    }
+
+    #[test]
+    fn locate_gives_book_and_first_and_last_verse() {
+        let kjv = Bible::kjv();
+        let span = |r: &str| kjv.locate(r).unwrap();
+        assert_eq!(
+            span("John 3:16-18"),
+            Span {
+                book: 42,
+                start_chapter: 3,
+                start_verse: 16,
+                end_chapter: 3,
+                end_verse: 18
+            }
+        );
+        assert_eq!(
+            span("Ps 23"),
+            Span {
+                book: 18,
+                start_chapter: 23,
+                start_verse: 1,
+                end_chapter: 23,
+                end_verse: 6
+            }
+        );
+        assert_eq!(
+            span("Gen 1:31-2:3"),
+            Span {
+                book: 0,
+                start_chapter: 1,
+                start_verse: 31,
+                end_chapter: 2,
+                end_verse: 3
+            }
+        );
+        assert_eq!(
+            span("Jude 3"),
+            Span {
+                book: 64,
+                start_chapter: 1,
+                start_verse: 3,
+                end_chapter: 1,
+                end_verse: 3
+            }
+        );
+        assert!(kjv.locate("John 30").is_err());
+        assert!(kjv.locate("love").is_err());
+    }
 
     fn kjv() -> &'static Bible {
         Bible::kjv()
