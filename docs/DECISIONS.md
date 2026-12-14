@@ -251,3 +251,9 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 **Decision:** the README's Download link goes to `releases/latest`, the newest published GitHub Release. The Release workflow (started by hand) builds the apps and makes a draft release whose notes say which file to download, how to open an unsigned app the first time, and what is new (this version's part of CHANGELOG.md). The maintainer reads the draft and publishes it.
 
 **Why:** the maintainer wants to share the repository and have churches download the app from it. Release files can be downloaded by anyone without a GitHub account and don't expire, unlike CI build artifacts (signed-in only, 30 days). The app's update check reads the same releases, so one published release serves both. Publishing stays a person's choice, since it makes the files public.
+
+## 2026-12-14: A new look from the icon's colors (planned for 0.4.0)
+
+**Decision:** the studio window takes its colors from the new icon: deep night blue panels (about `#0f1a2e`; title and status bars about `#0a1322`; items about `#16233d`) and a warm dawn gold accent (about `#e9b44c`) instead of the standard blue. The current item and the Live screen are framed in gold. Each part of the order of service shows a small picture of its slide. Each top tab has an icon beside its name, and the Settings tab is a gear icon alone, with "Settings" as its tooltip and accessible name. Empty lists show an icon and a one-line hint. Light mode stays, with the same gold accent. Not built yet; see the README's Next steps.
+
+**Why:** the maintainer found the plain grays and standard blue bland, and approved this look from a mockup. Gold on the Live screen makes what the congregation sees obvious at a glance, and the icon's colors make the app and its icon feel like one thing.
