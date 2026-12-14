@@ -52,6 +52,10 @@ See [TESTING-ON-MAC.md](TESTING-ON-MAC.md) for what to check on a Mac.
 4. Do not merge a pull request unless the maintainer asks.
 5. Keep the README's Next steps section current when the roadmap moves.
 
+## The wiki
+
+The GitHub wiki has a Home page, a sidebar and copies of the install and setup guide, the volunteer guide and the shortcuts, made by the Wiki workflow from `docs/` each time they change on `main`. GitHub makes a wiki's repository only when its first page is saved by hand, so the workflow fails with a message saying so until then; after that page is saved, run the Wiki workflow by hand once from the Actions page.
+
 ## Open questions for the maintainer
 
 - Should hymn slides also show which verse it is?
