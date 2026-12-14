@@ -31,6 +31,12 @@ const PAGES: [SettingsPage, string][] = [
 /** The page that is open; kept while the app runs, so Settings reopens on it. */
 let page: SettingsPage = "library";
 
+/** Opens Settings on one of its pages next time it is drawn (for links
+ * such as the freeform editor's "Change the default slide…"). */
+export function showSettingsPage(which: string) {
+  if (PAGES.some(([id]) => id === which)) page = which as SettingsPage;
+}
+
 
 async function saveProblemReport() {
   const path = await save({

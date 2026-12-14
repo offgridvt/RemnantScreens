@@ -168,6 +168,7 @@ pub fn run() {
             media::delete_media,
             media::add_media_files,
             media::add_youtube_link,
+            media::read_youtube_link,
             media::read_pdf,
             media::start_deck,
             media::add_deck_page,

@@ -10,11 +10,17 @@
 //
 // The editor saves a moment after each change. Previews never play a
 // YouTube video; only the sanctuary screen does, and it needs the internet.
+//
+// A page can be built on the default slide (plan 0.6.0): the default
+// slide's logo, heading and wording are drawn behind the page's layers and
+// follow Settings, unless this page hid or moved them. Pictures, videos and
+// YouTube links can come straight from the Media tab, without a copy.
 
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
   api,
   type Align,
+  type BoxPlace,
   type FreeformPage,
   type FreeformSet,
   type FreeformSummary,
@@ -22,9 +28,11 @@ import {
   type OutputContent,
   type PageBackground,
   type ShapeKind,
+  type SlideBase,
+  type TextPlace,
   type Vertical,
 } from "../shared/api";
-import { fileUrl, Stage, STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
+import { fileUrl, MIN_CHOSEN_PX, Stage, STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
 import { plainRich } from "../shared/rich";
 import { ctx } from "./context";
 import { h } from "./dom";
@@ -34,6 +42,7 @@ import { draggable } from "./drag";
 import { fontSelect } from "./fonts";
 import { richEditor } from "./rich-editor";
 import { fullPath, pickFile } from "./look";
+import { choiceMenu, pickFromMedia } from "./media-picker";
 import { slideList } from "./slide-list";
 import { MAX_PT, MIN_CHOSEN_PT, ptToPx, pxToPt, smallSizeWarning } from "./text-style";
 
@@ -48,6 +57,9 @@ let saveTimer: number | undefined;
 let editingAnnouncements = false;
 /** The announcements background from Settings, for pages that use it. */
 let usualBackground: string | null = null;
+/** The default slide as a page (full paths), for pages built on it. */
+let defaultPage: FreeformPage | null = null;
+let defaultKey = "";
 
 export async function reloadFreeform() {
   try {
@@ -55,7 +67,28 @@ export async function reloadFreeform() {
   } catch (e) {
     ctx.fail(e);
   }
+  if (set) await refreshDefaultSlide();
   ctx.changed();
+}
+
+/** Reads the default slide from Settings again, and redraws the open
+ * editor if it changed. */
+async function refreshDefaultSlide() {
+  try {
+    const p = await api.defaultSlidePage();
+    const key = JSON.stringify(p);
+    if (key === defaultKey) return;
+    defaultPage = p;
+    defaultKey = key;
+  } catch {
+    // No library yet: pages built on the default slide show only their layers.
+    defaultPage = null;
+    defaultKey = "";
+  }
+  if (set && stage) {
+    drawCanvas();
+    drawLayers();
+  }
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -163,6 +196,8 @@ async function openEditor(file: string) {
   await leaveAnnouncements();
   try {
     set = await api.getFreeform(file);
+    pictureState.clear();
+    await refreshDefaultSlide();
     editingFile = file;
     pageIndex = 0;
     selectedLayer = null;
@@ -260,7 +295,19 @@ function buildEditor() {
       "div",
       { class: "row wrap" },
       add("+ Text", "Add a text box", addText),
-      add("+ Picture…", "Add a picture from this computer", addPicture),
+      h(
+        "button",
+        {
+          class: "btn small",
+          title: "Add a picture from the Media tab or from this computer",
+          onclick: (e: Event) =>
+            choiceMenu(e.currentTarget as HTMLElement, [
+              ["From the Media tab…", addPictureFromMedia],
+              ["From this computer…", addPicture],
+            ]),
+        },
+        "+ Picture ▾",
+      ),
       add("+ Shape", "Add a rectangle (change its shape on the right)", addShape),
       add("+ YouTube", "Add a YouTube video from a link", addYoutube),
     ),
@@ -268,7 +315,7 @@ function buildEditor() {
     h(
       "p",
       { class: "hint" },
-      "Drag a box to move it, or its corner to resize it. Click the background to set the page's background. Changes are saved as you go.",
+      "Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go.",
     ),
   );
   drawAll();
@@ -314,7 +361,12 @@ function drawPages() {
         class: "btn small",
         title: "Add an empty page after this one",
         onclick: () => {
-          s.pages.splice(pageIndex + 1, 0, editingAnnouncements ? newAnnouncementPage() : { id: newId(), background: { kind: "color", color: "#000000" }, layers: [] });
+          const fresh: FreeformPage = editingAnnouncements
+            ? newAnnouncementPage()
+            : { id: newId(), background: { kind: "color", color: "#000000" }, layers: [] };
+          // A new page after one built on the default slide is built on it too.
+          if (s.pages[pageIndex]?.base) buildOnDefault(fresh);
+          s.pages.splice(pageIndex + 1, 0, fresh);
           pageIndex += 1;
           selectedLayer = null;
           drawAll();
@@ -414,6 +466,14 @@ function previewContent(p: FreeformPage): OutputContent {
   } else if (resolved.background.kind === "file") {
     const full = fullPath(resolved.background.path);
     resolved.background = full ? { kind: "file", path: full } : { kind: "color", color: "#000000" };
+  } else if (resolved.background.kind === "defaultSlide") {
+    // The season's photo, faded as Settings says (already full paths).
+    resolved.background = defaultPage ? structuredClone(defaultPage.background) : { kind: "color", color: "#000000" };
+  }
+  if (resolved.base) {
+    const shown = defaultPage?.base?.shown;
+    if (shown) resolved.base.shown = structuredClone(shown);
+    else delete resolved.base.shown;
   }
   for (const l of resolved.layers) {
     if (l.kind === "picture") l.path = fullPath(l.path) ?? "";
@@ -447,8 +507,9 @@ function drawCanvas() {
   const p = page();
   if (!p || !stage) return;
   stage.show(previewContent(p));
-  overlay.replaceChildren(...p.layers.map((l) => layerBox(l)), guideX, guideY);
+  overlay.replaceChildren(...baseBoxes(p), ...p.layers.map((l) => layerBox(l)), guideX, guideY);
   placeBoxes();
+  placeBaseBoxesWhenDrawn();
 }
 
 function scale(): number {
@@ -457,6 +518,409 @@ function scale(): number {
 
 function placeBoxes() {
   overlay.style.transform = `scale(${scale()})`;
+}
+
+// ---------- the default slide's parts on a page built on it ----------
+
+type PartName = "logo" | "heading" | "wording";
+/** In the Layers list, front first, as the page's own layers are. */
+const PARTS: PartName[] = ["wording", "heading", "logo"];
+const PART_NAMES: Record<PartName, string> = { logo: "Logo", heading: "Heading", wording: "Wording" };
+
+function followAll(): SlideBase {
+  return { logo: { kind: "follow" }, heading: { kind: "follow" }, wording: { kind: "follow" } };
+}
+
+/** Builds a page on the default slide: its parts, on the season's photo. */
+function buildOnDefault(p: FreeformPage) {
+  p.base = followAll();
+  p.background = { kind: "defaultSlide" };
+}
+
+/** Why the default slide has nothing for a part, or null when it has. */
+function partMissing(part: PartName): string | null {
+  const shown = defaultPage?.base?.shown;
+  if (!shown) return "The default slide can't be read yet.";
+  if (part === "logo" && !shown.logo) return "No logo chosen in Settings";
+  if (part === "heading" && !shown.heading) return "No heading or church name in Settings";
+  if (part === "wording" && shown.wording.length === 0) return "No wording in Settings";
+  return null;
+}
+
+interface Drawn {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  size: number;
+  align: Align;
+}
+
+/** Where the preview drew a part, in stage pixels, or null when it isn't showing. */
+function drawnPart(part: PartName): Drawn | null {
+  const stageEl = canvasHost.querySelector<HTMLElement>(".stage");
+  const nodes = canvasHost.querySelectorAll<HTMLElement>(`.free-base [data-base-part="${part}"]`);
+  if (!stageEl || nodes.length === 0) return null;
+  const sr = stageEl.getBoundingClientRect();
+  const s = sr.width / STAGE_WIDTH;
+  if (!s) return null;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const n of nodes) {
+    const r = n.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    left = Math.min(left, r.left);
+    top = Math.min(top, r.top);
+    right = Math.max(right, r.right);
+    bottom = Math.max(bottom, r.bottom);
+  }
+  if (!Number.isFinite(left)) return null;
+  const cs = getComputedStyle(nodes[0]!);
+  const align: Align =
+    cs.textAlign === "right" || cs.textAlign === "end" ? "right" : cs.textAlign === "left" || cs.textAlign === "start" ? "left" : "center";
+  return {
+    x: (left - sr.left) / s,
+    y: (top - sr.top) / s,
+    width: (right - left) / s,
+    height: (bottom - top) / s,
+    size: parseFloat(cs.fontSize) || 56,
+    align,
+  };
+}
+
+/** A moved logo kept on the screen, as the app keeps it (at least 40 px each way). */
+function boxOnStage(b: BoxPlace): BoxPlace {
+  const width = clamp(b.width, 40, STAGE_WIDTH);
+  const height = clamp(b.height, 40, STAGE_HEIGHT);
+  return { x: clamp(b.x, 0, STAGE_WIDTH - width), y: clamp(b.y, 0, STAGE_HEIGHT - height), width, height };
+}
+
+/** Moved words kept on the screen, at least 12 pt and at most the largest size. */
+function textOnStage(t: TextPlace): TextPlace {
+  const width = clamp(t.width, 80, STAGE_WIDTH);
+  return {
+    x: clamp(t.x, 0, STAGE_WIDTH - width),
+    y: clamp(t.y, 0, STAGE_HEIGHT - MIN_CHOSEN_PX),
+    width,
+    size: clamp(t.size, MIN_CHOSEN_PX, 200),
+    align: t.align,
+  };
+}
+
+/** Where a part is now, as a place it can be moved from. A part in the
+ * standard centered column has no place of its own, so it is measured. */
+function startPlace(p: FreeformPage, part: PartName): BoxPlace | TextPlace | null {
+  const state = p.base?.[part];
+  if (!state || state.kind === "hidden") return null;
+  if (state.kind === "moved") return structuredClone(state.place);
+  const layout = defaultPage?.base?.shown?.layout;
+  if (layout) return structuredClone(layout[part]);
+  const d = drawnPart(part);
+  if (!d) return null;
+  if (part === "logo") return boxOnStage({ x: d.x, y: d.y, width: d.width, height: d.height });
+  // A little room each side, so the words don't wrap differently once moved.
+  return textOnStage({ x: d.x - 4, y: d.y, width: d.width + 8, size: d.size, align: d.align });
+}
+
+function setPart(p: FreeformPage, part: PartName, state: SlideBase[PartName]) {
+  if (!p.base) return;
+  if (part === "logo") p.base.logo = state as SlideBase["logo"];
+  else p.base[part] = state as SlideBase["heading"];
+}
+
+function baseBoxes(p: FreeformPage): HTMLElement[] {
+  if (!p.base) return [];
+  return PARTS.filter((part) => p.base?.[part].kind !== "hidden" && !partMissing(part)).map((part) => baseBox(p, part));
+}
+
+/** The dashed box over a part of the default slide; drag it to move it on
+ * this page, or its corner to resize it. */
+function baseBox(p: FreeformPage, part: PartName): HTMLElement {
+  const id = `base:${part}`;
+  const handle = h("div", { class: "layout-handle", title: "Drag to change the size" });
+  const box = h(
+    "div",
+    {
+      class: `layout-box free-box base-box ${selectedLayer === id ? "selected" : ""}`,
+      title: `${PART_NAMES[part]} from the default slide`,
+      hidden: true,
+    },
+    handle,
+  );
+  box.dataset.part = part;
+  const startDrag = (e: PointerEvent, resize: boolean) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (selectedLayer !== id) {
+      selectedLayer = id;
+      drawLayers();
+      drawProps();
+      for (const b of overlay.querySelectorAll(".free-box")) b.classList.remove("selected");
+      box.classList.add("selected");
+    }
+    const from = startPlace(p, part);
+    if (!from) return;
+    const boxHeight = parseFloat(box.style.height) || 100;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const s = scale();
+    const target = e.currentTarget as HTMLElement;
+    target.setPointerCapture(e.pointerId);
+    let place: BoxPlace | TextPlace | null = null;
+    const move = (m: PointerEvent) => {
+      const dx = (m.clientX - sx) / s;
+      const dy = (m.clientY - sy) / s;
+      box.classList.add("dragging");
+      let height = boxHeight;
+      if (part === "logo") {
+        const b = from as BoxPlace;
+        if (resize) {
+          place = boxOnStage({ ...b, width: b.width + dx, height: b.height + dy });
+        } else {
+          const across = snapToMiddle(b.x + dx, b.width, STAGE_WIDTH);
+          const down = snapToMiddle(b.y + dy, b.height, STAGE_HEIGHT);
+          guideX.hidden = !across.snapped;
+          guideY.hidden = !down.snapped;
+          place = boxOnStage({ ...b, x: across.pos, y: down.pos });
+        }
+        height = (place as BoxPlace).height;
+      } else {
+        const t = from as TextPlace;
+        if (resize) {
+          // Resizing words makes the box and the letters bigger or smaller together.
+          const f = Math.max(0.05, (t.width + dx) / t.width);
+          place = textOnStage({ ...t, width: t.width * f, size: t.size * f });
+          height = boxHeight * ((place as TextPlace).size / t.size);
+        } else {
+          const across = snapToMiddle(t.x + dx, t.width, STAGE_WIDTH);
+          const down = snapToMiddle(t.y + dy, boxHeight, STAGE_HEIGHT);
+          guideX.hidden = !across.snapped;
+          guideY.hidden = !down.snapped;
+          place = textOnStage({ ...t, x: across.pos, y: down.pos });
+        }
+      }
+      Object.assign(box.style, { left: `${place.x}px`, top: `${place.y}px`, width: `${place.width}px`, height: `${height}px` });
+    };
+    const up = () => {
+      guideX.hidden = true;
+      guideY.hidden = true;
+      box.classList.remove("dragging");
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", up);
+      target.removeEventListener("pointercancel", up);
+      if (place) {
+        if (part === "logo") setPart(p, part, { kind: "moved", place: place as BoxPlace });
+        else setPart(p, part, { kind: "moved", place: place as TextPlace });
+        changed(true);
+        drawProps();
+      }
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", up);
+    target.addEventListener("pointercancel", up);
+  };
+  box.addEventListener("pointerdown", (e) => startDrag(e, false));
+  handle.addEventListener("pointerdown", (e) => startDrag(e, true));
+  return box;
+}
+
+/** Puts each part's dashed box where the preview drew it. */
+function placeBaseBoxes() {
+  for (const box of overlay.querySelectorAll<HTMLElement>(".base-box")) {
+    if (box.classList.contains("dragging")) continue;
+    const d = drawnPart(box.dataset.part as PartName);
+    box.hidden = d === null;
+    if (d) Object.assign(box.style, { left: `${d.x}px`, top: `${d.y}px`, width: `${d.width}px`, height: `${d.height}px` });
+  }
+}
+
+function placeBaseBoxesWhenDrawn() {
+  if (!overlay.querySelector(".base-box")) return;
+  placeBaseBoxes();
+  // A logo or the church's font loads a moment later and changes the size.
+  for (const img of canvasHost.querySelectorAll<HTMLImageElement>(".free-base img")) {
+    if (!img.complete) img.addEventListener("load", placeBaseBoxes, { once: true });
+  }
+  void document.fonts.ready.then(placeBaseBoxes);
+}
+
+/** The Layers list's part for the default slide, under the page's own layers. */
+function baseRows(p: FreeformPage): HTMLElement[] {
+  const base = p.base;
+  if (!base) return [];
+  const rows = PARTS.map((part) => {
+    const state = base[part];
+    const missing = partMissing(part);
+    const id = `base:${part}`;
+    return h(
+      "li",
+      {
+        class: `base-row ${selectedLayer === id ? "selected" : ""} ${missing ? "dim" : ""}`,
+        onclick: () => {
+          selectedLayer = id;
+          drawAll();
+        },
+      },
+      h("span", { class: "grow" }, PART_NAMES[part], missing ? h("span", { class: "muted" }, ` · ${missing}`) : null),
+      state.kind === "moved" ? h("span", { class: "muted" }, "Moved ") : null,
+      state.kind === "moved"
+        ? h(
+            "button",
+            {
+              class: "btn tiny",
+              title: "Put it back where the default slide puts it",
+              onclick: (e: Event) => {
+                e.stopPropagation();
+                setPart(p, part, { kind: "follow" });
+                changed(true);
+                drawProps();
+              },
+            },
+            "Put back",
+          )
+        : null,
+      h(
+        "button",
+        {
+          class: "btn tiny",
+          title: state.kind === "hidden" ? "Show it on this page" : "Hide it on this page",
+          onclick: (e: Event) => {
+            e.stopPropagation();
+            setPart(p, part, { kind: state.kind === "hidden" ? "follow" : "hidden" });
+            changed(true);
+            drawProps();
+          },
+        },
+        state.kind === "hidden" ? "Show" : "Hide",
+      ),
+    );
+  });
+  const changedAny = PARTS.some((part) => base[part].kind !== "follow");
+  return [
+    h("h4", { class: "base-head" }, "Default slide"),
+    h("ul", { class: "list freeform-layer-list" }, ...rows),
+    h(
+      "div",
+      { class: "row wrap" },
+      h(
+        "button",
+        {
+          class: "btn tiny",
+          title: "Show every part and put each back where the default slide puts it",
+          disabled: !changedAny,
+          onclick: () => {
+            p.base = { ...followAll() };
+            changed(true);
+            drawProps();
+          },
+        },
+        "Put all back",
+      ),
+      changeDefaultButton(),
+    ),
+  ];
+}
+
+/** Opens Settings → Look of the slides, where the default slide is set. */
+function changeDefaultButton(): HTMLElement {
+  return h(
+    "button",
+    {
+      class: "btn tiny",
+      title: "Open Settings → Look of the slides, where the default slide is set",
+      onclick: async () => {
+        await saveNow();
+        window.dispatchEvent(new CustomEvent("remnant-open-settings", { detail: "look" }));
+      },
+    },
+    "Change the default slide…",
+  );
+}
+
+/** The properties panel for a part of the default slide. */
+function baseProps(p: FreeformPage, part: PartName): HTMLElement[] {
+  const state = p.base?.[part];
+  if (!state) return [];
+  const words = part !== "logo";
+  const fields: (HTMLElement | null)[] = [
+    h("h4", {}, `${PART_NAMES[part]} (default slide)`),
+    h(
+      "p",
+      { class: "hint" },
+      words
+        ? "From the default slide: its words, font, color and shadow follow Settings. To show other words here, hide it and add a text box."
+        : "From the default slide: the picture follows Settings.",
+    ),
+    h(
+      "p",
+      { class: "muted" },
+      state.kind === "hidden"
+        ? "Hidden on this page."
+        : state.kind === "moved"
+          ? "Moved on this page. Drag it, or its corner to resize it."
+          : "Where the default slide puts it. Drag it to move it on this page, or its corner to resize it.",
+    ),
+    state.kind === "moved" && words ? smallSizeWarning((state.place as TextPlace).size) : null,
+    h(
+      "div",
+      { class: "row wrap" },
+      state.kind === "moved"
+        ? h(
+            "button",
+            {
+              class: "btn small",
+              onclick: () => {
+                setPart(p, part, { kind: "follow" });
+                changed(true);
+                drawProps();
+              },
+            },
+            "Put back",
+          )
+        : null,
+      h(
+        "button",
+        {
+          class: "btn small",
+          onclick: () => {
+            setPart(p, part, { kind: state.kind === "hidden" ? "follow" : "hidden" });
+            changed(true);
+            drawProps();
+          },
+        },
+        state.kind === "hidden" ? "Show on this page" : "Hide on this page",
+      ),
+      changeDefaultButton(),
+    ),
+  ];
+  return fields.filter((x): x is HTMLElement => x !== null);
+}
+
+// ---------- pictures whose file is missing ----------
+
+/** Library paths of pictures found missing in the editor, and those found. */
+const pictureState = new Map<string, "ok" | "missing" | "checking">();
+
+/** Whether a picture layer's file is missing; checks once, then redraws. */
+function isMissing(path: string): boolean {
+  if (!path) return true;
+  const known = pictureState.get(path);
+  if (known === "missing") return true;
+  if (known) return false;
+  const full = fullPath(path);
+  if (!full) return false;
+  pictureState.set(path, "checking");
+  const img = new Image();
+  img.onload = () => pictureState.set(path, "ok");
+  img.onerror = () => {
+    pictureState.set(path, "missing");
+    drawCanvasSoon();
+    drawLayers();
+  };
+  img.src = fileUrl(full);
+  return false;
 }
 
 function layerName(l: Layer): string {
@@ -485,9 +949,31 @@ function keepOnStage(l: Layer) {
 
 function layerBox(l: Layer): HTMLElement {
   const handle = h("div", { class: "layout-handle", title: "Drag to change the size" });
+  const missing = l.kind === "picture" && isMissing(l.path);
   const box = h(
     "div",
-    { class: `layout-box free-box ${l.id === selectedLayer ? "selected" : ""}`, title: layerName(l) },
+    { class: `layout-box free-box ${l.id === selectedLayer ? "selected" : ""} ${missing ? "missing" : ""}`, title: layerName(l) },
+    l.kind === "picture" && missing
+      ? h(
+          "div",
+          { class: "free-missing" },
+          `The picture ${l.path} is missing.`,
+          h(
+            "button",
+            {
+              class: "btn small",
+              onpointerdown: (e: Event) => e.stopPropagation(),
+              onclick: (e: Event) => {
+                e.stopPropagation();
+                selectedLayer = l.id;
+                drawAll();
+                choosePicture(e.currentTarget as HTMLElement, l);
+              },
+            },
+            "Choose another…",
+          ),
+        )
+      : null,
     handle,
   );
   Object.assign(box.style, { left: `${l.x}px`, top: `${l.y}px`, width: `${l.width}px`, height: `${l.height}px` });
@@ -585,6 +1071,13 @@ async function addPicture() {
   addLayer({ id: newId(), x: 560, y: 240, width: 800, height: 600, opacity: 100, kind: "picture", path });
 }
 
+/** Adds a picture that is already in the Media tab, without a copy. */
+async function addPictureFromMedia() {
+  const picked = await pickFromMedia(["picture"], "Picture from the Media tab");
+  if (!picked) return;
+  addLayer({ id: newId(), x: 560, y: 240, width: 800, height: 600, opacity: 100, kind: "picture", path: picked.path });
+}
+
 function addShape() {
   addLayer({ id: newId(), x: 0, y: 760, width: 1920, height: 320, opacity: 80, kind: "shape", shape: "rectangle", color: "#1e40af" });
 }
@@ -672,6 +1165,8 @@ function drawLayers() {
       ),
     ),
   );
+  // The default slide's parts are behind every layer of the page.
+  layersHost.append(...baseRows(p));
 }
 
 // Properties
@@ -751,9 +1246,17 @@ function checkField(title: string, value: boolean, set: (v: boolean) => void) {
 function drawProps() {
   const p = page();
   if (!p) return;
+  if (selectedLayer?.startsWith("base:")) {
+    const part = selectedLayer.slice(5) as PartName;
+    if (p.base && PARTS.includes(part)) {
+      propsHost.replaceChildren(...baseProps(p, part));
+      return;
+    }
+    selectedLayer = null;
+  }
   const l = layer();
   if (!l) {
-    propsHost.replaceChildren(h("h4", {}, `Page ${pageIndex + 1} background`), ...backgroundFields(p));
+    propsHost.replaceChildren(h("h4", {}, `Page ${pageIndex + 1}`), baseSwitch(p), ...backgroundFields(p));
     return;
   }
   const place = h(
@@ -836,47 +1339,129 @@ async function sizePicture(l: Extract<Layer, { kind: "picture" }>, how: "fill" |
   drawProps();
 }
 
+/** The page's "Build on the default slide" switch. */
+function baseSwitch(p: FreeformPage): HTMLElement {
+  return h(
+    "div",
+    {},
+    h(
+      "label",
+      { class: "inline" },
+      h("input", {
+        type: "checkbox",
+        checked: !!p.base,
+        onchange: (e: Event) => {
+          if ((e.target as HTMLInputElement).checked) buildOnDefault(p);
+          else delete p.base;
+          changed(true);
+          drawProps();
+        },
+      }),
+      " Build on the default slide",
+    ),
+    h(
+      "p",
+      { class: "hint" },
+      p.base
+        ? "The default slide's logo, heading and wording are behind this page's layers and follow Settings. Hide or move them on this page in the Layers list."
+        : "Start this page from the default slide; when the default slide changes in Settings, this page changes too.",
+    ),
+  );
+}
+
+/** The page whose background is waiting for a picture or video to be chosen. */
+let choosingBackgroundFor: string | null = null;
+
 function backgroundFields(p: FreeformPage): HTMLElement[] {
   const bg = p.background;
+  const choosing = choosingBackgroundFor === p.id;
   const fields: HTMLElement[] = [
     selectField<PageBackground["kind"]>(
       "Background",
       [
         ...(editingAnnouncements || bg.kind === "usual" ? ([["usual", "The announcements background"]] as [PageBackground["kind"], string][]) : []),
+        ["defaultSlide", "The default slide's background"],
         ["color", "One color"],
         ["file", "Picture or video"],
       ],
-      bg.kind,
+      choosing ? "file" : bg.kind,
       (v) => {
+        choosingBackgroundFor = null;
         if (v === "usual") p.background = { kind: "usual" };
+        else if (v === "defaultSlide") p.background = { kind: "defaultSlide" };
         else if (v === "color") p.background = { kind: "color", color: "#000000" };
-        else void chooseBackground(p);
+        else choosingBackgroundFor = p.id;
       },
     ),
   ];
-  if (bg.kind === "usual") {
+  const sources = (label: string) =>
+    h(
+      "div",
+      { class: "row wrap" },
+      label ? h("span", { class: "muted" }, label) : null,
+      h("button", { class: "btn small", onclick: () => void backgroundFromMedia(p) }, "From the Media tab…"),
+      h("button", { class: "btn small", onclick: () => void chooseBackground(p) }, "From this computer…"),
+    );
+  if (choosing) {
+    fields.push(sources("Choose a picture or video:"));
+  } else if (bg.kind === "usual") {
     fields.push(h("p", { class: "hint" }, "The background chosen for announcements in Settings → Look of the slides, or the schedule part's own."));
+  } else if (bg.kind === "defaultSlide") {
+    fields.push(
+      h("p", { class: "hint" }, "The season's photo from Settings → Look of the slides → Default slide, faded as it is set there. Black when there is none."),
+    );
   } else if (bg.kind === "color") {
     fields.push(colorField("Color", bg.color, (v) => (p.background = { kind: "color", color: v })));
   } else {
-    fields.push(
-      h(
-        "div",
-        { class: "row wrap" },
-        h("span", { class: "muted" }, bg.path.split("/").pop() ?? ""),
-        h("button", { class: "btn small", onclick: () => void chooseBackground(p) }, "Choose another…"),
-      ),
-      h("p", { class: "hint" }, "A video background plays without sound, over and over."),
-    );
+    fields.push(sources(bg.path.split("/").pop() ?? ""), h("p", { class: "hint" }, "A video background plays without sound, over and over."));
   }
   return fields;
 }
 
 async function chooseBackground(p: FreeformPage) {
   const path = await pickFile("background");
-  if (path) p.background = { kind: "file", path };
+  if (path) {
+    p.background = { kind: "file", path };
+    choosingBackgroundFor = null;
+  }
   changed();
   drawProps();
+}
+
+/** A picture or video from the Media tab as the page's background; nothing is copied. */
+async function backgroundFromMedia(p: FreeformPage) {
+  const picked = await pickFromMedia(["picture", "video"], "Background from the Media tab");
+  if (!picked) return;
+  p.background = { kind: "file", path: picked.path };
+  choosingBackgroundFor = null;
+  changed();
+  drawProps();
+}
+
+/** Offers the Media tab or this computer for a picture layer's picture. */
+function choosePicture(anchor: HTMLElement, l: Extract<Layer, { kind: "picture" }>) {
+  const use = (path: string) => {
+    l.path = path;
+    pictureState.delete(path);
+    changed(true);
+    drawProps();
+  };
+  choiceMenu(anchor, [
+    [
+      "From the Media tab…",
+      async () => {
+        const picked = await pickFromMedia(["picture"], "Picture from the Media tab");
+        if (picked) use(picked.path);
+      },
+    ],
+    [
+      "From this computer…",
+      async () => {
+        const path = await pickFile("picture");
+        if (path) use(path);
+      },
+    ],
+  ]);
 }
 
 function kindFields(l: Layer): (HTMLElement | null)[] {
@@ -931,15 +1516,9 @@ function kindFields(l: Layer): (HTMLElement | null)[] {
           "button",
           {
             class: "btn small",
-            onclick: async () => {
-              const path = await pickFile("picture");
-              if (!path) return;
-              l.path = path;
-              changed(true);
-              drawProps();
-            },
+            onclick: (e: Event) => choosePicture(e.currentTarget as HTMLElement, l),
           },
-          "Choose another picture…",
+          "Choose another picture ▾",
         ),
         h(
           "div",
@@ -987,6 +1566,26 @@ function kindFields(l: Layer): (HTMLElement | null)[] {
       input.value = l.url;
       return [
         h("label", {}, "YouTube link ", input),
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: "Use a YouTube link saved in the Media tab (the link is copied into this page)",
+            onclick: async () => {
+              const picked = await pickFromMedia(["youtube"], "YouTube link from the Media tab");
+              if (!picked) return;
+              try {
+                l.url = await api.readYoutubeLink(picked.path);
+              } catch (e) {
+                ctx.fail(e);
+                return;
+              }
+              changed(true);
+              drawProps();
+            },
+          },
+          "From the Media tab…",
+        ),
         l.url && !ok ? h("p", { class: "size-warning" }, "That doesn't look like a link to a YouTube video.") : null,
         h(
           "p",
@@ -1038,6 +1637,8 @@ export async function openAnnouncements() {
   try {
     const [pages, look] = await Promise.all([api.getAnnouncements(), api.getLook()]);
     usualBackground = look.backgrounds.announcements ?? null;
+    pictureState.clear();
+    await refreshDefaultSlide();
     // An empty first page is not saved until something on it changes.
     if (pages.pages.length === 0) pages.pages.push(newAnnouncementPage());
     set = pages;

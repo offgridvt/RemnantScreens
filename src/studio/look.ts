@@ -88,6 +88,87 @@ export async function pickFile(purpose: FilePurpose): Promise<string | null> {
 }
 
 /** A thumbnail with Choose and Remove buttons for one file setting. */
+/**
+ * Fade the season's photo toward a color behind it, so a bold photo can be
+ * made quieter (plan 0.6.0, part 3). Only the photo fades; the logo and
+ * words stay as they are. With no photo the color is the whole background.
+ */
+function fadeSetting(d: Look["defaultSlide"]): HTMLElement {
+  const behind = d.behind && /^#[0-9a-fA-F]{6}$/.test(d.behind) ? d.behind.toLowerCase() : "#000000";
+  const fade = Math.max(0, Math.min(100, Math.round(d.fade ?? 0)));
+  const path = d.background ? fullPath(d.background) : null;
+  const sample = h("div", { class: "thumb fade-sample" });
+  sample.style.background = behind;
+  let photo: HTMLElement | null = null;
+  if (path) {
+    photo = isVideoPath(path)
+      ? h("video", { src: fileUrl(path), muted: true, preload: "metadata" })
+      : h("img", { src: fileUrl(path), alt: "" });
+    photo.style.opacity = String((100 - fade) / 100);
+    sample.append(photo);
+  }
+  const amount = h("span", { class: "fade-amount" }, `${fade}%`);
+  const slider = h("input", {
+    type: "range",
+    min: "0",
+    max: "100",
+    step: "5",
+    value: String(fade),
+    "aria-label": "Fade the photo",
+    oninput: (e: Event) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      amount.textContent = `${v}%`;
+      if (photo) photo.style.opacity = String((100 - v) / 100);
+    },
+    onchange: (e: Event) => {
+      const v = Math.max(0, Math.min(100, Math.round(Number((e.target as HTMLInputElement).value) || 0)));
+      void save((l) => {
+        if (v > 0) l.defaultSlide.fade = v;
+        else delete l.defaultSlide.fade;
+      });
+    },
+  });
+  const setBehind = (color: string) =>
+    void save((l) => {
+      if (color.toLowerCase() === "#000000") delete l.defaultSlide.behind;
+      else l.defaultSlide.behind = color.toLowerCase();
+    });
+  return h(
+    "div",
+    { class: "file-setting fade-setting" },
+    sample,
+    h(
+      "div",
+      { class: "column" },
+      h("label", { class: "inline" }, "Fade the photo ", slider, " ", amount),
+      h(
+        "div",
+        { class: "row wrap" },
+        h(
+          "label",
+          { class: "inline" },
+          "Color behind the photo ",
+          h("input", {
+            type: "color",
+            value: behind,
+            oninput: (e: Event) => (sample.style.background = (e.target as HTMLInputElement).value),
+            onchange: (e: Event) => setBehind((e.target as HTMLInputElement).value),
+          }),
+        ),
+        h("button", { class: "btn small", onclick: () => setBehind("#000000") }, "Black"),
+        h("button", { class: "btn small", onclick: () => setBehind("#ffffff") }, "White"),
+      ),
+      h(
+        "span",
+        { class: "hint" },
+        path
+          ? "0% shows the photo as it is; 100% shows only the color. The logo and words don't fade."
+          : "With no photo chosen, this color is the default slide's background.",
+      ),
+    ),
+  );
+}
+
 function fileSetting(
   label: string,
   purpose: FilePurpose,
@@ -344,6 +425,7 @@ function render() {
         "Shown before and after the service and between items. Press D, or the Default slide button, to send it at any time.",
       ),
       fileSetting("Season's photo", "background", d.background, (l, v) => (l.defaultSlide.background = v)),
+      fadeSetting(d),
       fileSetting("Logo", "logo", d.logo, (l, v) => (l.defaultSlide.logo = v)),
       h("label", {}, "Heading (empty uses the church name)", heading),
       h("label", {}, "Wording, one line per line", wording),

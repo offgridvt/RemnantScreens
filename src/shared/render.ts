@@ -9,7 +9,22 @@
 
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { RED_MARK } from "./api";
-import type { FreeformPage, Layer, MediaEvent, OutputContent, PageBackground, SlideStyle, TextLook, TextShadow, Transition } from "./api";
+import type {
+  BackgroundTone,
+  BoxPlace,
+  DefaultLayout,
+  FreeformPage,
+  Layer,
+  MediaEvent,
+  OutputContent,
+  PageBackground,
+  SlideBase,
+  SlideStyle,
+  TextLook,
+  TextPlace,
+  TextShadow,
+  Transition,
+} from "./api";
 import { drawRich } from "./rich";
 import "./slide.css";
 
@@ -67,10 +82,25 @@ function testPattern(): HTMLElement {
   return wrap;
 }
 
-/** The background layer: a picture, a video, or nothing (black). */
-function background(path: string | undefined, preview: boolean): HTMLElement {
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * The background layer: a picture, a video, or nothing (black). With a tone
+ * (the season's photo, faded), the color goes behind and the photo is drawn
+ * see-through on top of it; with no photo the color fills the screen.
+ */
+function background(path: string | undefined, preview: boolean, tone?: BackgroundTone): HTMLElement {
   const layer = el("div", "slide-layer slide-background");
-  if (!path) return layer;
+  if (tone && HEX.test(tone.behind)) layer.style.background = tone.behind;
+  const opacity = tone ? Math.max(0, Math.min(100, 100 - tone.fade)) / 100 : 1;
+  if (!path || opacity === 0) return layer;
+  const media = backgroundMedia(path, preview);
+  if (opacity < 1) media.style.opacity = String(opacity);
+  layer.append(media);
+  return layer;
+}
+
+function backgroundMedia(path: string, preview: boolean): HTMLElement {
   if (isVideoPath(path)) {
     const video = el("video", "slide-background-media");
     if (stillVideos) {
@@ -78,8 +108,7 @@ function background(path: string | undefined, preview: boolean): HTMLElement {
       video.preload = "metadata";
       video.muted = true;
       video.playsInline = true;
-      layer.append(video);
-      return layer;
+      return video;
     }
     video.src = fileUrl(path);
     video.autoplay = true;
@@ -87,14 +116,17 @@ function background(path: string | undefined, preview: boolean): HTMLElement {
     video.muted = true; // backgrounds never make sound
     video.playsInline = true;
     if (preview) video.preload = "metadata";
-    layer.append(video);
-  } else {
-    const img = el("img", "slide-background-media");
-    img.src = fileUrl(path);
-    img.alt = "";
-    layer.append(img);
+    return video;
   }
-  return layer;
+  const img = el("img", "slide-background-media");
+  img.src = fileUrl(path);
+  img.alt = "";
+  return img;
+}
+
+/** Tells two backgrounds apart by their tone too, so a new fade redraws. */
+function toneKey(tone: BackgroundTone | undefined): string {
+  return tone ? `|${tone.fade}|${tone.behind}` : "";
 }
 
 /**
@@ -250,16 +282,17 @@ export function fontFamily(path: string): string {
 
 /** A freeform page's background: one color, or a picture or video. */
 function pageBackground(bg: PageBackground, preview: boolean): HTMLElement {
-  if (bg.kind === "file") return background(bg.path, preview);
+  if (bg.kind === "file") return background(bg.path, preview, bg.tone);
   const layer = background(undefined, preview);
-  // "usual" is turned into a file by the app before it is shown; black if not.
-  if (bg.kind === "color" && /^#[0-9a-fA-F]{6}$/.test(bg.color)) layer.style.background = bg.color;
+  // "usual" and "defaultSlide" are turned into a file or color by the app
+  // before they are shown; black if not.
+  if (bg.kind === "color" && HEX.test(bg.color)) layer.style.background = bg.color;
   return layer;
 }
 
 function pageBackgroundKey(bg: PageBackground): string {
-  if (bg.kind === "file") return `free-file:${bg.path}`;
-  return bg.kind === "color" ? `free-color:${bg.color}` : "free-usual";
+  if (bg.kind === "file") return `free-file:${bg.path}${toneKey(bg.tone)}`;
+  return bg.kind === "color" ? `free-color:${bg.color}` : `free-${bg.kind}`;
 }
 
 /**
@@ -269,6 +302,12 @@ function pageBackgroundKey(bg: PageBackground): string {
  */
 function freeformLayer(page: FreeformPage, preview: boolean): HTMLElement {
   const layer = el("div", "slide-layer slide-foreground freeform");
+  // A page built on the default slide shows its parts first, behind the layers.
+  if (page.base?.shown) {
+    const base = el("div", "slide-layer free-base");
+    drawDefaultSlide(base, page.base.shown, page.base);
+    layer.append(base);
+  }
   for (const l of page.layers) layer.append(freeformItem(l, preview));
   return layer;
 }
@@ -377,58 +416,105 @@ function spotClass(spot: string): string {
   return `spot-${spot.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`;
 }
 
+/** What the default slide shows: its logo, heading and the church's wording. */
+interface DefaultSlideParts {
+  heading: string;
+  wording: string[];
+  logo?: string;
+  font?: string;
+  color?: string;
+  layout?: DefaultLayout;
+  shadow?: TextShadow;
+}
+
 /** The default slide's overlay: logo, heading and the church's wording. */
 function defaultSlideLayer(content: Extract<OutputContent, { kind: "defaultSlide" }>): HTMLElement {
   const layer = el("div", "slide-layer slide-foreground");
-  if (content.font) layer.style.fontFamily = `"${fontFamily(content.font)}", ${SANS}`;
-  if (content.color && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(content.color)) layer.style.color = content.color;
-  layer.style.setProperty("--words-shadow", textShadowCss(content.shadow));
+  drawDefaultSlide(layer, content);
+  return layer;
+}
+
+type PartName = "logo" | "heading" | "wording";
+
+/**
+ * Draws the default slide's parts into `layer`. On a freeform page built on
+ * the default slide, `parts` says which are hidden or moved. In the standard
+ * centered column a hidden or moved part keeps its space (drawn see-through),
+ * so the parts that follow Settings stay exactly where they are. Each part
+ * that shows is marked with data-base-part so the editor can find it.
+ */
+export function drawDefaultSlide(layer: HTMLElement, d: DefaultSlideParts, parts?: SlideBase) {
+  if (d.font) layer.style.fontFamily = `"${fontFamily(d.font)}", ${SANS}`;
+  if (d.color && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(d.color)) layer.style.color = d.color;
+  layer.style.setProperty("--words-shadow", textShadowCss(d.shadow));
+  const state = (part: PartName) => parts?.[part] ?? { kind: "follow" as const };
   const logo = () => {
     const img = el("img", "default-slide-logo");
-    img.src = fileUrl(content.logo!);
+    img.src = fileUrl(d.logo!);
     img.alt = "";
     return img;
   };
-  const layout = content.layout;
+  const placeBox = (node: HTMLElement, p: BoxPlace) => {
+    node.classList.add("placed");
+    Object.assign(node.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.width}px`, height: `${p.height}px` });
+    layer.append(node);
+  };
+  const placeText = (node: HTMLElement, p: TextPlace) => {
+    node.classList.add("placed");
+    Object.assign(node.style, {
+      left: `${p.x}px`,
+      top: `${p.y}px`,
+      width: `${p.width}px`,
+      fontSize: `${Math.max(p.size, MIN_CHOSEN_PX)}px`,
+      textAlign: p.align,
+    });
+    layer.append(node);
+  };
+  const heading = () => el("div", "default-slide-heading", d.heading);
+  const wordingBlock = () => {
+    const block = el("div", "default-slide-wording-block");
+    for (const line of d.wording) block.append(el("div", "default-slide-wording", line));
+    return block;
+  };
+  const mark = (node: HTMLElement, part: PartName) => {
+    node.dataset.basePart = part;
+    return node;
+  };
+
+  // Parts that were moved go where the operator put them, whatever the layout.
+  const moved = (part: PartName) => {
+    const s = state(part);
+    return s.kind === "moved" ? s.place : null;
+  };
+  const shown = (part: PartName) => state(part).kind === "follow";
+  const logoMoved = moved("logo") as BoxPlace | null;
+  const headingMoved = moved("heading") as TextPlace | null;
+  const wordingMoved = moved("wording") as TextPlace | null;
+
+  const layout = d.layout;
   if (layout) {
     // The church's own layout: each part is placed where it was put, in
     // stage pixels, at the sizes the operator chose (at least 12 pt; the engine checks).
-    if (content.logo) {
-      const img = logo();
-      img.classList.add("placed");
-      Object.assign(img.style, {
-        left: `${layout.logo.x}px`,
-        top: `${layout.logo.y}px`,
-        width: `${layout.logo.width}px`,
-        height: `${layout.logo.height}px`,
-      });
-      layer.append(img);
+    if (d.logo && (shown("logo") || logoMoved)) placeBox(mark(logo(), "logo"), logoMoved ?? layout.logo);
+    if (d.heading && (shown("heading") || headingMoved)) placeText(mark(heading(), "heading"), headingMoved ?? layout.heading);
+    if (d.wording.length > 0 && (shown("wording") || wordingMoved)) {
+      placeText(mark(wordingBlock(), "wording"), wordingMoved ?? layout.wording);
     }
-    const place = (node: HTMLElement, p: { x: number; y: number; width: number; size: number; align: string }) => {
-      node.classList.add("placed");
-      Object.assign(node.style, {
-        left: `${p.x}px`,
-        top: `${p.y}px`,
-        width: `${p.width}px`,
-        fontSize: `${Math.max(p.size, MIN_CHOSEN_PX)}px`,
-        textAlign: p.align,
-      });
-      layer.append(node);
-    };
-    if (content.heading) place(el("div", "default-slide-heading", content.heading), layout.heading);
-    if (content.wording.length > 0) {
-      const block = el("div", "default-slide-wording-block");
-      for (const line of content.wording) block.append(el("div", "default-slide-wording", line));
-      place(block, layout.wording);
-    }
-    return layer;
+    return;
   }
   const box = el("div", "default-slide");
-  if (content.logo) box.append(logo());
-  if (content.heading) box.append(el("div", "default-slide-heading", content.heading));
-  for (const line of content.wording) box.append(el("div", "default-slide-wording", line));
+  const keepSpace = (node: HTMLElement, part: PartName) => {
+    if (shown(part)) mark(node, part);
+    else node.style.visibility = "hidden";
+    return node;
+  };
+  if (d.logo) box.append(keepSpace(logo(), "logo"));
+  if (d.heading) box.append(keepSpace(heading(), "heading"));
+  for (const line of d.wording) box.append(keepSpace(el("div", "default-slide-wording", line), "wording"));
   layer.append(box);
-  return layer;
+  if (d.logo && logoMoved) placeBox(mark(logo(), "logo"), logoMoved);
+  if (d.heading && headingMoved) placeText(mark(heading(), "heading"), headingMoved);
+  if (d.wording.length > 0 && wordingMoved) placeText(mark(wordingBlock(), "wording"), wordingMoved);
 }
 
 /**
@@ -564,13 +650,13 @@ export class Stage {
         fg = el("div", "slide-layer slide-foreground");
         break;
       case "text":
-        newBgKey = `bg:${style?.background ?? ""}`;
-        makeBg = () => background(style?.background, this.preview);
+        newBgKey = `bg:${style?.background ?? ""}${toneKey(style?.tone)}`;
+        makeBg = () => background(style?.background, this.preview, style?.tone);
         fg = textLayer(content);
         break;
       case "defaultSlide":
-        newBgKey = `bg:${style?.background ?? ""}`;
-        makeBg = () => background(style?.background, this.preview);
+        newBgKey = `bg:${style?.background ?? ""}${toneKey(style?.tone)}`;
+        makeBg = () => background(style?.background, this.preview, style?.tone);
         fg = defaultSlideLayer(content);
         break;
       case "freeform":

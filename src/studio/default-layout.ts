@@ -62,6 +62,7 @@ function previewContent(look: Look, layout: DefaultLayout, fullPath: (rel: strin
     layout,
     style: {
       background: d.background ? (fullPath(d.background) ?? undefined) : undefined,
+      tone: (d.fade ?? 0) > 0 || (d.behind && d.behind.toLowerCase() !== "#000000") ? { fade: d.fade ?? 0, behind: d.behind || "#000000" } : undefined,
       transition: { kind: "cut", millis: 0 },
     },
   };
