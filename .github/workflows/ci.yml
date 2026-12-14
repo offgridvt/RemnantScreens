@@ -33,6 +33,13 @@ on:
           - Windows and Linux
           - macOS
           - None (checks only)
+      mac:
+        description: Which Mac builds the Mac app
+        type: choice
+        default: Own Mac (self-hosted runner)
+        options:
+          - Own Mac (self-hosted runner)
+          - GitHub-hosted Mac
 
 permissions:
   contents: read
@@ -50,8 +57,9 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       apps: ${{ steps.apps.outputs.apps }}
+      mac_runner: ${{ steps.mac.outputs.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Linux system libraries
         run: |
@@ -67,7 +75,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -104,6 +112,27 @@ jobs:
           echo "Building: $apps"
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
 
+      # The Mac app is built on the project's own Mac (a self-hosted runner,
+      # the maintainer's macOS virtual machine, which must be running), so it
+      # doesn't wait in the queue for GitHub's Macs. A pull request from a
+      # fork never runs there, since this repository is public and its code
+      # would run on that machine: it uses a GitHub-hosted Mac. "Run workflow"
+      # can also pick the GitHub-hosted Mac, for when the own Mac is off.
+      - name: Choose which Mac builds the Mac app
+        id: mac
+        shell: bash
+        env:
+          FROM_THIS_REPO: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          ASKED: ${{ inputs.mac }}
+        run: |
+          if [ "$FROM_THIS_REPO" = "true" ] && [ "$ASKED" != "GitHub-hosted Mac" ]; then
+            runner='["self-hosted","macOS","ARM64"]'
+          else
+            runner='"macos-latest"'
+          fi
+          echo "Mac app built on: $runner"
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.app }}
     needs: checks
@@ -112,9 +141,9 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJSON(needs.checks.outputs.apps) }}
-    runs-on: ${{ matrix.app == 'macOS' && 'macos-latest' || matrix.app == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.app == 'macOS' && fromJSON(needs.checks.outputs.mac_runner) || matrix.app == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Linux system libraries
         if: runner.os == 'Linux'
@@ -131,7 +160,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -165,7 +194,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
 
       - name: Upload the app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: RemnantScreens-${{ matrix.app }}
           path: |
