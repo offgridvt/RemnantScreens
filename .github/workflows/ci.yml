@@ -205,15 +205,16 @@ jobs:
         if: matrix.app == 'macOS' && runner.environment == 'self-hosted'
         shell: bash
         run: |
-          share="/Volumes/My Shared Files/VM Share"
-          if [ ! -d "$share" ]; then
-            echo "No shared folder at $share, so nothing copied."
-            parent=$(dirname "$share")
-            echo "$parent holds:"
-            ls -la "$parent" 2>&1 || true
-            echo "Running as $(id -un)."
+          # The folder is "VM share" today; match its name in any case.
+          parent="/Volumes/My Shared Files"
+          shopt -s nocaseglob nullglob
+          found=("$parent"/VM?Share)
+          shopt -u nocaseglob nullglob
+          if [ ! -d "${found[0]:-}" ]; then
+            echo "No VM Share folder in $parent, so nothing copied."
             exit 0
           fi
+          share="${found[0]}"
           branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           for f in target/universal-apple-darwin/release/bundle/dmg/*.dmg; do
             [ -e "$f" ] || continue
