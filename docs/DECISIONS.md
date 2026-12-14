@@ -260,6 +260,6 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 ## 2026-12-14: Pack moves up to 0.4.0
 
-**Decision:** the Pack command comes in 0.4.0 with the new look, instead of waiting for version 1.1. Pack… saves one schedule and every file it uses as one file; Open a pack… adds them to another library and opens the schedule. Files already in the library are left alone, and where a file of the same name differs, the app asks once whether to use the pack's or keep the library's. Reopening the last schedule, a presenter screen, code signing and self-installing updates stay low priority.
+**Decision:** the Pack command comes in 0.4.0 with the new look, instead of waiting for version 1.1. Pack… saves one schedule and every file it uses as one file; Open a pack… adds them to another library and opens the schedule. The pack's contents always win: a file of the same name in the library is replaced by the pack's version, with no question or option. Reopening the last schedule, a presenter screen, code signing and self-installing updates stay low priority.
 
-**Why:** the maintainer's choice. A pack on a USB stick lets a service go ahead even if the library's cloud sync fails, which matters now that libraries live in cloud folders.
+**Why:** the maintainer's choice, including that a pack always uses its own contents (the service should show exactly what was packed). A pack on a USB stick lets a service go ahead even if the library's cloud sync fails, which matters now that libraries live in cloud folders.
