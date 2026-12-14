@@ -65,7 +65,7 @@
   font-weight: 700;
   overflow: hidden;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
 }
 
 /* Bible verse numbers inside the passage text: superscript, like a printed
@@ -89,13 +89,20 @@
   line-height: 1.25;
   font-weight: 700;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
 }
+
+/* Text shadows are drawn with filter: drop-shadow(), never text-shadow.
+   A font with no bold of its own gets a made-up bold, and Safari and the
+   Mac app draw that by printing the letters several times, a pixel apart.
+   With text-shadow each printing casts its own shadow onto the one before,
+   which looked like several copies of the words stacked up. drop-shadow()
+   shades the finished words once, however they were drawn. */
 
 /* A text style with the shadow turned off. */
 .no-shadow,
 .no-shadow * {
-  text-shadow: none !important;
+  filter: none !important;
 }
 
 .slide-corner {
@@ -163,7 +170,7 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
 }
 
 /* The default slide: the church's logo, name and wording over the
@@ -177,8 +184,14 @@
   align-items: center;
   gap: 24px;
   text-align: center;
-  text-shadow: var(--words-shadow, 0 2px 8px rgba(0, 0, 0, 0.7));
   overflow: hidden;
+}
+
+/* The default slide's words, in the column or placed. The shadow goes on
+   each heading and line, not the whole slide, so the logo keeps its own. */
+.default-slide-heading,
+.default-slide-wording {
+  filter: var(--words-filter, drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7)));
 }
 
 .default-slide-logo {
@@ -212,7 +225,6 @@ img.default-slide-logo.placed {
 }
 .default-slide-heading.placed,
 .default-slide-wording-block.placed {
-  text-shadow: var(--words-shadow, 0 2px 8px rgba(0, 0, 0, 0.7));
   overflow-wrap: anywhere;
 }
 .default-slide-wording-block.placed .default-slide-wording {
@@ -268,7 +280,7 @@ img.default-slide-logo.placed {
   white-space: pre-wrap;
   line-height: 1.2;
   overflow-wrap: break-word;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
 }
 .free-layer.free-text {
   display: flex;

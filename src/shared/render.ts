@@ -382,8 +382,15 @@ export function freeformItem(l: Layer, preview: boolean): HTMLElement {
   return box;
 }
 
-/** The CSS text-shadow for a default slide shadow choice. */
-export function textShadowCss(shadow: TextShadow | undefined): string {
+/**
+ * The CSS filter that shades the default slide's words for a shadow choice.
+ * It is a drop-shadow() filter, not a text-shadow, so a font's made-up bold
+ * casts one shadow, not one for each time the letters are printed (see
+ * slide.css). Shadows in a filter build on each other, so the outline is
+ * four 2 px steps that together ring the letters, like the eight
+ * text-shadows it replaces.
+ */
+export function shadowFilterCss(shadow: TextShadow | undefined): string {
   const kind = shadow?.kind ?? "soft";
   const hex = shadow && /^#[0-9a-fA-F]{6}$/.test(shadow.color) ? shadow.color : "#000000";
   const rgba = (a: number) =>
@@ -392,22 +399,18 @@ export function textShadowCss(shadow: TextShadow | undefined): string {
     case "none":
       return "none";
     case "strong":
-      return `0 3px 6px ${rgba(0.95)}, 0 0 24px ${rgba(0.85)}`;
+      return `drop-shadow(0 3px 6px ${rgba(0.95)}) drop-shadow(0 0 24px ${rgba(0.85)})`;
     case "outline":
       return [
-        `-2px -2px 0 ${rgba(1)}`,
-        `2px -2px 0 ${rgba(1)}`,
-        `-2px 2px 0 ${rgba(1)}`,
-        `2px 2px 0 ${rgba(1)}`,
-        `0 -2px 0 ${rgba(1)}`,
-        `0 2px 0 ${rgba(1)}`,
-        `-2px 0 0 ${rgba(1)}`,
-        `2px 0 0 ${rgba(1)}`,
-      ].join(", ");
+        `drop-shadow(2px 0 0 ${rgba(1)})`,
+        `drop-shadow(-2px 0 0 ${rgba(1)})`,
+        `drop-shadow(0 2px 0 ${rgba(1)})`,
+        `drop-shadow(0 -2px 0 ${rgba(1)})`,
+      ].join(" ");
     case "glow":
-      return `0 0 12px ${rgba(0.9)}, 0 0 28px ${rgba(0.7)}`;
+      return `drop-shadow(0 0 12px ${rgba(0.9)}) drop-shadow(0 0 28px ${rgba(0.7)})`;
     default:
-      return `0 2px 8px ${rgba(0.7)}`;
+      return `drop-shadow(0 2px 8px ${rgba(0.7)})`;
   }
 }
 
@@ -446,7 +449,7 @@ type PartName = "logo" | "heading" | "wording";
 export function drawDefaultSlide(layer: HTMLElement, d: DefaultSlideParts, parts?: SlideBase) {
   if (d.font) layer.style.fontFamily = `"${fontFamily(d.font)}", ${SANS}`;
   if (d.color && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(d.color)) layer.style.color = d.color;
-  layer.style.setProperty("--words-shadow", textShadowCss(d.shadow));
+  layer.style.setProperty("--words-filter", shadowFilterCss(d.shadow));
   const state = (part: PartName) => parts?.[part] ?? { kind: "follow" as const };
   const logo = () => {
     const img = el("img", "default-slide-logo");

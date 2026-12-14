@@ -27,6 +27,10 @@ New ways to make freeform slides, and a way to quiet a bold season's photo. Plan
 
 - Freeform sets and announcement pages that use the default slide are saved as format version 2. Older versions of the app say to update rather than show them wrong. Sets that don't use it are saved exactly as before (version 1).
 
+### Fixed
+
+- **Bold text with a shadow looked like several copies stacked up** on the sanctuary screen, the phone remote's live view and in previews, most of all with a church font that has no bold of its own (such as a script font). Safari and the Mac app make up the bold by printing the letters several times a pixel apart, and each printing cast its own shadow onto the one before. Shadows are now drawn once over the finished words (a CSS drop-shadow filter instead of text-shadow), for song and Bible text, headings, the credit line, the default slide's words and freeform text. This was in earlier versions too.
+
 ## 0.5.1 - 2026-12-14
 
 A release that makes the app faster and lighter, after a review of the code for wasted work. Nothing looks or works differently.
