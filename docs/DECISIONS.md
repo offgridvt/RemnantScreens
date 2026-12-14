@@ -258,8 +258,8 @@ A dated log of decisions and why they were made. Newest at the bottom. Product d
 
 **Why:** the maintainer found the plain grays and standard blue bland, and approved this look from a mockup. Gold on the Live screen makes what the congregation sees obvious at a glance, and the icon's colors make the app and its icon feel like one thing.
 
-## 2026-12-14: Pack moves up to 0.4.0
+## 2026-12-14: Pack moves up to 0.4.0, and a pack runs on its own
 
-**Decision:** the Pack command comes in 0.4.0 with the new look, instead of waiting for version 1.1. Pack… saves one schedule and every file it uses as one file; Open a pack… adds them to another library and opens the schedule. The pack's contents always win: a file of the same name in the library is replaced by the pack's version, with no question or option. Reopening the last schedule, a presenter screen, code signing and self-installing updates stay low priority.
+**Decision:** the Pack command comes in 0.4.0 with the new look, instead of waiting for version 1.1. Pack… saves one schedule and every file it uses, with the look of the slides, as one file. Open a pack… runs the service from the pack itself: nothing is copied into the library folder, and the library is left untouched. A pack's schedule is read-only while it is open, so nothing is saved, and Close pack goes back to the library. Reopening the last schedule, a presenter screen, code signing and self-installing updates stay low priority.
 
-**Why:** the maintainer's choice, including that a pack always uses its own contents (the service should show exactly what was packed). A pack on a USB stick lets a service go ahead even if the library's cloud sync fails, which matters now that libraries live in cloud folders.
+**Why:** the maintainer's choice: a pack shouldn't fill the library with its files, and the service should show exactly what was packed. Read-only follows from that, since there is nowhere to save a change. A pack on a USB stick lets a service go ahead even if the library's cloud sync fails, which matters now that libraries live in cloud folders.
