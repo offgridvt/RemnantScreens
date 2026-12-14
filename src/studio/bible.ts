@@ -22,6 +22,12 @@ let book: number | null = null;
 let chapter: number | null = null;
 // The verse clicked last, for Shift-click to pick a run of verses.
 let anchorVerse: number | null = null;
+// The verse clicked last and the passage that click picked: a Go live
+// button shows right after that verse while the passage is still picked.
+let clickedVerse: { book: number; chapter: number; verse: number; reference: string } | null = null;
+// The book and chapter the number grids were drawn for, so picking a verse
+// keeps the grids where they were scrolled to.
+let drawnFor: string | null = null;
 // Where the selected passage lies, found once per reference.
 let locatedReference: string | null = null;
 let span: BibleSpan | null = null;
@@ -69,13 +75,16 @@ function openChapter(c: number) {
 function pickVerse(v: number, extend: boolean) {
   const name = book === null ? undefined : outline?.[book]?.name;
   if (name === undefined || chapter === null) return;
+  let reference: string;
   if (extend && anchorVerse !== null && anchorVerse !== v) {
     const [a, b] = anchorVerse < v ? [anchorVerse, v] : [v, anchorVerse];
-    pick(`${name} ${chapter}:${a}-${b}`);
+    reference = `${name} ${chapter}:${a}-${b}`;
   } else {
     anchorVerse = v;
-    pick(`${name} ${chapter}:${v}`);
+    reference = `${name} ${chapter}:${v}`;
   }
+  clickedVerse = { book: book!, chapter, verse: v, reference };
+  pick(reference);
 }
 
 /** Opens the browser where the selected passage is (once per reference). */
@@ -183,6 +192,20 @@ function numberButton(n: number, classes: string, onclick: (e: MouseEvent) => vo
   });
 }
 
+/** The Go live button that shows right after the verse clicked last, so the
+ * marked verses can be checked and sent in one spot. */
+function verseGoLive(): HTMLElement {
+  return h(
+    "button",
+    {
+      class: "btn primary verse-go-live",
+      title: "Send the marked verses to the sanctuary screen (Enter)",
+      onclick: () => void ctx.goLiveWithSelection(),
+    },
+    "Go live",
+  );
+}
+
 /** The passage a dragged verse adds: the marked passage when the verse is
  * in it, or else the verse alone. */
 function verseReference(name: string, c: number, v: number, lastVerse: number): string {
@@ -214,22 +237,48 @@ export function bibleTab(): HTMLElement {
     );
   }
 
+  // Rebuilding a grid empties it for a moment, which scrolls it back to the
+  // top; keep where it was unless another book or chapter is showing.
+  const place = `${book}:${chapter}`;
+  const keep = drawnFor === place ? { chapters: chapters.scrollTop, verses: verses.scrollTop } : null;
+  const keepChapters = drawnFor !== null && drawnFor.split(":")[0] === String(book) ? chapters.scrollTop : 0;
+  drawnFor = place;
+
   const verseCount = info && chapter !== null ? (info.verses[chapter - 1] ?? 0) : 0;
   verseCaption.hidden = verseCount === 0;
   verses.hidden = verseCount === 0;
   if (info && chapter !== null && verseCount > 0) {
     const c = chapter;
     verseCaption.textContent = showChapters ? `${info.name} ${c}: verses (Shift-click for several)` : `${info.name}: verses (Shift-click for several)`;
+    const picked = ctx.selection?.item.kind === "passage" ? ctx.selection.item.reference : null;
+    const goLiveAfter =
+      clickedVerse && clickedVerse.book === book && clickedVerse.chapter === c && clickedVerse.reference === picked
+        ? clickedVerse.verse
+        : null;
     verses.replaceChildren(
-      ...Array.from({ length: verseCount }, (_, i) =>
-        numberButton(
+      ...Array.from({ length: verseCount }, (_, i) => {
+        const button = numberButton(
           i + 1,
           marked(c, i + 1, verseCount) ? "marked" : "",
           (e) => pickVerse(i + 1, e.shiftKey),
           () => verseReference(info.name, c, i + 1, verseCount),
-        ),
-      ),
+        );
+        return i + 1 === goLiveAfter ? [button, verseGoLive()] : [button];
+      }).flat(),
     );
+  }
+  chapters.scrollTop = keep?.chapters ?? keepChapters;
+  verses.scrollTop = keep?.verses ?? 0;
+  // A newly opened chapter shows its marked verses (from a typed reference
+  // or a part of the schedule) if they are further down.
+  if (!keep) {
+    const first = verses.querySelector<HTMLElement>("button.marked");
+    if (first) {
+      requestAnimationFrame(() => {
+        const top = first.getBoundingClientRect().top - verses.getBoundingClientRect().top + verses.scrollTop;
+        verses.scrollTop = Math.max(0, top - 4);
+      });
+    }
   }
 
   body.replaceChildren(
