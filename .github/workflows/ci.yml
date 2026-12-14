@@ -156,7 +156,11 @@ jobs:
         with:
           targets: ${{ matrix.app == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
+      # Not on the project's own Mac: this action's clean-up runs "sudo purge"
+      # on macOS, which asks for the Mac's password in the runner's window
+      # there, and that Mac keeps its downloaded crates between runs anyway.
       - name: Cache Rust build
+        if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@v2
 
       - name: Install Node.js
