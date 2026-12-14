@@ -20,6 +20,8 @@ The table is also in `src/studio/shortcuts.ts`. Keep the two the same.
 | Find a hymn | Ctrl+F (Cmd+F on a Mac) |
 | Look up a Bible passage | Ctrl+L (Cmd+L on a Mac) |
 
+While the question about saving a pack's changes is showing, no shortcut moves the slides, and Esc is the same as Cancel.
+
 Page Down and Page Up are what most presentation clickers send, so a clicker works as Next and Previous.
 
 Mouse: click an entry in the order of service, a hymn or a slide to look at it (nothing goes live). Double-click it to send it to the sanctuary screen.

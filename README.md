@@ -1,11 +1,12 @@
 # RemnantScreens
 
-Free, open-source presentation software for church services. It runs on a Mac (Windows later) with two screens: a normal **studio window** for the operator, and a clean full-screen **sanctuary screen** for the congregation. The operator can keep working while slides are live.
+Free, open-source presentation software for church services. It runs on a Mac or a Windows PC with two screens: a normal **studio window** for the operator, and a clean full-screen **sanctuary screen** for the congregation. The operator can keep working while slides are live.
 
 - KJV Bible built in, looked up by reference (`John 3:16-18`, `Ps 23`, `1 Cor 13:4-7`).
 - Each church imports its own hymnal from a folder of text files; no hymns ship with the app.
 - CCLI license and song credit details.
 - Everything the church makes lives in a library folder, a local folder or a cloud folder, so it can be prepared at home and shown at church.
+- Pack one service and every file it uses as one file, and run it on another computer or from a USB stick without touching that computer's library.
 
 > **Status: version 0.4.0 (beta).** Everything a normal Sabbath service needs is in place and is being tried at the first church. See [CHANGELOG.md](CHANGELOG.md) for what it does, [Next steps](#next-steps) below for what comes next, and [docs/STATUS.md](docs/STATUS.md) for the details.
 
@@ -54,11 +55,11 @@ npm run tauri build        # build an installable app
 
 ## Next steps
 
-Version 0.3.0 is the first release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest), with an install and setup guide and a volunteer guide in [docs](docs/INSTALL-AND-SETUP.md). Version 0.4.0 is built and being tried before its release. What it adds is in [CHANGELOG.md](CHANGELOG.md): Pack and Open a pack (one schedule and every file it uses as one file, run straight from a USB stick without touching the library, with Save, Save as, Don't save and Cancel for changes), a new look in night blue and dawn gold with the live part and the Live screen framed in gold, a small picture of each part's slide in the order of service, icons on the tabs with Settings as a gear, and empty lists with an icon and a hint.
+Version 0.4.0 is the newest release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest). It adds Pack and Open a pack (one schedule and every file it uses as one file, run straight from a USB stick without touching the library, with Save, Save as, Don't save and Cancel for changes), a new look in night blue and dawn gold with the live part and the Live screen framed in gold, a small picture of each part's slide in the order of service, icons on the tabs with Settings as a gear, and empty lists with an icon and a hint. Everything is in [CHANGELOG.md](CHANGELOG.md), and the [install and setup guide](docs/INSTALL-AND-SETUP.md) and [volunteer guide](docs/VOLUNTEER-GUIDE.md) cover it.
 
 After that:
 
-1. **Try 0.4.0 by hand, then release it.** The checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md): packing a service, opening the pack on a computer without the library, changing it and saving it, the question when closing or quitting with changes, and the new look in light and dark mode. The 0.2.0 and 0.3.0 checks still to finish are there too: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published.
+1. **Try 0.4.0 by hand.** The checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md): packing a service, opening the pack on a computer without the library, changing it and saving it, the question when closing or quitting with changes, and the new look in light and dark mode. The 0.2.0 and 0.3.0 checks still to finish are there too: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published.
 2. **Try the guides.** Follow [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) on a Mac and a Windows PC from the Releases page, and have a volunteer new to the app run a practice service with [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md). Fix any step that doesn't match the app, and keep both guides current when a button changes.
 3. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
 4. **Try it in a real service.** The first church runs a Sabbath service, and what they find is fixed in fix releases.

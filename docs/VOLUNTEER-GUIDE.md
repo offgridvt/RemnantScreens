@@ -27,10 +27,12 @@ It is written for version 0.4.0. If a button has a different name in the app, pl
 **The studio window:**
 
 - **Toolbar** (top): whether the sanctuary screen is connected and showing, **Turn output on/off**, **Default slide**, **Background only** and **Clear text**.
-- **Order of service** (left): the schedule for the service, one part per line, with a small picture of each part's first slide.
-- **Tabs** (middle): **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and the gear at the right end, which is **Settings**. Each tab has a small picture beside its name. Click something in a tab to look at its slides; nothing goes live.
+- **Order of service** (left): the schedule for the service, one part per line, with a small picture of each part's first slide (in a narrow window the pictures are left out to make room for the names).
+- **Tabs** (middle): **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and the gear at the right end, which is **Settings** (hold the pointer over it and it says *Settings*). Each tab has a small picture beside its name. A tab with nothing in it yet shows a picture and a hint saying what to do. Click something in a tab to look at its slides; nothing goes live.
 - **Live** and **Next** (right): what the sanctuary screen shows now, and what comes next. **◀ Previous** and **Next ▶** move through the slides.
 - **Status bar** (bottom): the app's messages, and the remote control's address and PIN when it is on.
+
+**Gold means live.** The Live preview has a gold frame, and the part of the order of service that is on the sanctuary screen is framed in gold and marked **Live**. The window is night blue or light, following the computer's dark or light setting; the gold is the same in both.
 
 **Words to know:**
 
@@ -40,6 +42,7 @@ It is written for version 0.4.0. If a button has a different name in the app, pl
 - **Clear text:** takes the words off the screen but leaves the background.
 - **Schedule:** the order of service for one day. **Template:** a pattern for making schedules.
 - **Library:** the folder that holds all the hymns, songs, schedules and pictures.
+- **Pack:** one file that holds one service and every file it uses, for another computer or a USB stick (SOP 9).
 
 **The keys** (they work only while the studio window is in front, and not while you type in a box):
 
@@ -94,6 +97,8 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 
 **Reusing an order of service.** To keep this order for later weeks, click **Save as template** while the schedule is open.
 
+**Taking the service to another computer.** Click **Pack…** at the top of the Order of service panel to save the service as one file. See [SOP 9](#sop-9-pack-a-service).
+
 **Deleting an old schedule.** In the list of schedules, click **Delete** next to it. It asks first and can't be undone.
 
 ---
@@ -105,7 +110,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 1. Turn on the projector or TV, then the computer. Open RemnantScreens.
 2. Check the toolbar. It should say **Sanctuary:** and the screen's name. If it says *not connected*, see [SOP 11](#sop-11-when-something-goes-wrong).
 3. Click **Turn output on**. The sanctuary screen shows the default slide. (If it is already on, the button says **Turn output off**; leave it.)
-4. In the Order of service panel, click today's schedule (the dates show as MM/DD/YYYY).
+4. In the Order of service panel, click today's schedule (the dates show as MM/DD/YYYY). If the service comes as a pack, click **Open a pack…** instead and choose the pack ([SOP 9](#sop-9-pack-a-service)).
 5. Read any yellow warning at the top of the schedule:
    - *A file this service needs is not ready on this computer* means a picture, video or song is still in the cloud or missing. Click **Download now**, wait a minute, then **Check again**. If a file is missing, tell the person who prepared the schedule.
 6. Click through each part and check its slides one more time.
@@ -115,7 +120,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 ### During the service
 
 1. When the service starts, leave the **Default slide** up (press **D** if anything else is showing).
-2. When a part begins, **double-click** that part in the Order of service. Its first slide goes live and the part shows **Live**.
+2. When a part begins, **double-click** that part in the Order of service. Its first slide goes live, and the part is framed in gold and shows **Live**.
 3. Move through the slides with **Next ▶** (or Right arrow, Space or the clicker). Watch the **Next** preview to see what comes next. At the end of a part, Next moves on to the next part.
 4. Use these when needed:
    - **Esc** (Background only) for prayer, or whenever the words should go away.
@@ -133,7 +138,7 @@ Stay calm if something goes wrong: press **D** and the screen shows the default 
 1. Press **D** for the default slide while people leave.
 2. Click **Turn output off**.
 3. If you use the remote control and won't need it until next week, turn it off in **Settings → During the service → Remote control**.
-4. Quit RemnantScreens and turn off the projector.
+4. Quit RemnantScreens and turn off the projector. If a pack was changed during the service, quitting asks whether to save the changes in the pack (SOP 9).
 
 ---
 
@@ -372,6 +377,9 @@ When the church reports its song use to CCLI:
 | The phone can't reach the computer | Same Wi-Fi, not mobile data, not guest Wi-Fi. See SOP 7. |
 | The words are too small or the wrong color | **Settings → Look of the slides → Words on the slides** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
+| A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
+| A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#17-updating-to-a-new-version)). |
+| A pack opened but a picture or song is missing | The computer that made it couldn't find that file; the status bar named it when the pack was made. Pack the service again on that computer after fixing it. |
 
 ### Reporting a problem
 

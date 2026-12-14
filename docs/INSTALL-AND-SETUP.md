@@ -23,8 +23,9 @@ Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the s
 13. [Set up your order of service template](#13-set-up-your-order-of-service-template)
 14. [Make your first backup](#14-make-your-first-backup)
 15. [A second computer](#15-a-second-computer)
-16. [Updating to a new version](#16-updating-to-a-new-version)
-17. [Checklist](#17-checklist)
+16. [A computer that only runs packs](#16-a-computer-that-only-runs-packs)
+17. [Updating to a new version](#17-updating-to-a-new-version)
+18. [Checklist](#18-checklist)
 
 ## 1. What you need
 
@@ -99,13 +100,15 @@ The RemnantScreens window has:
 
 - a **toolbar** at the top: the state of the sanctuary screen, **Turn output on**, **Default slide**, **Background only** and **Clear text**;
 - the **Order of service** panel on the left;
-- the **library tabs** in the middle: **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and **Settings**, which is the gear at the right end of the tabs;
+- the **library tabs** in the middle, each with a small picture beside its name: **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and **Settings**, which is the gear at the right end of the tabs (hold the pointer over it and it says *Settings*);
 - the **Live** and **Next** previews on the right, with **◀ Previous** and **Next ▶**;
 - a **status bar** at the bottom with the app's messages.
 
+The window follows the computer's light or dark setting: night blue in dark mode, light in light mode, with gold buttons in both. Whatever is on the sanctuary screen is framed in gold, in the Live preview and in the order of service.
+
 The first time it opens, the app may ask **Send crash reports?** If you choose **Send crash reports**, a report goes to the RemnantScreens developers when the app crashes: the app's version, the computer's system and where in the app it happened. No songs, schedules, announcements or names are sent. **Don't send** is fine too. You can change it later in **Settings → Help and updates**.
 
-The tabs say *Choose a library folder in Settings to begin* until you do the next step.
+The tabs say *Choose a library folder in Settings to begin* until you do the next step. The Order of service panel also offers **Open a pack…**, for running a service someone packed on another computer (see [step 16](#16-a-computer-that-only-runs-packs)).
 
 ## 7. Choose the library folder
 
@@ -244,7 +247,22 @@ To use the same library on a second computer (for example the operator's home co
 
 The church name, CCLI number, hymns, songs, schedules, templates, look of the slides and look-up page come with the library. These are set on each computer separately: the sanctuary screen (step 9), the remote control (step 12) and crash reports.
 
-## 16. Updating to a new version
+If a computer only needs to run one service now and then, it doesn't need the library at all: see the next step.
+
+## 16. A computer that only runs packs
+
+A pack is one file with one service in it: the order of service and every hymn, song, picture and video it uses, with the look of the slides. It is made with **Pack…** on a computer that has the library ([SOP 9](VOLUNTEER-GUIDE.md#sop-9-pack-a-service)). A guest speaker's laptop, a spare computer, or the church computer on a day the cloud folder hasn't synced can run the service from the pack alone.
+
+To set up such a computer:
+
+1. Install RemnantScreens (steps 2 to 4) and connect the sanctuary screen (step 5).
+2. Choose the sanctuary screen in **Settings → Sanctuary screen** (step 9). No library folder is needed.
+3. Copy the pack (the file ending in `.rspack`) to the computer, or plug in the USB stick that has it.
+4. In the Order of service panel, click **Open a pack…** and choose the pack. The order of service opens with a gold bar that names the pack.
+
+Nothing from the pack is copied into a library, and a library on that computer isn't changed. YouTube videos in a pack still need the internet. A pack holds no passwords, PINs or computer settings, so set up the remote control on that computer if it is needed (step 12).
+
+## 17. Updating to a new version
 
 A little after RemnantScreens opens, it checks whether a newer version is out. If there is one, a box at the bottom right offers **Update now** or **Later**. It never updates by itself. **Settings → Help and updates → Check for updates** checks at any time.
 
@@ -255,7 +273,7 @@ A little after RemnantScreens opens, it checks whether a newer version is out. I
 
 The library and settings stay as they are.
 
-## 17. Checklist
+## 18. Checklist
 
 Before the first service, check that:
 
@@ -268,6 +286,7 @@ Before the first service, check that:
 - [ ] The template matches your order of service.
 - [ ] The remote control works from the phone that will be used (if you use one).
 - [ ] A backup is saved outside the library folder.
+- [ ] If a computer will run packs, a test pack opens on it and shows on its sanctuary screen.
 - [ ] A volunteer has practiced a whole service with the [volunteer guide](VOLUNTEER-GUIDE.md).
 
 Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached.
