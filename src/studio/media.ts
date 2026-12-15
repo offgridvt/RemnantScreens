@@ -166,20 +166,28 @@ async function importPdf() {
 async function deleteEntry(entry: MediaEntry) {
   const item = itemOf(entry);
   let uses: string[] = [];
+  // Freeform pages and announcements that use the picture or video itself.
+  let pages: string[] = [];
   try {
     uses = await api.itemUses(item);
+    if (entry.kind === "picture" || entry.kind === "video") pages = await api.freeformUses(entry.path);
   } catch (e) {
     ctx.fail(e);
     return;
   }
   const where = uses.map((u) => `"${u}"`).join(", ");
+  const onPages = pages.map((u) => `"${u}"`).join(", ");
   const what = { picture: "picture", video: "video", deck: "slides", youtube: "YouTube link" }[entry.kind];
   const inUse =
     uses.length > 0
       ? `\n\nIt is in ${where}. Deleting it also takes it out of ${uses.length === 1 ? "that schedule" : "those schedules"}; the part stays, with nothing in it.`
       : "";
-  const sure = await ask(`Delete the ${what} "${entry.name}" from the library? This can't be undone.${inUse}`, {
-    title: uses.length > 0 ? "This is in a schedule" : "Delete from the library",
+  const inPages =
+    pages.length > 0
+      ? `\n\nIt is also used on freeform pages in ${onPages}. Those pages keep the layer's place, with nothing in it, and a page background that used it turns black.`
+      : "";
+  const sure = await ask(`Delete the ${what} "${entry.name}" from the library? This can't be undone.${inUse}${inPages}`, {
+    title: uses.length > 0 || pages.length > 0 ? "This is in use" : "Delete from the library",
     kind: "warning",
     okLabel: "Delete",
     cancelLabel: "Keep it",

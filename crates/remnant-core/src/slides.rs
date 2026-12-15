@@ -130,6 +130,24 @@ pub fn default_slide(
     default_slide_laid_out(heading, wording, logo, font, "", None, &Default::default())
 }
 
+/// The default slide from the same base freeform pages are built on, so the
+/// two always match. `resolve` turns a library path into a full path on
+/// this computer (`None` when the file isn't there: it is left off).
+pub fn default_slide_from(
+    base: &crate::freeform::DefaultSlideBase,
+    resolve: &dyn Fn(&str) -> Option<String>,
+) -> Presentation {
+    default_slide_laid_out(
+        &base.heading,
+        &base.wording,
+        base.logo.as_deref().and_then(resolve),
+        base.font.as_deref().and_then(resolve),
+        &base.color,
+        base.layout.as_ref(),
+        &base.shadow,
+    )
+}
+
 /// The default slide with a color for its words and, optionally, the
 /// church's own layout (kept on the stage and at least 30 pt).
 pub fn default_slide_laid_out(
@@ -361,6 +379,7 @@ mod tests {
                 kind: crate::output::TransitionKind::Fade,
                 millis: 1000,
             },
+            tone: None,
         };
         p.set_style(&style);
         let OutputContent::DefaultSlide {

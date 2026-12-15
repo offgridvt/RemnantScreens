@@ -38,6 +38,31 @@ let list: ScheduleList | null = null;
 let renamingId: string | null = null;
 /** The entry clicked last; its edit buttons show. */
 let focusedId: string | null = null;
+/** Which entry's tools showed last, and when. The tools appear under the
+ * entry after its first click, so the second click of a double-click can
+ * land on one of them; for a moment after they show, a click there is
+ * ignored and a double-click there goes live, as on the rest of the entry. */
+let toolsShown: { id: string; at: number } | null = null;
+const TOOLS_SETTLE_MS = 700;
+
+function toolsJustShown(id: string): boolean {
+  return toolsShown?.id === id && performance.now() - toolsShown.at < TOOLS_SETTLE_MS;
+}
+
+/** Stops a click on the tools, before any button sees it, while they have
+ * only just appeared. */
+function settleTools(id: string, tools: HTMLElement): HTMLElement {
+  tools.addEventListener(
+    "click",
+    (e) => {
+      if (!toolsJustShown(id)) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    { capture: true },
+  );
+  return tools;
+}
 /** The entry whose Look panel is open. */
 let lookOpenId: string | null = null;
 /** The schedule file whose "open on another computer" warning was dismissed. */
@@ -434,7 +459,7 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
       class: `entry ${live ? "is-live" : ""} ${selected ? "selected" : ""} ${entry.item ? "" : "empty"}`,
       onclick: () => void pick(entry),
       ondblclick: () => void goLive(entry),
-      title: entry.item ? "Click to see the slides, double-click to go live, drag to move" : "Drag to move",
+      title: entry.item ? "Click to see the slides, Go live or double-click to show it now, drag to move" : "Drag to move",
     },
     h(
       "div",
@@ -452,11 +477,35 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         ),
         detail,
       ),
+      // A part that is already live shows Live instead: pressing Go live
+      // again would start it over at its first slide.
+      entry.item &&
+        !live &&
+        h(
+          "button",
+          {
+            class: "btn small primary entry-go-live",
+            title: "Show this part on the sanctuary screen now",
+            onclick: (e: Event) => {
+              e.stopPropagation();
+              void goLive(entry);
+            },
+            ondblclick: (e: Event) => e.stopPropagation(),
+          },
+          "Go live",
+        ),
     ),
     focusedId === entry.id &&
-    h(
+    settleTools(entry.id, h(
       "div",
-      { class: "entry-tools", onclick: (e: Event) => e.stopPropagation(), ondblclick: (e: Event) => e.stopPropagation() },
+      {
+        class: "entry-tools",
+        onclick: (e: Event) => e.stopPropagation(),
+        ondblclick: (e: Event) => {
+          e.stopPropagation();
+          if (toolsJustShown(entry.id)) void goLive(entry);
+        },
+      },
       sel &&
         (!entry.item || itemKey(entry.item) !== itemKey(sel)) &&
         h(
@@ -528,9 +577,10 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         { class: "btn small", title: "Remove from the schedule", onclick: () => void removeEntry(entry, index) },
         "✕",
       ),
-    ),
+    )),
     focusedId === entry.id && lookOpenId === entry.id && entry.item && entryLookPanel(entry, index, edit),
   );
+  if (focusedId === entry.id && toolsShown?.id !== entry.id) toolsShown = { id: entry.id, at: performance.now() };
   if (renamingId !== entry.id) draggable(row, () => ({ kind: "entry", index, label: entry.label }));
   return dropTarget(row, (payload, half) => void dropOnEntry(payload, half, index));
 }

@@ -167,14 +167,19 @@ Click **Settings → Look of the slides**. Each change is saved in the library s
 
 1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
    - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
+   - **Fade the photo** and **Color behind the photo:** if the photo is too bold behind the words, slide **Fade the photo** to the right. The photo fades toward the color behind it (**Black**, **White** or any color). The logo and words don't fade. With no photo, that color is the whole background.
    - **Logo:** click **Choose…** and pick the church's logo (a PNG with a clear background looks best).
    - **Heading** (left empty, it uses the church name) and **Wording**, one line per line, for example a welcome or a verse.
    - **Layout:** **Standard (everything centered)**, or **My own (move and size each part)** to drag the logo, heading and wording on the preview.
    - **Font**, **Color of the words**, **Shadow** and **Shadow color**, so the words stand out from the photo.
-2. **Words on the slides.** The font, color, lining up and size of the words for **Hymns and songs**, **Bible passages** and **Readings**, and where the hymn number and the references go. Announcements have their own look on each page, set in the Announcements tab.
-3. **Backgrounds.** One background picture or video for each kind of slide. A video keeps playing through a whole hymn.
-4. **Fonts.** **Load font files…** adds a `.ttf` or `.otf` font, which is then offered in every font list.
-5. **Song credits** and **Transitions** as you like.
+   - **Transition:** how the default slide comes on (cut or fade, and how many seconds).
+2. **Slide styles.** One group for each kind of slide. Click a group to open it; everything for that kind of slide is inside:
+   - **Hymns and songs:** **Background** (a picture or video; a video keeps playing through a whole hymn), **Text formatting** (font, color, lining up and size), the song's name on its first slide, where the hymn number goes, which slide the song credit line goes on, and **Transition**.
+   - **Bible passages:** **Background**, **Text formatting**, where the passage reference goes, the words of Jesus in red, and **Transition**.
+   - **Announcements:** **Background** and **Transition**. The words on each page are set in the Announcements tab.
+   - **Readings:** **Background**, **Text formatting**, where the reading's reference goes, and **Transition**.
+   - **Pictures and videos:** **Transition**.
+3. **Fonts.** **Load font files…** adds a `.ttf` or `.otf` font, which is then offered in every font list.
 
 Look at each change on the sanctuary screen: pick a hymn and go live (see the [volunteer guide](VOLUNTEER-GUIDE.md#sop-4-hymns-and-songs)).
 

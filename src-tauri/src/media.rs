@@ -137,6 +137,23 @@ pub async fn add_youtube_link(
     media::add_youtube(&library(&inner)?.media_dir(), &name, &url)
 }
 
+/// The link in a saved YouTube link (`media/<name>.youtube`), for a
+/// freeform page's YouTube layer. Only a `.youtube` file straight inside
+/// `media/` is read.
+#[tauri::command]
+pub async fn read_youtube_link(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let inner = state.lock();
+    let name = path
+        .strip_prefix("media/")
+        .filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && *n != "..")
+        .ok_or_else(|| "That isn't a saved YouTube link.".to_string())?;
+    let full = library(&inner)?.media_dir().join(name);
+    if !media::is_youtube_file(&full) {
+        return Err("That isn't a saved YouTube link.".into());
+    }
+    Ok(media::read_youtube(&full)?.url)
+}
+
 /// The bytes of a PDF the operator picked, for pdf.js to draw. Only `.pdf`
 /// files are read.
 #[tauri::command]

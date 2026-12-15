@@ -1,8 +1,8 @@
 // The Settings tab, in five pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
 //   Sanctuary screen: which display, and the test picture
-//   Look of the slides: words, default slide, backgrounds, fonts, credits,
-//     transitions (look.ts)
+//   Look of the slides: the default slide, a group per slide style (its
+//     background, text formatting, credits, transition) and fonts (look.ts)
 //   During the service: the Readings look-up page, the remote control and
 //     the CCLI usage report
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
@@ -30,6 +30,12 @@ const PAGES: [SettingsPage, string][] = [
 ];
 /** The page that is open; kept while the app runs, so Settings reopens on it. */
 let page: SettingsPage = "library";
+
+/** Opens Settings on one of its pages next time it is drawn (for links
+ * such as the freeform editor's "Change the default slide…"). */
+export function showSettingsPage(which: string) {
+  if (PAGES.some(([id]) => id === which)) page = which as SettingsPage;
+}
 
 
 async function saveProblemReport() {

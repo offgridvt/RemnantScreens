@@ -15,9 +15,7 @@ use remnant_core::look::{ContentKind, CreditPlacement, TextStyle};
 use remnant_core::media::{self, deck_slides, media_slides};
 use remnant_core::output::{OutputContent, SlideStyle};
 use remnant_core::schedule::{EntryOptions, ScheduleEntry};
-use remnant_core::slides::{
-    default_slide_laid_out, passage_slides, song_slides_titled, Presentation,
-};
+use remnant_core::slides::{default_slide_from, passage_slides, song_slides_titled, Presentation};
 use remnant_core::writings;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -68,11 +66,19 @@ pub fn build_presentation(
     if kind == ContentKind::Writings {
         presentation.set_footer_spot(look.writing_reference);
     }
+    // The season's photo is faded as Settings says; a part's own
+    // background is shown as it is.
+    let own_background = options.is_some_and(|o| o.background.is_some());
     let style = SlideStyle {
         background: full_path(src, background),
         transition: options
             .and_then(|o| o.transition)
             .unwrap_or_else(|| look.transitions.for_kind(kind)),
+        tone: if kind == ContentKind::DefaultSlide && !own_background {
+            look.default_slide.tone()
+        } else {
+            None
+        },
     };
     presentation.set_style(&style);
     if let Some(song) = song_of(src, item) {
@@ -125,6 +131,20 @@ fn record_usage(inner: &Inner, src: &Src, item: &ItemRef) {
     }
 }
 
+/// The church name from Settings, for the default slide's heading.
+fn church_name(src: &Src) -> String {
+    src.library
+        .as_ref()
+        .and_then(|l| l.church_settings().ok())
+        .map(|c| c.church_name)
+        .unwrap_or_default()
+}
+
+/// The default slide, for freeform and announcement pages built on it.
+pub fn default_slide_fill(src: &Src) -> freeform::DefaultSlideFill {
+    src.look.default_slide_fill(&church_name(src))
+}
+
 /// A text style for the renderer, with the font file as a full path.
 fn text_look(src: &Src, style: &TextStyle) -> remnant_core::output::TextLook {
     style.text_look(|p| full_path(src, Some(p)))
@@ -143,27 +163,8 @@ fn build_slides(
     let title = src.look.song_title;
     match item {
         ItemRef::DefaultSlide => {
-            let d = &src.look.default_slide;
-            let church = src
-                .library
-                .as_ref()
-                .and_then(|l| l.church_settings().ok())
-                .map(|c| c.church_name)
-                .unwrap_or_default();
-            let heading = if d.heading.trim().is_empty() {
-                church
-            } else {
-                d.heading.clone()
-            };
-            Ok(default_slide_laid_out(
-                &heading,
-                &d.wording,
-                full_path(src, d.logo.as_deref()),
-                full_path(src, d.font.as_deref()),
-                &d.color,
-                d.layout.as_ref(),
-                &d.shadow,
-            ))
+            let base = src.look.default_slide.base(&church_name(src));
+            Ok(default_slide_from(&base, &|p| full_path(src, Some(p))))
         }
         ItemRef::Hymn { number } => {
             let song = src
@@ -197,7 +198,8 @@ fn build_slides(
                     .filter(|p| p.exists())
                     .map(|p| p.to_string_lossy().into_owned())
             };
-            let mut slides = announcements::page_slides(&set, background, &resolve);
+            let mut slides =
+                announcements::page_slides(&set, background, &default_slide_fill(src), &resolve);
             fill_youtube_players(&mut slides);
             Ok(slides)
         }
@@ -236,7 +238,10 @@ fn build_slides(
                 .ok_or("Choose a library folder first.")?;
             let path =
                 freeform::set_path(&library.freeform_dir(), file).map_err(|e| e.to_string())?;
-            let set = freeform::FreeformSet::load(&path).map_err(|e| e.to_string())?;
+            let mut set = freeform::FreeformSet::load(&path).map_err(|e| e.to_string())?;
+            if set.uses_default_slide() {
+                set.use_default_slide(&default_slide_fill(src));
+            }
             if set.pages.is_empty() {
                 return Err(format!("The freeform slides {} have no pages.", set.title));
             }

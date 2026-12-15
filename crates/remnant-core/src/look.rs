@@ -53,6 +53,82 @@ pub struct DefaultSlideLook {
     /// The shadow behind the heading and wording.
     #[serde(skip_serializing_if = "TextShadow::is_default")]
     pub shadow: TextShadow,
+    /// How much to fade the season's photo (or video): 0 is the photo as it
+    /// is, 100 shows only the color behind it. Only the photo fades, never
+    /// the logo or the words.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub fade: u8,
+    /// The color behind the photo, `#rrggbb`, that shows through as it
+    /// fades and fills the screen when there is no photo. Empty is black.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub behind: String,
+}
+
+fn is_zero(n: &u8) -> bool {
+    *n == 0
+}
+
+impl DefaultSlideLook {
+    /// How the season's photo is toned down, ready for the renderer:
+    /// `None` when it is drawn as it always was (no fade, black behind).
+    pub fn tone(&self) -> Option<BackgroundTone> {
+        BackgroundTone {
+            fade: self.fade,
+            behind: self.behind.clone(),
+        }
+        .checked()
+    }
+
+    /// The default slide's logo, words and look, before its files are
+    /// turned into full paths: `church_name` is the heading when Settings
+    /// has none. The Default slide and every freeform page built on it are
+    /// made from this, so they always match.
+    pub fn base(&self, church_name: &str) -> crate::freeform::DefaultSlideBase {
+        let heading = if self.heading.trim().is_empty() {
+            church_name
+        } else {
+            self.heading.as_str()
+        };
+        crate::freeform::DefaultSlideBase {
+            heading: heading.trim().to_string(),
+            wording: self
+                .wording
+                .iter()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect(),
+            logo: self.logo.clone(),
+            font: self.font.clone(),
+            color: safe_color(&self.color),
+            layout: self.layout.map(|l| l.checked()),
+            shadow: self.shadow.checked(),
+        }
+    }
+}
+
+/// How a background picture or video is toned down: faded over a color.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackgroundTone {
+    /// 0 (the picture as it is) to 100 (only the color shows).
+    pub fade: u8,
+    /// `#rrggbb` behind the picture.
+    pub behind: String,
+}
+
+impl BackgroundTone {
+    /// The tone with the fade at most 100 and a color that is one (black if
+    /// not), or `None` when it changes nothing: no fade over black.
+    pub fn checked(&self) -> Option<BackgroundTone> {
+        let hex = self.behind.trim().strip_prefix('#').unwrap_or("");
+        let behind = if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            format!("#{}", hex.to_ascii_lowercase())
+        } else {
+            "#000000".to_string()
+        };
+        let fade = self.fade.min(100);
+        (fade != 0 || behind != "#000000").then_some(BackgroundTone { fade, behind })
+    }
 }
 
 /// What kind of shadow sits behind the default slide's words.
@@ -177,30 +253,40 @@ impl DefaultLayout {
     /// across, and every text size between 12 pt (the operator's own choice
     /// may go under 30 pt) and the largest allowed.
     pub fn checked(&self) -> DefaultLayout {
-        let place_box = |b: BoxPlace| {
-            let width = b.width.clamp(40, 1920);
-            let height = b.height.clamp(40, 1080);
-            BoxPlace {
-                x: b.x.clamp(0, 1920 - width as i32),
-                y: b.y.clamp(0, 1080 - height as i32),
-                width,
-                height,
-            }
-        };
-        let place_text = |t: TextPlace| {
-            let width = t.width.clamp(80, 1920);
-            TextPlace {
-                x: t.x.clamp(0, 1920 - width as i32),
-                y: t.y.clamp(0, 1080 - MIN_CHOSEN_SIZE as i32),
-                width,
-                size: t.size.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE),
-                align: t.align,
-            }
-        };
         DefaultLayout {
-            logo: place_box(self.logo),
-            heading: place_text(self.heading),
-            wording: place_text(self.wording),
+            logo: self.logo.checked(),
+            heading: self.heading.checked(),
+            wording: self.wording.checked(),
+        }
+    }
+}
+
+impl BoxPlace {
+    /// The same box kept on the stage and at least 40 px each way.
+    pub fn checked(&self) -> BoxPlace {
+        let width = self.width.clamp(40, 1920);
+        let height = self.height.clamp(40, 1080);
+        BoxPlace {
+            x: self.x.clamp(0, 1920 - width as i32),
+            y: self.y.clamp(0, 1080 - height as i32),
+            width,
+            height,
+        }
+    }
+}
+
+impl TextPlace {
+    /// The same place kept on the stage, at least 80 px across, with its
+    /// size between 12 pt (the operator's own choice may go under 30 pt) and
+    /// the largest allowed.
+    pub fn checked(&self) -> TextPlace {
+        let width = self.width.clamp(80, 1920);
+        TextPlace {
+            x: self.x.clamp(0, 1920 - width as i32),
+            y: self.y.clamp(0, 1080 - MIN_CHOSEN_SIZE as i32),
+            width,
+            size: self.size.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE),
+            align: self.align,
         }
     }
 }
@@ -583,6 +669,17 @@ impl Default for Look {
 }
 
 impl Look {
+    /// The default slide as freeform pages built on it need it: its logo,
+    /// words and look, and the season's photo with its fade. `church_name`
+    /// is the heading when Settings has none.
+    pub fn default_slide_fill(&self, church_name: &str) -> crate::freeform::DefaultSlideFill {
+        crate::freeform::DefaultSlideFill {
+            base: self.default_slide.base(church_name),
+            background: self.default_slide.background.clone(),
+            tone: self.default_slide.tone(),
+        }
+    }
+
     /// The background for a kind of content, relative to the library.
     pub fn background_for(&self, kind: ContentKind) -> Option<&str> {
         match kind {
@@ -857,5 +954,59 @@ mod tests {
         };
         assert_eq!(chosen.checked().color, "#000000");
         assert_eq!(chosen.checked().kind, ShadowKind::Outline);
+    }
+
+    #[test]
+    fn the_season_photo_is_not_faded_until_asked_and_the_fade_is_checked() {
+        let look = Look::default();
+        assert_eq!(
+            look.default_slide.tone(),
+            None,
+            "today's look: as it is, over black"
+        );
+        let json = serde_json::to_string(&look.default_slide).unwrap();
+        assert!(!json.contains("fade") && !json.contains("behind"));
+        let mut d = DefaultSlideLook {
+            fade: 250,
+            behind: "#ABCDEF".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            d.tone(),
+            Some(BackgroundTone {
+                fade: 100,
+                behind: "#abcdef".into()
+            })
+        );
+        d.fade = 30;
+        d.behind = "blue".into();
+        assert_eq!(
+            d.tone(),
+            Some(BackgroundTone {
+                fade: 30,
+                behind: "#000000".into()
+            }),
+            "a color that isn't one is black"
+        );
+        let back: Look = serde_json::from_str(
+            r##"{"defaultSlide":{"heading":"","wording":[],"fade":40,"behind":"#ffffff"}}"##,
+        )
+        .unwrap();
+        assert_eq!(back.default_slide.fade, 40);
+        assert_eq!(back.default_slide.behind, "#ffffff");
+    }
+
+    #[test]
+    fn the_default_slides_base_uses_the_church_name_when_there_is_no_heading() {
+        let mut d = DefaultSlideLook {
+            wording: vec![" Welcome ".into(), " ".into()],
+            ..Default::default()
+        };
+        let base = d.base("Example Church");
+        assert_eq!(base.heading, "Example Church");
+        assert_eq!(base.wording, ["Welcome"]);
+        assert_eq!(base.color, "#ffffff");
+        d.heading = "Easter".into();
+        assert_eq!(d.base("Example Church").heading, "Easter");
     }
 }

@@ -1,6 +1,10 @@
 // The "Look of the slides" part of Settings: the default slide (season's
-// photo, logo, wording, font), one background for each kind of content, and
-// one transition for each kind of content. Saved in the library
+// photo, logo, wording, font, transition), then one group for each slide
+// style (Hymns and songs, Bible passages, Announcements, Readings, Pictures
+// and videos) holding everything for that style in one place: its
+// background, text formatting, where the number or reference goes, red
+// letters, the credit line and its transition. The church's fonts, used by
+// every style, come last. Saved in the library
 // (settings/look.json) after every change, so both computers match.
 // Changing the look never changes the sanctuary screen by itself; it shows
 // from the next slide that is sent.
@@ -40,15 +44,6 @@ const FILTERS: Record<FilePurpose, { name: string; extensions: string[] }[]> = {
   picture: [{ name: "Pictures", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
 };
 
-const KIND_NAMES: [ContentKind, string][] = [
-  ["defaultSlide", "Default slide"],
-  ["songs", "Hymns and songs"],
-  ["bible", "Bible passages"],
-  ["announcements", "Announcements"],
-  ["media", "Pictures and videos"],
-  ["writings", "Readings"],
-];
-
 export const TRANSITION_NAMES: [TransitionKind, string][] = [
   ["cut", "Cut"],
   ["fade", "Fade"],
@@ -85,6 +80,87 @@ export async function pickFile(purpose: FilePurpose): Promise<string | null> {
     ctx.fail(e);
     return null;
   }
+}
+
+/**
+ * Fade the season's photo toward a color behind it, so a bold photo can be
+ * made quieter (plan 0.6.0, part 3). Only the photo fades; the logo and
+ * words stay as they are. With no photo the color is the whole background.
+ */
+function fadeSetting(d: Look["defaultSlide"]): HTMLElement {
+  const behind = d.behind && /^#[0-9a-fA-F]{6}$/.test(d.behind) ? d.behind.toLowerCase() : "#000000";
+  const fade = Math.max(0, Math.min(100, Math.round(d.fade ?? 0)));
+  const path = d.background ? fullPath(d.background) : null;
+  const sample = h("div", { class: "thumb fade-sample" });
+  sample.style.background = behind;
+  let photo: HTMLElement | null = null;
+  if (path) {
+    photo = isVideoPath(path)
+      ? h("video", { src: fileUrl(path), muted: true, preload: "metadata" })
+      : h("img", { src: fileUrl(path), alt: "" });
+    photo.style.opacity = String((100 - fade) / 100);
+    sample.append(photo);
+  }
+  const amount = h("span", { class: "fade-amount" }, `${fade}%`);
+  const slider = h("input", {
+    type: "range",
+    min: "0",
+    max: "100",
+    step: "5",
+    value: String(fade),
+    "aria-label": "Fade the photo",
+    oninput: (e: Event) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      amount.textContent = `${v}%`;
+      if (photo) photo.style.opacity = String((100 - v) / 100);
+    },
+    onchange: (e: Event) => {
+      const v = Math.max(0, Math.min(100, Math.round(Number((e.target as HTMLInputElement).value) || 0)));
+      void save((l) => {
+        if (v > 0) l.defaultSlide.fade = v;
+        else delete l.defaultSlide.fade;
+      });
+    },
+  });
+  const setBehind = (color: string) =>
+    void save((l) => {
+      if (color.toLowerCase() === "#000000") delete l.defaultSlide.behind;
+      else l.defaultSlide.behind = color.toLowerCase();
+    });
+  return h(
+    "div",
+    { class: "file-setting fade-setting" },
+    sample,
+    h(
+      "div",
+      { class: "column" },
+      h("label", { class: "inline" }, "Fade the photo ", slider, " ", amount),
+      h(
+        "div",
+        { class: "row wrap" },
+        h(
+          "label",
+          { class: "inline" },
+          "Color behind the photo ",
+          h("input", {
+            type: "color",
+            value: behind,
+            oninput: (e: Event) => (sample.style.background = (e.target as HTMLInputElement).value),
+            onchange: (e: Event) => setBehind((e.target as HTMLInputElement).value),
+          }),
+        ),
+        h("button", { class: "btn small", onclick: () => setBehind("#000000") }, "Black"),
+        h("button", { class: "btn small", onclick: () => setBehind("#ffffff") }, "White"),
+      ),
+      h(
+        "span",
+        { class: "hint" },
+        path
+          ? "0% shows the photo as it is; 100% shows only the color. The logo and words don't fade."
+          : "With no photo chosen, this color is the default slide's background.",
+      ),
+    ),
+  );
 }
 
 /** A thumbnail with Choose and Remove buttons for one file setting. */
@@ -159,81 +235,125 @@ const SPOT_NAMES: [Spot, string][] = [
   ["topRight", "Top right"],
 ];
 
-// Announcements are freeform pages now; each text box has its own look.
-const STYLE_KINDS: ["songs" | "bible" | "writings", string][] = [
+/** The slide styles, each a group with all of its settings. */
+type StyleKind = "songs" | "bible" | "announcements" | "writings" | "media";
+const STYLE_GROUPS: [StyleKind, string][] = [
   ["songs", "Hymns and songs"],
   ["bible", "Bible passages"],
+  ["announcements", "Announcements"],
   ["writings", "Readings"],
+  ["media", "Pictures and videos"],
 ];
 
-/** Which kinds' word settings are open, so a save doesn't fold them away. */
+/** Which styles are open, so a save doesn't fold them away. */
 const openStyles = new Set<string>();
 
-function wordsSection(): HTMLElement {
+function placeSelect<T extends string>(label: string, names: [T, string][], current: T, set: (l: Look, v: T) => void): HTMLElement {
+  return h(
+    "label",
+    {},
+    label,
+    h(
+      "select",
+      { onchange: (e: Event) => void save((x) => set(x, (e.target as HTMLSelectElement).value as T)) },
+      ...names.map(([k, name]) => h("option", { value: k, selected: k === current }, name)),
+    ),
+  );
+}
+
+/** What a closed style shows beside its name. */
+function styleSummary(kind: StyleKind): string {
   const l = look!;
+  if (kind === "songs" || kind === "bible" || kind === "writings") return describeStyle(l.textStyles[kind]);
+  if (kind === "announcements") return "background and transition; each page sets its own words";
+  return "transition";
+}
+
+/** Everything for one slide style, in the order it is usually set. */
+function styleBody(kind: StyleKind): (HTMLElement | false)[] {
+  const l = look!;
+  const background = (k: "songs" | "bible" | "announcements" | "writings") =>
+    fileSetting("Background", "background", l.backgrounds[k], (x, v) => (x.backgrounds[k] = v));
+  const text = (k: "songs" | "bible" | "writings") =>
+    h(
+      "div",
+      { class: "style-part" },
+      h("h4", {}, "Text formatting"),
+      h("p", { class: "hint" }, "The font, color, lining up and size of the words. One part of a schedule can have its own."),
+      textStyleEditor(l.textStyles[k], (next) => save((x) => (x.textStyles[k] = next))),
+    );
+  switch (kind) {
+    case "songs":
+      return [
+        background("songs"),
+        text("songs"),
+        h(
+          "label",
+          { class: "check" },
+          h("input", {
+            type: "checkbox",
+            checked: l.songTitle,
+            onchange: (e: Event) => void save((x) => (x.songTitle = (e.target as HTMLInputElement).checked)),
+          }),
+          " Show the hymn or song's name at the top of its first slide",
+        ),
+        placeSelect("Hymn number on every slide of a hymn", NUMBER_NAMES, l.hymnNumber, (x, v) => (x.hymnNumber = v)),
+        placeSelect("Song credit line (words, music, copyright, CCLI numbers) on", CREDIT_NAMES, l.creditPlacement, (x, v) => (x.creditPlacement = v)),
+        h("p", { class: "hint" }, "A song in the schedule can hide its credit line."),
+        transitionRow("songs"),
+      ];
+    case "bible":
+      return [
+        background("bible"),
+        text("bible"),
+        placeSelect("Passage reference", SPOT_NAMES, l.bibleReference ?? "bottomCenter", (x, v) => (x.bibleReference = v)),
+        redLettersRow(l.redLetters ?? { on: false, color: "#ff5c5c" }),
+        transitionRow("bible"),
+      ];
+    case "announcements":
+      return [
+        background("announcements"),
+        h("p", { class: "hint" }, "The words on announcement pages are set on each page, in the Announcements tab."),
+        transitionRow("announcements"),
+      ];
+    case "writings":
+      return [
+        background("writings"),
+        text("writings"),
+        placeSelect("Reading reference", SPOT_NAMES, l.writingReference ?? "bottomCenter", (x, v) => (x.writingReference = v)),
+        transitionRow("writings"),
+      ];
+    case "media":
+      return [
+        h("p", { class: "hint" }, "Pictures and videos from the Media tab fill the screen on black."),
+        transitionRow("media"),
+      ];
+  }
+}
+
+function stylesSection(): HTMLElement {
   return h(
     "section",
     {},
-    h("h3", {}, "Words on the slides"),
+    h("h3", {}, "Slide styles"),
     h(
       "p",
       { class: "hint" },
-      "The font, color, lining up and size of the words for hymns, songs, Bible passages and readings. One part of a schedule can have its own. Announcements have their own look on each page, set in the Announcements tab.",
+      "Each kind of slide has its background, text formatting and other settings in one place. Click one to open it.",
     ),
-    ...STYLE_KINDS.map(([kind, name]) => {
-      const details = h(
+    ...STYLE_GROUPS.map(([kind, name]) =>
+      h(
         "details",
         {
+          class: "slide-style",
           open: openStyles.has(kind),
           ontoggle: (e: Event) => {
             if ((e.target as HTMLDetailsElement).open) openStyles.add(kind);
             else openStyles.delete(kind);
           },
         },
-        h("summary", {}, h("strong", {}, name), h("span", { class: "hint" }, ` · ${describeStyle(l.textStyles[kind])}`)),
-        textStyleEditor(l.textStyles[kind], (next) => save((x) => (x.textStyles[kind] = next))),
-      );
-      return details;
-    }),
-    h(
-      "label",
-      { class: "check" },
-      h("input", {
-        type: "checkbox",
-        checked: l.songTitle,
-        onchange: (e: Event) => void save((x) => (x.songTitle = (e.target as HTMLInputElement).checked)),
-      }),
-      " Show the hymn or song's name at the top of its first slide",
-    ),
-    h(
-      "label",
-      {},
-      "Hymn number on every slide of a hymn",
-      h(
-        "select",
-        { onchange: (e: Event) => void save((x) => (x.hymnNumber = (e.target as HTMLSelectElement).value as NumberPlace)) },
-        ...NUMBER_NAMES.map(([k, label]) => h("option", { value: k, selected: k === l.hymnNumber }, label)),
-      ),
-    ),
-    h(
-      "label",
-      {},
-      "Bible passage reference",
-      h(
-        "select",
-        { onchange: (e: Event) => void save((x) => (x.bibleReference = (e.target as HTMLSelectElement).value as Spot)) },
-        ...SPOT_NAMES.map(([k, label]) => h("option", { value: k, selected: k === (l.bibleReference ?? "bottomCenter") }, label)),
-      ),
-    ),
-    redLettersRow(l.redLetters ?? { on: false, color: "#ff5c5c" }),
-    h(
-      "label",
-      {},
-      "Readings reference",
-      h(
-        "select",
-        { onchange: (e: Event) => void save((x) => (x.writingReference = (e.target as HTMLSelectElement).value as Spot)) },
-        ...SPOT_NAMES.map(([k, label]) => h("option", { value: k, selected: k === (l.writingReference ?? "bottomCenter") }, label)),
+        h("summary", {}, h("strong", {}, name), h("span", { class: "hint" }, ` · ${styleSummary(kind)}`)),
+        h("div", { class: "column style-body" }, ...styleBody(kind).filter((x): x is HTMLElement => !!x)),
       ),
     ),
   );
@@ -281,7 +401,8 @@ const CREDIT_NAMES: [CreditPlacement, string][] = [
   ["off", "No slide"],
 ];
 
-function transitionRow(kind: ContentKind, name: string): HTMLElement {
+/** The transition into a slide of this kind: cut or fade, and how long. */
+function transitionRow(kind: ContentKind): HTMLElement {
   const t: Transition = look!.transitions[kind];
   const select = h(
     "select",
@@ -306,7 +427,7 @@ function transitionRow(kind: ContentKind, name: string): HTMLElement {
       void save((l) => (l.transitions[kind] = { ...l.transitions[kind], millis: value }));
     },
   });
-  return h("tr", {}, h("td", {}, name), h("td", {}, select), h("td", {}, seconds, " s"));
+  return h("div", { class: "row wrap text-style-row" }, h("label", { class: "inline" }, "Transition ", select), h("label", { class: "inline" }, seconds, " seconds"));
 }
 
 function render() {
@@ -344,6 +465,7 @@ function render() {
         "Shown before and after the service and between items. Press D, or the Default slide button, to send it at any time.",
       ),
       fileSetting("Season's photo", "background", d.background, (l, v) => (l.defaultSlide.background = v)),
+      fadeSetting(d),
       fileSetting("Logo", "logo", d.logo, (l, v) => (l.defaultSlide.logo = v)),
       h("label", {}, "Heading (empty uses the church name)", heading),
       h("label", {}, "Wording, one line per line", wording),
@@ -418,57 +540,10 @@ function render() {
         ),
       ),
       d.layout && defaultLayoutEditor(look, fullPath, (layout) => void save((l) => (l.defaultSlide.layout = layout))),
+      transitionRow("defaultSlide"),
     ),
-    h(
-      "section",
-      {},
-      h("h3", {}, "Backgrounds"),
-      h("p", { class: "hint" }, "One background for each kind of slide. A video keeps playing through a whole hymn."),
-      fileSetting("Hymns and songs", "background", look.backgrounds.songs, (l, v) => (l.backgrounds.songs = v)),
-      fileSetting("Bible passages", "background", look.backgrounds.bible, (l, v) => (l.backgrounds.bible = v)),
-      fileSetting(
-        "Announcements",
-        "background",
-        look.backgrounds.announcements,
-        (l, v) => (l.backgrounds.announcements = v),
-      ),
-      fileSetting("Readings", "background", look.backgrounds.writings, (l, v) => (l.backgrounds.writings = v)),
-    ),
+    stylesSection(),
     fontsSection(),
-    wordsSection(),
-    h(
-      "section",
-      {},
-      h("h3", {}, "Song credits"),
-      h(
-        "p",
-        { class: "hint" },
-        "A small line with the words and music credits, the copyright and the CCLI numbers. A song in the schedule can hide it.",
-      ),
-      h(
-        "label",
-        {},
-        "Show the credit line on",
-        h(
-          "select",
-          {
-            onchange: (e: Event) =>
-              void save((l) => (l.creditPlacement = (e.target as HTMLSelectElement).value as CreditPlacement)),
-          },
-          ...CREDIT_NAMES.map(([k, label]) => h("option", { value: k, selected: k === look!.creditPlacement }, label)),
-        ),
-      ),
-    ),
-    h(
-      "section",
-      {},
-      h("h3", {}, "Transitions"),
-      h(
-        "table",
-        { class: "transitions" },
-        ...KIND_NAMES.map(([kind, name]) => transitionRow(kind, name)),
-      ),
-    ),
   );
 }
 

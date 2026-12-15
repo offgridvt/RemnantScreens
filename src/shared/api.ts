@@ -51,8 +51,44 @@ export type OutputContent =
 
 /** What fills a freeform page behind its layers. */
 /** "usual" (announcement pages only) uses the announcements background
- * from Settings, or the schedule part's own. */
-export type PageBackground = { kind: "color"; color: string } | { kind: "file"; path: string } | { kind: "usual" };
+ * from Settings, or the schedule part's own. "defaultSlide" uses the
+ * default slide's background (the season's photo) from Settings. */
+export type PageBackground =
+  | { kind: "color"; color: string }
+  | { kind: "file"; path: string; tone?: BackgroundTone }
+  | { kind: "usual" }
+  | { kind: "defaultSlide" };
+
+/** How much the season's photo is faded, and the color it fades to. */
+export interface BackgroundTone {
+  /** 0 to 100; 100 shows only the color. */
+  fade: number;
+  /** #rrggbb */
+  behind: string;
+}
+
+/** One part of the default slide on a freeform page. */
+export type BasePart<P> = { kind: "follow" } | { kind: "hidden" } | { kind: "moved"; place: P };
+
+/** What the default slide shows, filled in when slides are made (full paths). */
+export interface DefaultSlideBase {
+  heading: string;
+  wording: string[];
+  logo?: string;
+  font?: string;
+  color: string;
+  layout?: DefaultLayout;
+  shadow: TextShadow;
+}
+
+/** A freeform page built on the default slide. */
+export interface SlideBase {
+  logo: BasePart<BoxPlace>;
+  heading: BasePart<TextPlace>;
+  wording: BasePart<TextPlace>;
+  /** Filled in when slides are made; never saved. */
+  shown?: DefaultSlideBase;
+}
 
 export type ShapeKind = "rectangle" | "rounded" | "ellipse" | "line";
 
@@ -91,6 +127,8 @@ export interface FreeformPage {
   background: PageBackground;
   /** First is at the back. */
   layers: Layer[];
+  /** Built on the default slide: its parts are drawn behind the layers. */
+  base?: SlideBase;
 }
 
 export interface FreeformSet {
@@ -235,6 +273,8 @@ export interface Transition {
 export interface SlideStyle {
   /** Full path of a background picture or video on this computer. */
   background?: string;
+  /** How much the season's photo is faded (default slide only). */
+  tone?: BackgroundTone;
   transition: Transition;
 }
 
@@ -490,6 +530,10 @@ export interface Look {
     color?: string;
     layout?: DefaultLayout;
     shadow?: TextShadow;
+    /** 0 to 100: how much the season's photo fades toward `behind`. */
+    fade?: number;
+    /** #rrggbb behind the photo; empty or missing is black. */
+    behind?: string;
   };
   backgrounds: { songs?: string; bible?: string; announcements?: string; writings?: string };
   transitions: Record<ContentKind, Transition>;
@@ -703,6 +747,10 @@ export const api = {
   deleteMedia: (path: string) => invoke<void>("delete_media", { path }),
   listFreeform: () => invoke<FreeformSummary[]>("list_freeform"),
   getFreeform: (file: string) => invoke<FreeformSet>("get_freeform", { file }),
+  /** A page showing just the default slide, with full paths, for the editor. */
+  defaultSlidePage: () => invoke<FreeformPage>("default_slide_page"),
+  /** Titles of freeform sets (and "Announcements") that use this library file. */
+  freeformUses: (path: string) => invoke<string[]>("freeform_uses", { path }),
   saveFreeform: (file: string, set: FreeformSet) => invoke<void>("save_freeform", { file, set }),
   createFreeform: (title: string) => invoke<FreeformSummary>("create_freeform", { title }),
   duplicateFreeform: (file: string, title: string) => invoke<FreeformSummary>("duplicate_freeform", { file, title }),
@@ -729,6 +777,8 @@ export const api = {
   addMediaFiles: (paths: string[]) => invoke<MediaImport>("add_media_files", { paths }),
   /** Saves a YouTube link in media/; returns its path in the library. */
   addYoutubeLink: (name: string, url: string) => invoke<string>("add_youtube_link", { name, url }),
+  /** The link in a saved YouTube link (media/<name>.youtube). */
+  readYoutubeLink: (path: string) => invoke<string>("read_youtube_link", { path }),
   readPdf: (path: string) => invoke<ArrayBuffer>("read_pdf", { path }),
   startDeck: () => invoke<string>("start_deck"),
   addDeckPage: (folder: string, page: number, png: Uint8Array) =>

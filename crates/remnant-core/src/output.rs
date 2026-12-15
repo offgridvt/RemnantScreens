@@ -123,6 +123,11 @@ impl OutputContent {
                 let mut page = page.clone();
                 page.layers
                     .retain(|l| !matches!(l.content, crate::freeform::LayerContent::Text { .. }));
+                // The default slide's words go too; its logo stays.
+                if let Some(shown) = page.base.as_mut().and_then(|b| b.shown.as_mut()) {
+                    shown.heading.clear();
+                    shown.wording.clear();
+                }
                 OutputContent::Freeform {
                     page,
                     style: style.clone(),
@@ -158,6 +163,10 @@ pub struct SlideStyle {
     pub background: Option<String>,
     /// How this slide replaces the one before it.
     pub transition: Transition,
+    /// How the background is toned down (the season's photo faded over a
+    /// color). `None` is the picture as it is, over black.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tone: Option<crate::look::BackgroundTone>,
 }
 
 /// A title line above the words, such as a hymn's name on its first slide.
@@ -290,6 +299,7 @@ mod tests {
         let style = SlideStyle {
             background: Some("/lib/backgrounds/winter.jpg".into()),
             transition: Transition::default(),
+            tone: None,
         };
         let slide = OutputContent::DefaultSlide {
             heading: "Example Church".into(),

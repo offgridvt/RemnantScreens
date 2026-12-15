@@ -22,7 +22,7 @@ import { bibleTab, focusBibleSearch, showReference } from "./bible";
 import { ctx } from "./context";
 import { h } from "./dom";
 import { focusHymnSearch, hymnsTab, searchHymns } from "./hymns";
-import { settingsTab } from "./settings";
+import { settingsTab, showSettingsPage } from "./settings";
 import { initSchedulePanel, loadSchedules, render as renderSchedule } from "./schedule";
 import { searchSongs, songsTab } from "./songs";
 import { installShortcuts } from "./shortcuts";
@@ -356,5 +356,10 @@ void ctx.refresh().then(async () => {
 });
 checkSoon();
 startRemoteBadge();
+// The freeform editor's "Change the default slide…" opens Settings → Look of the slides.
+window.addEventListener("remnant-open-settings", (e) => {
+  showSettingsPage(String((e as CustomEvent).detail ?? "look"));
+  setTab("settings");
+});
 void listen("displays-changed", () => void ctx.refresh());
 void listen<LiveView>("live-changed", (e) => ctx.liveChanged(e.payload));

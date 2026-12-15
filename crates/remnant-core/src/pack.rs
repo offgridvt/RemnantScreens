@@ -122,7 +122,7 @@ pub fn pack_files(root: &Path, schedule_file: &str) -> Result<Vec<String>, Strin
             _ => return Vec::new(),
         };
         path.and_then(|p| FreeformSet::load(&p))
-            .map(|set| set.files())
+            .map(|set| set.needed_files(&look))
             .unwrap_or_default()
     };
     for path in needed_files_with(&schedule, &look, &set_files).into_keys() {
@@ -377,9 +377,12 @@ pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<
     }
 }
 
+/// Copies the files a set uses into the pack, with the default slide's
+/// photo, logo and font (from the pack's own look) for pages built on it.
 fn set_files_in(library: &Path, pack: &Path, set: &Path) -> io::Result<()> {
     if let Ok(set) = FreeformSet::load(set) {
-        for rel in set.files() {
+        let look = Look::load(&pack.join("settings/look.json")).unwrap_or_default();
+        for rel in set.needed_files(&look) {
             copy_in(library, pack, &rel)?;
         }
     }

@@ -134,6 +134,7 @@ pub fn youtube_slides(name: &str, link: &YoutubeLink) -> Presentation {
                             player: String::new(),
                         },
                     }],
+                    base: None,
                 },
                 style: Default::default(),
             },

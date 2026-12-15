@@ -120,7 +120,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 ### During the service
 
 1. When the service starts, leave the **Default slide** up (press **D** if anything else is showing).
-2. When a part begins, **double-click** that part in the Order of service. Its first slide goes live, and the part is framed in gold and shows **Live**.
+2. When a part begins, click its **Go live** button in the Order of service (or double-click the part). Its first slide goes live, and the part is framed in gold and shows **Live**. Every part with something in it has its own **Go live** button, so you don't have to pick the part first. The part that is live shows **Live** in its place.
 3. Move through the slides with **Next ▶** (or Right arrow, Space or the clicker). Watch the **Next** preview to see what comes next. At the end of a part, Next moves on to the next part.
 4. Use these when needed:
    - **Esc** (Background only) for prayer, or whenever the words should go away.
@@ -206,7 +206,8 @@ You can also find a passage without typing:
 
 1. Under the search bar, the books are listed in Bible order, Old Testament then New Testament. Click a book.
 2. Its chapter numbers show. Click a chapter: its slides show, and its verse numbers show above them.
-3. To show part of the chapter, click a verse number for one verse, or click the first verse and Shift-click the last for several.
+3. To show part of the chapter, click a verse number for one verse, or click the first verse and Shift-click the last for several. The marked verses' slides show below; send them live from there as usual.
+4. To put it in the schedule, drag a number onto the Order of service. A chapter number adds the whole chapter. A marked verse adds the whole marked passage; any other verse adds just that verse. You can also drag the passage's name above its slides.
 
 When you look up a reference or pick a Bible passage in the schedule, the list opens at that book and chapter, with the passage's verses marked, so you can click the chapter before or after.
 
@@ -237,7 +238,8 @@ Readings are passages from books that you copy from a website and paste into the
 2. Click **+ Page** for a new one (or **Copy page** to start from a copy).
 3. On the page:
    - **+ Text** adds a text box. Type in it. Select words and press **Ctrl+B / Ctrl+I / Ctrl+U** (⌘B / ⌘I / ⌘U on a Mac), or the **B**, **I** and **U** buttons, for bold, italic and underline; **• List** starts a bulleted list.
-   - **+ Picture…** adds a picture from the computer. **+ Shape** adds a rectangle. **+ YouTube** adds a YouTube video from its link.
+   - **+ Picture ▾** adds a picture: **From the Media tab…** uses a picture already in the Media tab (search for it by name), and **From this computer…** picks a file. **+ Shape** adds a rectangle. **+ YouTube** adds a YouTube video from its link; **From the Media tab…** next to the link uses a link saved in the Media tab.
+   - Click the page's background (not a box) to change it: one color, a picture or video (from the Media tab or the computer), **The default slide's background**, or the announcements background.
    - Drag things to move them, and drag their corners to resize them.
 4. Pages are saved as you go. **Delete page** removes the page you are on.
 5. **Show this page** puts the page on the sanctuary screen now.
@@ -253,11 +255,18 @@ The pages show in order in the schedule's *Announcements* part. Words that don't
    - **Add YouTube link…** adds a YouTube video by its link. It needs the internet during the service, and YouTube may show its own buttons or ads.
 3. Click an item to see it, then put it in the schedule ([SOP 2](#sop-2-prepare-the-schedule)).
 
-**Delete** next to an item removes it from the library. It asks first and names any schedule that uses it; that part of the schedule is left empty. Something on the sanctuary screen can't be deleted until something else is shown.
+**Delete** next to an item removes it from the library. It asks first and names any schedule that uses it; that part of the schedule is left empty. It also names freeform slides and announcements that use a picture or video; those pages keep an empty box where it was, saying the picture is missing, with **Choose another…**. Something on the sanctuary screen can't be deleted until something else is shown.
 
 ### Freeform slides
 
 The **Freeform** tab is for a set of slides you design yourself, such as a program or a children's story, with text, pictures and shapes on each page. Click **New freeform slides**, give it a name, add pages and layers as for announcements, then click **Done**. Put it in the schedule like any other item.
+
+**Build on the default slide.** To add something to the welcome slide (say, a baptism notice under the church name), click the page's background and tick **Build on the default slide**. The default slide's photo, logo, heading and wording appear, with amber dashed boxes around the logo, heading and wording. Add your own text or pictures on top. When the default slide is changed in Settings, the page changes with it.
+
+- In the **Layers** list, under **Default slide**, **Hide** takes the wording, heading or logo off this page (**Show** brings it back). The other parts stay where they are.
+- Drag a part's amber box to move it on this page, and drag its corner to make it bigger or smaller. It keeps its new place, but its words, picture, font and color still come from Settings. **Put back** returns it; **Put all back** returns every part.
+- **Change the default slide…** opens Settings → Look of the slides, where the default slide's words, logo and photo are set.
+- **+ Page** after a page built on the default slide makes another page built on it. Announcement pages can be built on the default slide the same way.
 
 ---
 
@@ -383,7 +392,7 @@ When the church reports its song use to CCLI:
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |
 | A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. |
 | The phone can't reach the computer | Same Wi-Fi, not mobile data, not guest Wi-Fi. See SOP 7. |
-| The words are too small or the wrong color | **Settings → Look of the slides → Words on the slides** (after the service). |
+| The words are too small or the wrong color | **Settings → Look of the slides → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
 | A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#17-updating-to-a-new-version)). |

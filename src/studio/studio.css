@@ -753,6 +753,22 @@ input.rename {
   object-fit: contain;
   background: #555;
 }
+/* The faded season's photo over the color behind it (Settings). */
+.thumb.fade-sample {
+  position: relative;
+  overflow: hidden;
+}
+.thumb.fade-sample > img,
+.thumb.fade-sample > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.fade-amount {
+  display: inline-block;
+  min-width: 3em;
+}
 .thumb.empty {
   display: flex;
   align-items: center;
@@ -768,9 +784,6 @@ textarea {
   background: var(--item);
   color: var(--text);
   resize: vertical;
-}
-.transitions td {
-  padding: 3px 12px 3px 0;
 }
 input.seconds {
   width: 70px;
@@ -1173,6 +1186,43 @@ details > summary {
 .layout-box.free-box:not(.selected) .layout-handle {
   display: none;
 }
+/* A part of the default slide on a page built on it: a dashed amber box,
+   so it reads as part of the default slide, not one of the page's layers. */
+.layout-box.free-box.base-box {
+  border-color: rgba(251, 191, 36, 0.95);
+}
+.layout-box.free-box.base-box.selected {
+  border-color: #f59e0b;
+  border-style: dashed;
+}
+/* A picture layer whose file is missing. */
+.layout-box.free-box.missing {
+  background: rgba(0, 0, 0, 0.55);
+}
+.free-missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  color: #fff;
+  font-size: 32px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.free-missing .btn {
+  font-size: 28px;
+  cursor: pointer;
+}
+.freeform-layer-list li.dim > .grow {
+  opacity: 0.6;
+}
+.base-head {
+  margin-top: 12px;
+}
 
 .split.editing > .pane {
   display: none;
@@ -1457,3 +1507,91 @@ input.narrow-text { width: 10em; }
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+
+/* The picker for the Media tab's pictures, videos and YouTube links. */
+.modal.media-pick {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.media-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 120px;
+}
+.media-pick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.media-pick-item:hover,
+.media-pick-item:focus-visible {
+  border-color: var(--accent);
+}
+.media-pick-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #000;
+  border-radius: 4px;
+}
+.media-pick-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+}
+.media-pick-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+/* A small menu of choices under a button (Add picture: Media tab or this computer). */
+.choice-menu {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+/* Settings → Look of the slides: one group per slide style, with its
+   background, text formatting and other settings together. */
+details.slide-style {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+details.slide-style:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+details.slide-style .style-body {
+  gap: 10px;
+  padding: 6px 0 12px 16px;
+}
+details.slide-style .style-part h4 {
+  margin: 6px 0 2px;
+}
+
+/* The one-click Go live button on every schedule part that has something in it. */
+.entry-main .entry-go-live {
+  flex: none;
+  padding: 2px 9px;
+  font-size: 12px;
+}
+

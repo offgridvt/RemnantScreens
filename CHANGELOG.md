@@ -10,7 +10,34 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
-## 0.5.1 - not released yet
+## 0.6.0 - 2026-12-14
+
+New ways to make freeform slides, and a way to quiet a bold season's photo. Planned in [docs/plans/0.6.0.md](docs/plans/0.6.0.md).
+
+### Added
+
+- **Build on the default slide.** A freeform page (or an announcement page) can be built on the default slide: tick Build on the default slide in the page's settings (click the page's background). The default slide's logo, heading and wording are drawn behind the page's own layers, on the season's photo, and follow Settings: when the default slide changes, every page built on it changes too. Each page can hide any of the three parts, or drag it somewhere else and resize it by its corner; a moved part keeps its new place while its picture, words, font, color and shadow still follow Settings. The Layers list shows the three parts under Default slide, with Hide or Show, Put back, Put all back and Change the default slide…, which opens Settings → Look of the slides. A new page after one built on the default slide is built on it too; a new set still starts blank.
+- **The default slide's background** is a new choice for any freeform page's background: the season's photo from Settings, faded as set there.
+- **Pictures and videos from the Media tab.** + Picture ▾, a picture's Choose another picture ▾, and a page background's Picture or video each offer From the Media tab… and From this computer…. From the Media tab… shows the Media tab's pictures (and videos for a background) with a search box, and uses the Media tab's own file; nothing is copied. A YouTube layer has From the Media tab… too, which fills in a saved link.
+- A picture layer whose file is missing shows a box naming the file, with Choose another….
+- Deleting a picture or video in the Media tab also names the freeform sets and announcements that use it. Those pages keep the layer's place with nothing in it, and a page background that used it turns black.
+- **Fade the season's photo.** Settings → Look of the slides → Default slide has Fade the photo (0% to 100%) and Color behind the photo (with Black and White buttons) under the season's photo. Only the photo fades, toward that color; the logo and words don't. With no photo, the color is the default slide's background. It shows on the Default slide, Background only and pages using the default slide's background.
+
+### Changed
+
+- **Go live on every part of the schedule.** Each part of the Order of service that has something in it has its own **Go live** button, shown whether it is picked or not, so one click puts it on the sanctuary screen without picking it first. The part that is live shows **Live** instead, so it can't be started over at its first slide by mistake.
+- **Double-clicking a part no longer presses one of its buttons by mistake.** The part's buttons (Rename, ↑, ↓, Empty and the rest) appear under it after the first click, so the second click of a double-click could land on one. For a moment after they appear, a click on them does nothing, and a double-click there goes live as it does on the rest of the part.
+- **Settings → Look of the slides is grouped by slide style.** Under **Slide styles**, each of Hymns and songs, Bible passages, Announcements, Readings, and Pictures and videos opens to show everything for that kind of slide in one place: its background, its **Text formatting** (the font, color, lining up and size, which was "Words on the slides"), where the hymn number or reference goes, the words of Jesus in red (Bible), the song credit line (Hymns and songs) and its transition. The default slide's transition is in the Default slide section. Fonts, used by every style, stay in their own section. Every saved setting keeps its value; only where it is shown changed.
+- Freeform sets and announcement pages that use the default slide are saved as format version 2. Older versions of the app say to update rather than show them wrong. Sets that don't use it are saved exactly as before (version 1).
+
+### Fixed
+
+- **Bold text with a shadow looked like several copies stacked up** on the sanctuary screen, the phone remote's live view and in previews, most of all with a church font that has no bold of its own (such as a script font). Safari and the Mac app make up the bold by printing the letters several times a pixel apart, and each printing cast its own shadow onto the one before. Shadows are now drawn once over the finished words (a CSS drop-shadow filter instead of text-shadow), for song and Bible text, headings, the credit line, the default slide's words and freeform text. This was in earlier versions too.
+- **Picking verses lower in a long chapter jumped the verse numbers back to the top** in the Bible tab. They now stay where they were scrolled to, and a newly opened chapter scrolls to its marked verses.
+- **Clicking a slide in a long list jumped the list back to the top** (in the Bible, Hymns, Songs, Readings, Media and Freeform tabs), because the list was drawn again from scratch on every click. It now stays where it was scrolled while the same item shows; another passage or item starts at its picked slide, and Next or the arrow keys scroll just enough to keep the picked slide in sight. Picking a verse in the Bible tab no longer redraws the chapter and verse numbers either; only their marks change.
+- **A Bible passage could only be dragged into the order of service by its name above the slides**, which was easy to miss under the chapter and verse numbers. Now a chapter number can be dragged in for the whole chapter, and a verse number for that verse, or for the whole marked passage when the verse is marked. This was the same in earlier versions.
+
+## 0.5.1 - 2026-12-14
 
 A release that makes the app faster and lighter, after a review of the code for wasted work. Nothing looks or works differently.
 
