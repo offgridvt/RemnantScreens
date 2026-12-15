@@ -228,7 +228,8 @@ pub async fn cancel_deck(state: State<'_, AppState>, folder: String) -> Result<(
     media::cancel_deck(&library(&inner)?.media_dir(), &folder)
 }
 
-/// Play, pause, restart or set the volume of the live video.
+/// Play, pause, restart or set the volume of the live video; for a YouTube
+/// video, also turn its captions on or off.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum MediaControl {
@@ -236,6 +237,22 @@ pub enum MediaControl {
     Pause,
     Restart,
     Volume { percent: u8 },
+    Captions { on: bool },
+}
+
+/// Whether the screen shows a video the controls can work: a video file,
+/// or a page with a YouTube video on it (a YouTube link from Media).
+fn video_on_screen(content: &OutputContent) -> bool {
+    match content {
+        OutputContent::Media { video, .. } => *video,
+        OutputContent::Freeform { page, .. } => page.layers.iter().any(|l| {
+            matches!(
+                l.content,
+                remnant_core::freeform::LayerContent::Youtube { .. }
+            )
+        }),
+        _ => false,
+    }
 }
 
 /// Sent to both windows: the control and the volume to use.
@@ -259,11 +276,7 @@ pub async fn media_control(
     if let MediaControl::Volume { percent } = control {
         inner.media_volume = Some(percent.min(100));
     } else {
-        let video_live = matches!(
-            inner.live.content(),
-            OutputContent::Media { video: true, .. }
-        );
-        if !video_live {
+        if !video_on_screen(&inner.live.content()) {
             return Err("No video is on the screen.".into());
         }
     }

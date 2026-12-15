@@ -374,6 +374,9 @@ export function freeformItem(l: Layer, preview: boolean): HTMLElement {
         frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
         frame.referrerPolicy = "strict-origin-when-cross-origin";
         frame.title = "YouTube video";
+        // The studio's volume and captions reach the video once it loads
+        // (see Stage.mediaControl and the player page's script).
+        frame.addEventListener("load", () => frame.dispatchEvent(new CustomEvent("remnant-youtube-loaded", { bubbles: true })));
         box.append(frame);
       }
       break;
@@ -553,6 +556,8 @@ export class Stage {
   private generation = 0;
   /** Video volume, 0 to 1. */
   private volume = 1;
+  /** Captions for a YouTube video: on, off, or as YouTube chooses (null). */
+  private captions: boolean | null = null;
 
   /**
    * `preview` stages (the studio's Live and Next) change instantly and keep
@@ -570,6 +575,11 @@ export class Stage {
     this.stage.style.width = `${STAGE_WIDTH}px`;
     this.stage.style.height = `${STAGE_HEIGHT}px`;
     host.append(this.stage);
+    this.stage.addEventListener("remnant-youtube-loaded", (e) => {
+      const frame = e.target as HTMLIFrameElement;
+      this.youtubeControl(frame, { action: "volume", percent: Math.round(this.volume * 100) });
+      if (this.captions !== null) this.youtubeControl(frame, { action: "captions", on: this.captions });
+    });
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(host);
     this.fit();
@@ -599,9 +609,36 @@ export class Stage {
     return this.bgLayer?.querySelector<HTMLVideoElement>("video.slide-media") ?? null;
   }
 
-  /** Play, pause, restart or set the volume of the video on the stage. */
+  /** The YouTube player on the stage, if a YouTube video is showing (the
+   * newest one, during a transition). */
+  youtubeFrame(): HTMLIFrameElement | null {
+    const frames = this.stage.querySelectorAll<HTMLIFrameElement>("iframe.free-youtube-frame");
+    return frames[frames.length - 1] ?? null;
+  }
+
+  /** Passes a control to the YouTube player page, which hands it to YouTube. */
+  private youtubeControl(frame: HTMLIFrameElement, control: MediaEvent["control"]) {
+    let origin: string;
+    try {
+      origin = new URL(frame.src).origin;
+    } catch {
+      return;
+    }
+    // Only the app's own player page on this computer takes controls.
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) return;
+    frame.contentWindow?.postMessage({ remnant: "youtube-control", ...control }, origin);
+  }
+
+  /** Play, pause, restart or set the volume of the video on the stage, or
+   * turn a YouTube video's captions on or off. */
   mediaControl(event: MediaEvent) {
     this.volume = Math.min(1, Math.max(0, event.volume / 100));
+    if (event.control.action === "captions") this.captions = event.control.on;
+    const frame = this.preview ? null : this.youtubeFrame();
+    if (frame) {
+      if (event.control.action !== "captions") this.youtubeControl(frame, { action: "volume", percent: event.volume });
+      if (event.control.action !== "volume") this.youtubeControl(frame, event.control);
+    }
     const video = this.video();
     if (!video) return;
     video.volume = this.volume;
@@ -618,6 +655,7 @@ export class Stage {
         video.play().catch(() => {});
         break;
       case "volume":
+      case "captions":
         break;
     }
   }

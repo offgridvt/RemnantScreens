@@ -30,6 +30,7 @@ mod schedules;
 mod state;
 mod sync;
 mod updates;
+mod window_size;
 mod writings;
 mod youtube;
 
@@ -73,6 +74,9 @@ pub fn run() {
                 crash::set_enabled(inner.computer.crash_reports == Some(true));
             }
             app.manage(state);
+            if let Some(studio) = app.get_webview_window(STUDIO) {
+                window_size::restore(app.handle(), &studio);
+            }
             packs::clear_at_start(app.handle());
             #[cfg(target_os = "macos")]
             if let Some(studio) = app.get_webview_window(STUDIO) {
@@ -213,6 +217,11 @@ pub fn run() {
                     packs::ask_before_quit(app);
                     return;
                 }
+            }
+            // However the app quits, keep the studio window's size for the
+            // next start (on this computer only).
+            if let RunEvent::ExitRequested { .. } = &event {
+                window_size::remember(app);
             }
             // However the app quits, take this computer's "open" marker
             // away from the schedule.

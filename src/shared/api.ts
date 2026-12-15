@@ -773,7 +773,17 @@ export type MediaControl =
   | { action: "play" }
   | { action: "pause" }
   | { action: "restart" }
-  | { action: "volume"; percent: number };
+  | { action: "volume"; percent: number }
+  /** A YouTube video's captions. */
+  | { action: "captions"; on: boolean };
+
+/** How far a YouTube video on the sanctuary screen has got (from its player). */
+export interface YoutubeState {
+  time: number;
+  duration: number;
+  playing: boolean;
+  ended: boolean;
+}
 
 /** Sent to both windows when the operator uses the video controls. */
 export interface MediaEvent {

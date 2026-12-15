@@ -809,11 +809,14 @@ fn is_video_id(id: &str) -> bool {
 
 /// The player page: YouTube's privacy-enhanced embed filling the window,
 /// playing at once, with a referrer policy that sends this page's origin.
+/// Its script (`/youtube.js`, served beside it) passes the studio's play,
+/// pause, restart, volume and captions controls to the video and sends back
+/// how far it has got.
 /// `origin` is where the page is served, such as `http://127.0.0.1:52100`.
 /// The id must already be checked ([`parse_player_path`] does).
 pub fn player_page(video_id: &str, start: u32, origin: &str) -> String {
     let mut src = format!(
-        "https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&origin={}",
+        "https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin={}",
         origin.replace(':', "%3A").replace('/', "%2F")
     );
     if start > 0 {
@@ -825,7 +828,8 @@ pub fn player_page(video_id: &str, start: u32, origin: &str) -> String {
 <title>YouTube video</title>\
 <style>html,body{{margin:0;height:100%;background:#000;overflow:hidden}}iframe{{display:block;border:0;width:100%;height:100%}}</style>\
 </head><body><iframe src=\"{src}\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" \
-referrerpolicy=\"strict-origin-when-cross-origin\" title=\"YouTube video\"></iframe></body></html>\n"
+referrerpolicy=\"strict-origin-when-cross-origin\" title=\"YouTube video\"></iframe>\
+<script src=\"/youtube.js\"></script></body></html>\n"
     )
 }
 
@@ -1217,8 +1221,9 @@ mod tests {
         }
         let page = player_page("dQw4w9WgXcQ", 30, "http://127.0.0.1:52100");
         assert!(page.contains(
-            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1&modestbranding=1&origin=http%3A%2F%2F127.0.0.1%3A52100&start=30"
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A52100&start=30"
         ));
+        assert!(page.contains("<script src=\"/youtube.js\"></script>"));
         assert!(page.contains("referrerpolicy=\"strict-origin-when-cross-origin\""));
         assert!(page.contains("allow=\"autoplay"));
         assert!(!player_page("dQw4w9WgXcQ", 0, "http://127.0.0.1:1").contains("start="));
