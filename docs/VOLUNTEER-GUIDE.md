@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.5.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.6.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -59,7 +59,7 @@ It is written for version 0.5.0. The guides are also on the [RemnantScreens wiki
 | Find a hymn | Ctrl+F (⌘F on a Mac) |
 | Look up a Bible passage | Ctrl+L (⌘L on a Mac) |
 
-**With the mouse:** click a part, a hymn or a slide to look at it. Double-click it to send it to the sanctuary screen.
+**With the mouse:** click a part, a hymn or a slide to look at it. Double-click it to send it to the sanctuary screen. Each part of the order of service also has its own **Go live** button, which does the same with one click.
 
 There is no black screen button. Use **Background only** (Esc) instead.
 
@@ -89,7 +89,10 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    - **Empty** takes the item out but keeps the part;
    - **✕** removes the part (it asks first);
    - **Hide credit** / **Show credit** leaves off or shows the small credit line on a hymn or song;
-   - **Look** gives this part its own background or transition. It then shows **Own look**.
+   - **Default slide** puts the welcome slide in this part instead;
+   - **Look** gives this part its own background, transition or words (choose **Its own** under **Words** to set the font, color and size for this part only). It then shows **Own look**.
+
+   The buttons appear under the part after you click it. For a moment after they appear, clicking them does nothing, so double-clicking a part to send it live never presses one of them by mistake.
 7. Check it. Click each part in turn and look at its slides in the middle. Check the hymn numbers, verses and passages against the bulletin. A part that still says *Nothing in it yet* needs filling or removing.
 8. Changes save as you go. Click **Close** when done.
 
@@ -255,11 +258,20 @@ The pages show in order in the schedule's *Announcements* part. Words that don't
    - **Add YouTube link…** adds a YouTube video by its link. It needs the internet during the service, and YouTube may show its own buttons or ads.
 3. Click an item to see it, then put it in the schedule ([SOP 2](#sop-2-prepare-the-schedule)).
 
-**Delete** next to an item removes it from the library. It asks first and names any schedule that uses it; that part of the schedule is left empty. It also names freeform slides and announcements that use a picture or video; those pages keep an empty box where it was, saying the picture is missing, with **Choose another…**. Something on the sanctuary screen can't be deleted until something else is shown.
+**Delete** next to an item removes it from the library. It asks first and names any schedule that uses it; that part of the schedule is left empty. It also names freeform slides and announcements that use a picture or video. Those pages keep an empty box where the picture was, saying *The picture … is missing*, with **Choose another…** to pick a new one; a page whose background was that picture or video turns black until you choose another background. Something on the sanctuary screen can't be deleted until something else is shown.
 
 ### Freeform slides
 
-The **Freeform** tab is for a set of slides you design yourself, such as a program or a children's story, with text, pictures and shapes on each page. Click **New freeform slides**, give it a name, add pages and layers as for announcements, then click **Done**. Put it in the schedule like any other item.
+The **Freeform** tab is for a set of slides you design yourself, such as a program or a children's story, with text, pictures, shapes and YouTube videos on each page.
+
+1. Click **New freeform slides**. The editor opens with one black page, named *New slides*.
+2. Type a name for the set in **Name** at the top.
+3. Add text, pictures, shapes and videos with **+ Text**, **+ Picture ▾**, **+ Shape** and **+ YouTube**, and set the page's background, the same way as for announcements (above).
+4. **+ Page** adds a page, **Copy page** starts a page from a copy of this one, and **Delete page** removes the page you are on.
+5. The **Layers** list shows what is on the page, front at the top. **▲** and **▼** bring a layer forward or send it back, **Copy** makes a copy of it, and **✕** deletes it.
+6. Click **Done**. Changes are saved as you go.
+
+Put it in the schedule like any other item. To change it later, pick it in the list and click **Edit**. **Copy** makes a copy of the whole set, and **Delete** removes it (it asks first, and names any schedule that uses it).
 
 **Build on the default slide.** To add something to the welcome slide (say, a baptism notice under the church name), click the page's background and tick **Build on the default slide**. The default slide's photo, logo, heading and wording appear, with amber dashed boxes around the logo, heading and wording. Add your own text or pictures on top. When the default slide is changed in Settings, the page changes with it.
 
@@ -396,6 +408,7 @@ When the church reports its song use to CCLI:
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
 | A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#17-updating-to-a-new-version)). |
+| A freeform or announcement page says *The picture … is missing* | The picture was deleted from the Media tab or the library. Click **Choose another…** on the page and pick a picture from the Media tab or the computer. |
 | A pack opened but a picture or song is missing | The computer that made it couldn't find that file; the status bar named it when the pack was made. Pack the service again on that computer after fixing it. |
 
 ### Reporting a problem
