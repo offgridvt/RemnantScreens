@@ -25,9 +25,16 @@ let anchorVerse: number | null = null;
 // The verse clicked last and the passage that click picked: a Go live
 // button shows right after that verse while the passage is still picked.
 let clickedVerse: { book: number; chapter: number; verse: number; reference: string } | null = null;
-// The book and chapter the number grids were drawn for, so picking a verse
-// keeps the grids where they were scrolled to.
-let drawnFor: string | null = null;
+// The book the chapter numbers were drawn for, and the book and chapter the
+// verse numbers were drawn for. The grids are drawn again only when those
+// change; picking a verse or chapter only changes which buttons are marked,
+// so nothing jumps.
+let chaptersFor: number | null = null;
+let versesFor: string | null = null;
+let chapterButtons: HTMLElement[] = [];
+let verseButtons: HTMLElement[] = [];
+// The passage the verse marks were last set for.
+let markedFor: string | null = null;
 // Where the selected passage lies, found once per reference.
 let locatedReference: string | null = null;
 let span: BibleSpan | null = null;
@@ -193,17 +200,26 @@ function numberButton(n: number, classes: string, onclick: (e: MouseEvent) => vo
 }
 
 /** The Go live button that shows right after the verse clicked last, so the
- * marked verses can be checked and sent in one spot. */
-function verseGoLive(): HTMLElement {
-  return h(
-    "button",
-    {
-      class: "btn primary verse-go-live",
-      title: "Send the marked verses to the sanctuary screen (Enter)",
-      onclick: () => void ctx.goLiveWithSelection(),
-    },
-    "Go live",
-  );
+ * marked verses can be checked and sent in one spot. One button, moved. */
+const verseGoLive = h(
+  "button",
+  {
+    class: "btn primary verse-go-live",
+    title: "Send the marked verses to the sanctuary screen (Enter)",
+    onclick: () => void ctx.goLiveWithSelection(),
+  },
+  "Go live",
+);
+
+/** Scrolls a number grid just enough to show `button`, if it is out of sight. */
+function reveal(grid: HTMLElement, button: HTMLElement | undefined) {
+  if (!button) return;
+  requestAnimationFrame(() => {
+    const box = grid.getBoundingClientRect();
+    const at = button.getBoundingClientRect();
+    if (at.top < box.top) grid.scrollTop += at.top - box.top - 4;
+    else if (at.bottom > box.bottom) grid.scrollTop += at.bottom - box.bottom + 4;
+  });
 }
 
 /** The passage a dragged verse adds: the marked passage when the verse is
@@ -225,24 +241,27 @@ export function bibleTab(): HTMLElement {
   chapters.hidden = !showChapters;
   if (info && showChapters) {
     chapterCaption.textContent = `${info.name}: chapters`;
-    chapters.replaceChildren(
-      ...info.verses.map((_, i) =>
+    if (chaptersFor !== book) {
+      chaptersFor = book;
+      chapterButtons = info.verses.map((_, i) =>
         numberButton(
           i + 1,
-          i + 1 === chapter ? "selected" : "",
+          "",
           () => openChapter(i + 1),
           () => chapterReference(info, i + 1),
         ),
-      ),
-    );
+      );
+      chapters.replaceChildren(...chapterButtons);
+      chapters.scrollTop = 0;
+    }
+    // A chapter opened from elsewhere (a typed reference, the schedule) is
+    // brought into sight; a chapter clicked here already is.
+    const before = chapterButtons.findIndex((b) => b.classList.contains("selected")) + 1;
+    chapterButtons.forEach((b, i) => b.classList.toggle("selected", i + 1 === chapter));
+    if (chapter !== null && chapter !== before) reveal(chapters, chapterButtons[chapter - 1]);
+  } else {
+    chaptersFor = null;
   }
-
-  // Rebuilding a grid empties it for a moment, which scrolls it back to the
-  // top; keep where it was unless another book or chapter is showing.
-  const place = `${book}:${chapter}`;
-  const keep = drawnFor === place ? { chapters: chapters.scrollTop, verses: verses.scrollTop } : null;
-  const keepChapters = drawnFor !== null && drawnFor.split(":")[0] === String(book) ? chapters.scrollTop : 0;
-  drawnFor = place;
 
   const verseCount = info && chapter !== null ? (info.verses[chapter - 1] ?? 0) : 0;
   verseCaption.hidden = verseCount === 0;
@@ -250,35 +269,42 @@ export function bibleTab(): HTMLElement {
   if (info && chapter !== null && verseCount > 0) {
     const c = chapter;
     verseCaption.textContent = showChapters ? `${info.name} ${c}: verses (Shift-click for several)` : `${info.name}: verses (Shift-click for several)`;
-    const picked = ctx.selection?.item.kind === "passage" ? ctx.selection.item.reference : null;
-    const goLiveAfter =
-      clickedVerse && clickedVerse.book === book && clickedVerse.chapter === c && clickedVerse.reference === picked
-        ? clickedVerse.verse
-        : null;
-    verses.replaceChildren(
-      ...Array.from({ length: verseCount }, (_, i) => {
-        const button = numberButton(
+    const place = `${book}:${c}`;
+    const fresh = versesFor !== place;
+    if (fresh) {
+      versesFor = place;
+      markedFor = null;
+      verseButtons = Array.from({ length: verseCount }, (_, i) =>
+        numberButton(
           i + 1,
-          marked(c, i + 1, verseCount) ? "marked" : "",
+          "",
           (e) => pickVerse(i + 1, e.shiftKey),
           () => verseReference(info.name, c, i + 1, verseCount),
-        );
-        return i + 1 === goLiveAfter ? [button, verseGoLive()] : [button];
-      }).flat(),
-    );
-  }
-  chapters.scrollTop = keep?.chapters ?? keepChapters;
-  verses.scrollTop = keep?.verses ?? 0;
-  // A newly opened chapter shows its marked verses (from a typed reference
-  // or a part of the schedule) if they are further down.
-  if (!keep) {
-    const first = verses.querySelector<HTMLElement>("button.marked");
-    if (first) {
-      requestAnimationFrame(() => {
-        const top = first.getBoundingClientRect().top - verses.getBoundingClientRect().top + verses.scrollTop;
-        verses.scrollTop = Math.max(0, top - 4);
-      });
+        ),
+      );
+      verses.replaceChildren(...verseButtons);
+      verses.scrollTop = 0;
     }
+    verseButtons.forEach((b, i) => b.classList.toggle("marked", marked(c, i + 1, verseCount)));
+    const picked = ctx.selection?.item.kind === "passage" ? ctx.selection.item.reference : null;
+    const clicked = clickedVerse && clickedVerse.book === book && clickedVerse.chapter === c && clickedVerse.reference === picked;
+    const after = clicked ? verseButtons[clickedVerse!.verse - 1] : undefined;
+    if (after) {
+      if (after.nextSibling !== verseGoLive) after.after(verseGoLive);
+    } else {
+      verseGoLive.remove();
+    }
+    // When the marks come from somewhere else (a typed reference or a part of
+    // the schedule), show the first marked verse if it is out of sight. A
+    // verse clicked here is already in sight, so the grid stays put.
+    const marksFor = span ? `${picked}` : null;
+    if (marksFor !== null && marksFor !== markedFor) {
+      markedFor = marksFor;
+      if (!clicked) reveal(verses, verses.querySelector<HTMLElement>("button.marked") ?? undefined);
+    }
+  } else {
+    versesFor = null;
+    verseGoLive.remove();
   }
 
   body.replaceChildren(

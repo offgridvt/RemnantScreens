@@ -34,14 +34,46 @@ function slideText(content: OutputContent): Node {
   return wrap;
 }
 
+// The list drawn last: which item it showed, the slide picked then, and the
+// element, so the next drawing of the same item can keep its scroll.
+let drawn: { key: string; slide: number; list: HTMLElement } | null = null;
+
+/** The list is drawn afresh on every change (a click on a slide, a slide going
+ * live), and a fresh element starts at the top. Keep where it was scrolled
+ * while the same item shows; for another item (another passage, hymn or part
+ * of the schedule), or when the picked slide moves (Next, the arrow keys),
+ * show the picked slide if it is out of sight. */
+function keepScroll(list: HTMLElement, key: string, slide: number) {
+  const before = drawn;
+  drawn = { key, slide, list };
+  const same = before !== null && before.key === key && before.list.isConnected;
+  const top = same ? before.list.scrollTop : 0;
+  const reveal = !same || before.slide !== slide;
+  // The caller puts the list on the page right after this returns.
+  queueMicrotask(() => {
+    if (!list.isConnected) return;
+    list.scrollTop = top;
+    if (!reveal) return;
+    const card = list.querySelector<HTMLElement>(".card.selected");
+    if (!card) return;
+    const box = list.getBoundingClientRect();
+    const at = card.getBoundingClientRect();
+    if (at.top < box.top) list.scrollTop += at.top - box.top;
+    else if (at.bottom > box.bottom) list.scrollTop += Math.min(at.bottom - box.bottom, at.top - box.top);
+  });
+}
+
 /** The slides of the current selection, or a hint when nothing is picked.
  * `tools` go before the Go live button (e.g. an Edit button). */
 export function slideList(emptyHint: string, ...tools: HTMLElement[]): HTMLElement {
   const s = ctx.selection;
-  if (!s) return h("div", { class: "detail empty" }, emptyHint);
+  if (!s) {
+    drawn = null;
+    return h("div", { class: "detail empty" }, emptyHint);
+  }
   const live = ctx.live;
   const itemIsLive = isLiveItem(s.item);
-  return h(
+  const list = h(
     "div",
     { class: "detail" },
     h(
@@ -77,4 +109,6 @@ export function slideList(emptyHint: string, ...tools: HTMLElement[]): HTMLEleme
       );
     }),
   );
+  keepScroll(list, `${JSON.stringify(s.item)} ${s.scheduleEntry ?? ""}`, s.slide);
+  return list;
 }
