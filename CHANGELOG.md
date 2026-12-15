@@ -10,7 +10,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
-## 0.6.0 - not released yet
+## 0.6.0 - 2026-12-14
 
 New ways to make freeform slides, and a way to quiet a bold season's photo. Planned in [docs/plans/0.6.0.md](docs/plans/0.6.0.md).
 
