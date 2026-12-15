@@ -133,7 +133,7 @@ pub fn needed_files_with(
             ItemRef::Writing { file } => {
                 add(Some(&format!("{}/{file}", crate::writings::FOLDER)), label)
             }
-            ItemRef::Announcements => {
+            ItemRef::Announcements | ItemRef::Sermon { .. } => {
                 for path in set_files(item) {
                     add(Some(&path), label);
                 }
@@ -153,7 +153,10 @@ pub fn needed_files_with(
                 .or_else(|| look.background_for(item.content_kind()));
             add(background, label);
             // The font file of its words, if the style uses one.
-            if item.content_kind() != crate::look::ContentKind::DefaultSlide {
+            if !matches!(
+                item.content_kind(),
+                crate::look::ContentKind::DefaultSlide | crate::look::ContentKind::Sermon
+            ) {
                 let style = entry
                     .options
                     .text_style

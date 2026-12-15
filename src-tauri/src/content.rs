@@ -3,16 +3,20 @@
 
 use std::path::PathBuf;
 
+use remnant_core::announcement_list::{self, AnnouncementList};
 use remnant_core::announcements;
 use remnant_core::freeform::FreeformSet;
 use remnant_core::hymnal::FileProblem;
 use remnant_core::library::Library;
+use remnant_core::look::Look;
+use remnant_core::output::OutputContent;
+use remnant_core::sermon;
 use remnant_core::song::{decode_text, parse_song};
 use remnant_core::songbook::{read_song_text, save_song as save_song_file, SongSummary, Songbook};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-use crate::live::{load_announcements, refresh_studio};
+use crate::live::{default_slide_fill, load_announcement_list, load_announcements, refresh_studio};
 use crate::state::{AppState, Inner};
 
 fn library(inner: &Inner) -> Result<&Library, String> {
@@ -145,4 +149,150 @@ pub async fn save_announcements(
     announcements::save_pages(&dir, &pages).map_err(|e| e.to_string())?;
     refresh_studio(&app, &inner);
     Ok(())
+}
+
+/// The new-style announcements (see `announcement_list`). With none saved
+/// yet, they start from the announcement pages' words and pictures.
+#[tauri::command]
+pub async fn get_announcement_list(state: State<'_, AppState>) -> Result<AnnouncementList, String> {
+    load_announcement_list(&state.lock().library_src())
+}
+
+/// Saves the new-style announcements. What is live doesn't change until the
+/// operator sends it again; the Next preview is updated.
+#[tauri::command]
+pub async fn save_announcement_list(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    list: AnnouncementList,
+) -> Result<(), String> {
+    let inner = state.lock();
+    let library = library(&inner)?;
+    // Pictures must be inside the library.
+    if list
+        .announcements
+        .iter()
+        .filter_map(|a| a.picture.as_deref())
+        .any(|p| !p.is_empty() && library.resolve(p).is_none())
+    {
+        return Err("Pictures must be inside the library folder.".into());
+    }
+    announcement_list::save_list(&library.announcements_dir(), &list).map_err(|e| e.to_string())?;
+    refresh_studio(&app, &inner);
+    Ok(())
+}
+
+/// The freeform sermon template, or one to start from (the standard
+/// template as it is now) when there is none yet.
+#[tauri::command]
+pub async fn get_sermon_template(state: State<'_, AppState>) -> Result<FreeformSet, String> {
+    let inner = state.lock();
+    let library = library(&inner)?;
+    Ok(sermon::load_template(library.root())
+        .map_err(|e| e.to_string())?
+        .unwrap_or_else(|| sermon::starting_template(&inner.look)))
+}
+
+/// Saves the freeform sermon template.
+#[tauri::command]
+pub async fn save_sermon_template(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    set: FreeformSet,
+) -> Result<(), String> {
+    let inner = state.lock();
+    sermon::save_template(library(&inner)?.root(), &set).map_err(|e| e.to_string())?;
+    refresh_studio(&app, &inner);
+    Ok(())
+}
+
+/// The first announcement slide as `look` would make it, for the preview in
+/// Settings: from the library's typed announcements, or a made-up pair
+/// while there are none.
+#[tauri::command]
+pub async fn announcement_preview(
+    state: State<'_, AppState>,
+    look: Look,
+) -> Result<OutputContent, String> {
+    use remnant_core::announcement_list::Announcement;
+    use remnant_core::look::ContentKind;
+    let inner = state.lock();
+    let library = library(&inner)?;
+    let src = crate::state::Src {
+        look: &look,
+        ..inner.library_src()
+    };
+    let mut list = load_announcement_list(&src).unwrap_or_default();
+    if list.is_empty() {
+        list.announcements = vec![
+            Announcement {
+                id: String::new(),
+                title: "Potluck".into(),
+                text: "Everyone is welcome to stay for lunch after the service. Bring a dish to share."
+                    .into(),
+                picture: None,
+            },
+            Announcement {
+                id: String::new(),
+                title: "Prayer meeting".into(),
+                text: "**Wednesday at 7 PM** in the fellowship hall.".into(),
+                picture: None,
+            },
+        ];
+    }
+    let resolve = |relative: &str| {
+        library
+            .resolve(relative)
+            .filter(|p| p.exists())
+            .map(|p| p.to_string_lossy().into_owned())
+    };
+    let p = announcement_list::list_slides(
+        &list,
+        &look.announcement_look,
+        look.background_for(ContentKind::Announcements),
+        &resolve,
+    );
+    p.slides
+        .into_iter()
+        .next()
+        .map(|s| s.content)
+        .ok_or_else(|| "No announcement slide.".to_string())
+}
+
+/// The sermon slide as `look` would make it, for the preview in Settings
+/// while the template is being changed (full paths, ready to draw).
+#[tauri::command]
+pub async fn sermon_preview(
+    state: State<'_, AppState>,
+    look: Look,
+    title: String,
+    speaker: String,
+) -> Result<OutputContent, String> {
+    let inner = state.lock();
+    let library = library(&inner)?;
+    let template = sermon::load_template(library.root()).map_err(|e| e.to_string())?;
+    let src = crate::state::Src {
+        look: &look,
+        ..inner.library_src()
+    };
+    let resolve = |relative: &str| {
+        library
+            .resolve(relative)
+            .filter(|p| p.exists())
+            .map(|p| p.to_string_lossy().into_owned())
+    };
+    let p = sermon::sermon_slides(
+        &look,
+        template.as_ref(),
+        &title,
+        &speaker,
+        None,
+        &default_slide_fill(&src),
+        &resolve,
+    );
+    p.slides
+        .into_iter()
+        .next()
+        .map(|s| s.content)
+        .ok_or_else(|| "No sermon slide.".to_string())
 }

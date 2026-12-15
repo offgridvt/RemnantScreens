@@ -3,6 +3,7 @@
 //! [`publish`], which sends the new content to the sanctuary window. Nothing
 //! else changes the sanctuary screen.
 
+use remnant_core::announcement_list::{self, AnnouncementList};
 use remnant_core::announcements;
 use remnant_core::bible::Bible;
 use remnant_core::ccli::{credit_line, UsageLog};
@@ -11,10 +12,11 @@ use remnant_core::freeform;
 use remnant_core::freeform::FreeformSet;
 use remnant_core::items::ItemRef;
 use remnant_core::live::Step;
-use remnant_core::look::{ContentKind, CreditPlacement, TextStyle};
+use remnant_core::look::{AnnouncementStyle, ContentKind, CreditPlacement, TextStyle};
 use remnant_core::media::{self, deck_slides, media_slides};
 use remnant_core::output::{OutputContent, SlideStyle};
 use remnant_core::schedule::{EntryOptions, ScheduleEntry};
+use remnant_core::sermon;
 use remnant_core::slides::{default_slide_from, passage_slides, song_slides_titled, Presentation};
 use remnant_core::writings;
 use serde::{Deserialize, Serialize};
@@ -191,17 +193,54 @@ fn build_slides(
                 .library
                 .as_ref()
                 .ok_or("Choose a library folder first.")?;
-            let set = load_announcements(src)?;
             let resolve = |relative: &str| {
                 library
                     .resolve(relative)
                     .filter(|p| p.exists())
                     .map(|p| p.to_string_lossy().into_owned())
             };
-            let mut slides =
-                announcements::page_slides(&set, background, &default_slide_fill(src), &resolve);
+            let mut slides = match src.look.announcement_look.style {
+                AnnouncementStyle::Pages => {
+                    let set = load_announcements(src)?;
+                    announcements::page_slides(&set, background, &default_slide_fill(src), &resolve)
+                }
+                AnnouncementStyle::List => {
+                    let list = load_announcement_list(src)?;
+                    announcement_list::list_slides(
+                        &list,
+                        &src.look.announcement_look,
+                        background,
+                        &resolve,
+                    )
+                }
+            };
             fill_youtube_players(&mut slides);
             Ok(slides)
+        }
+        ItemRef::Sermon { title, speaker } => {
+            let library = src
+                .library
+                .as_ref()
+                .ok_or("Choose a library folder first.")?;
+            let template = sermon::load_template(library.root()).map_err(|e| e.to_string())?;
+            let resolve = |relative: &str| {
+                library
+                    .resolve(relative)
+                    .filter(|p| p.exists())
+                    .map(|p| p.to_string_lossy().into_owned())
+            };
+            // A part with its own background shows it in place of the template's.
+            let own =
+                background.filter(|b| Some(*b) != src.look.background_for(ContentKind::Sermon));
+            Ok(sermon::sermon_slides(
+                src.look,
+                template.as_ref(),
+                title,
+                speaker,
+                own,
+                &default_slide_fill(src),
+                &resolve,
+            ))
         }
         ItemRef::Media { path } => {
             let full = media_file(src, path)?;
@@ -301,7 +340,10 @@ fn item_missing(src: &Src, item: &ItemRef) -> bool {
         ItemRef::Writing { file } => src.library.as_ref().is_none_or(|library| {
             writings::writing_path(&library.writings_dir(), file).map_or(true, |p| !p.exists())
         }),
-        ItemRef::DefaultSlide | ItemRef::Passage { .. } | ItemRef::Announcements => false,
+        ItemRef::DefaultSlide
+        | ItemRef::Passage { .. }
+        | ItemRef::Announcements
+        | ItemRef::Sermon { .. } => false,
     }
 }
 
@@ -336,6 +378,34 @@ pub fn load_announcements(src: &Src) -> Result<FreeformSet, String> {
         &src.look.text_styles.announcements,
     )
     .map_err(|e| e.to_string())
+}
+
+/// The new-style announcements, read from the library each time so an edit
+/// on the other computer is seen. With none saved yet, they start from the
+/// announcement pages.
+pub fn load_announcement_list(src: &Src) -> Result<AnnouncementList, String> {
+    let library = src
+        .library
+        .as_ref()
+        .ok_or("Choose a library folder first.")?;
+    announcement_list::load_list(
+        &library.announcements_dir(),
+        &src.look.text_styles.announcements,
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// True when there are no announcements to show, in the style Settings
+/// chose.
+fn announcements_empty(src: &Src) -> bool {
+    match src.look.announcement_look.style {
+        AnnouncementStyle::Pages => load_announcements(src)
+            .map(|a| a.pages.is_empty())
+            .unwrap_or(true),
+        AnnouncementStyle::List => load_announcement_list(src)
+            .map(|a| a.is_empty())
+            .unwrap_or(true),
+    }
 }
 
 /// The slides of an item, for the studio window to list and preview.
@@ -430,10 +500,7 @@ pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
         .iter()
         .any(|e| e.item == Some(ItemRef::Announcements))
     {
-        let none = load_announcements(&src)
-            .map(|a| a.pages.is_empty())
-            .unwrap_or(true);
-        if none {
+        if announcements_empty(&src) {
             for e in &mut entries {
                 if e.item == Some(ItemRef::Announcements) {
                     e.item = None;

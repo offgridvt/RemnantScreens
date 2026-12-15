@@ -128,7 +128,7 @@ The desktop app. It keeps one `AppState` (a `Mutex<Inner>`) with the computer se
 | Added songs | `songs/` in the library | Typed or brought in on either computer. |
 | Announcements | `announcements/announcements.json` in the library | Typed at home during the week, shown at church. |
 | Schedules and templates | `schedules/` and `templates/` in the library | Made on one computer, used on another. |
-| Look of the slides, song credit placement | `settings/look.json` in the library | Both computers show the same slides. |
+| Slide template formats (the look of the slides, the announcement and sermon templates), song credit placement | `settings/look.json` in the library | Both computers show the same slides. |
 | CCLI usage log | `settings/ccli-usage.json` in the library | The report covers songs shown on either computer. |
 | Open markers | `<schedule file>.open` next to the schedule | Seen by the other computer through the sync service. |
 | An open pack's files | `open-packs/` in the app's local data folder | Run from there while the pack is open; the library is not touched. Saved back into the `.rspack` file only with Save or Save as. |

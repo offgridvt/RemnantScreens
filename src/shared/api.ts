@@ -360,7 +360,8 @@ export type ItemRef =
   | { kind: "media"; path: string }
   | { kind: "deck"; path: string }
   | { kind: "freeform"; file: string }
-  | { kind: "writing"; file: string };
+  | { kind: "writing"; file: string }
+  | { kind: "sermon"; title: string; speaker: string };
 
 /** A string that is the same for two ItemRefs that name the same item. */
 export function itemKey(item: ItemRef): string {
@@ -378,6 +379,8 @@ export function itemKey(item: ItemRef): string {
     case "media":
     case "deck":
       return `${item.kind}:${item.path}`;
+    case "sermon":
+      return `sermon:${item.title}\n${item.speaker}`;
     case "defaultSlide":
     case "announcements":
       return item.kind;
@@ -515,7 +518,69 @@ export interface ScheduleList {
   open: ScheduleView | null;
 }
 
-export type ContentKind = "defaultSlide" | "announcements" | "songs" | "bible" | "media" | "writings";
+export type ContentKind = "defaultSlide" | "announcements" | "songs" | "bible" | "media" | "writings" | "sermon";
+
+/** The announcements template (Settings → Slide template formats → Announcements). */
+export interface AnnouncementLook {
+  /** "list": typed announcements laid out by the app; "pages": freeform pages. */
+  style: "list" | "pages";
+  /** Where the announcements are laid out on the stage. */
+  area: BoxPlace;
+  font: FontChoice;
+  /** #rrggbb */
+  color: string;
+  /** #rrggbb; empty or missing is the same as the words. */
+  titleColor?: string;
+  align: Align;
+  vertical: Vertical;
+  shadow: boolean;
+  /** In px. */
+  titleSize: number;
+  textSize: number;
+  /** Width of the box a picture or QR code sits in, in px. */
+  pictureWidth: number;
+  /** Space between announcements, in px. */
+  gap: number;
+}
+
+/** The sermon template (Settings → Slide template formats → Sermon). */
+export interface SermonLook {
+  style: "standard" | "freeform";
+  title: TextPlace;
+  speaker: TextPlace;
+  showLogo: boolean;
+  /** Missing: the default slide's font. */
+  font?: FontChoice;
+  /** #rrggbb; empty or missing is the default slide's color. */
+  color?: string;
+  /** #rrggbb; empty or missing is the same as the title. */
+  speakerColor?: string;
+  titleBold: boolean;
+  titleItalic: boolean;
+  speakerBold: boolean;
+  speakerItalic: boolean;
+  /** Missing: follows the default slide. */
+  shadow?: boolean;
+  /** Missing: the season's photo. */
+  background?: string;
+}
+
+/** One new-style announcement. */
+export interface Announcement {
+  id: string;
+  /** Plain words, shown bold above the text. */
+  title: string;
+  /** Rich text. */
+  text: string;
+  /** A picture or QR code, relative to the library. */
+  picture?: string;
+}
+
+export interface AnnouncementList {
+  format?: string;
+  formatVersion?: number;
+  announcements: Announcement[];
+}
 
 /** How slides look: settings/look.json in the library. Paths are relative to the library. */
 export interface Look {
@@ -547,6 +612,9 @@ export interface Look {
   writingReference: Spot;
   /** Missing until changed: off, in #ff5c5c. */
   redLetters?: RedLetters;
+  /** Filled in by the app when the look is read. */
+  announcementLook: AnnouncementLook;
+  sermonLook: SermonLook;
 }
 
 /** An added song in the library's songs folder. */
@@ -742,6 +810,16 @@ export const api = {
   /** The announcement pages: a freeform set kept in the announcements folder. */
   getAnnouncements: () => invoke<FreeformSet>("get_announcements"),
   saveAnnouncements: (pages: FreeformSet) => invoke<void>("save_announcements", { pages }),
+  /** The new-style announcements (they start from the pages when none are saved yet). */
+  getAnnouncementList: () => invoke<AnnouncementList>("get_announcement_list"),
+  saveAnnouncementList: (list: AnnouncementList) => invoke<void>("save_announcement_list", { list }),
+  /** The freeform sermon template, or one to start from. */
+  getSermonTemplate: () => invoke<FreeformSet>("get_sermon_template"),
+  saveSermonTemplate: (set: FreeformSet) => invoke<void>("save_sermon_template", { set }),
+  /** The sermon slide as `look` would make it, ready to draw. */
+  sermonPreview: (look: Look, title: string, speaker: string) => invoke<OutputContent>("sermon_preview", { look, title, speaker }),
+  /** The first typed-announcement slide as `look` would lay it out (made-up announcements while there are none). */
+  announcementPreview: (look: Look) => invoke<OutputContent>("announcement_preview", { look }),
   listMedia: () => invoke<MediaEntry[]>("list_media"),
   /** Deletes a picture, video, YouTube link or slides, and takes it out of schedules and templates. */
   deleteMedia: (path: string) => invoke<void>("delete_media", { path }),

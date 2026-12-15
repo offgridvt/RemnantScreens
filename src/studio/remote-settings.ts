@@ -2,7 +2,7 @@
 // church's Wi-Fi uses to move through the service (see src/remote and
 // src-tauri/src/remote.rs). It belongs to this computer, not the library.
 // While it is on, the status bar at the bottom of the window shows its
-// address and PIN (remoteBadge).
+// address and PIN (remoteBadge); clicking the address pops up its QR code.
 
 import { ask, save } from "@tauri-apps/plugin-dialog";
 import { api, type RemoteInfo } from "../shared/api";
@@ -27,7 +27,19 @@ function drawBadge() {
   remoteBadge.classList.toggle("error", !(r.running && r.address));
   remoteBadge.replaceChildren(
     ...(r.running && r.address
-      ? ["Remote: ", h("strong", {}, r.address), h("span", { class: "pin" }, "PIN: ", h("strong", {}, r.pin))]
+      ? [
+          "Remote: ",
+          h(
+            "button",
+            {
+              class: "remote-address",
+              title: "Show the QR code for a phone or tablet",
+              onclick: () => void popUpQr(),
+            },
+            r.address,
+          ),
+          h("span", { class: "pin" }, "PIN: ", h("strong", {}, r.pin)),
+        ]
       : ["Remote: not running (see Settings)"]),
   );
 }
@@ -83,6 +95,60 @@ async function showQr() {
     ctx.fail(e);
   }
   draw();
+}
+
+/** The QR code pop-up from the status bar, while it is open. */
+let popUp: HTMLElement | null = null;
+
+/** Pops up the remote's QR code over the studio window, with its address
+ * and PIN, from a click on the address in the status bar. */
+async function popUpQr() {
+  if (popUp) return;
+  let svg: string;
+  try {
+    svg = await api.remoteQr();
+  } catch (e) {
+    ctx.fail(e);
+    return;
+  }
+  const r = info;
+  const close = () => {
+    document.removeEventListener("keydown", onKey, true);
+    popUp?.remove();
+    popUp = null;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  };
+  const closeButton = h("button", { class: "btn primary", onclick: close }, "Close");
+  const backdrop = h(
+    "div",
+    { class: "modal-backdrop", onclick: (e: Event) => e.target === backdrop && close() },
+    h(
+      "div",
+      { class: "modal remote-qr-pop", role: "dialog", "aria-modal": "true", "aria-labelledby": "remote-qr-title" },
+      h("h2", { id: "remote-qr-title" }, "Remote control"),
+      h("img", { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: "QR code for the remote control" }),
+      h(
+        "p",
+        {},
+        "Point the phone's camera at the code and open the link. It opens ",
+        h("strong", {}, r?.address ?? ""),
+        " and signs in with the PIN ",
+        h("strong", {}, r?.pin ?? ""),
+        ". The code holds the PIN, so show it only to your team.",
+      ),
+      h("div", { class: "row modal-buttons" }, h("span", { class: "spacer" }), closeButton),
+    ),
+  );
+  popUp = backdrop;
+  document.addEventListener("keydown", onKey, true);
+  document.body.append(backdrop);
+  queueMicrotask(() => closeButton.focus());
 }
 
 async function saveQr() {

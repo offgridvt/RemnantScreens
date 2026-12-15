@@ -61,8 +61,20 @@ pub async fn freeform_uses(
     let pages = library
         .announcements_dir()
         .join(remnant_core::announcements::PAGES_FILE);
-    if FreeformSet::load(&pages).is_ok_and(|set| set.files().iter().any(|f| f == &path)) {
+    let list = library
+        .announcements_dir()
+        .join(remnant_core::announcement_list::LIST_FILE);
+    let in_list = remnant_core::announcement_list::AnnouncementList::load(&list)
+        .ok()
+        .flatten()
+        .is_some_and(|l| l.files().iter().any(|f| f == &path));
+    if in_list || FreeformSet::load(&pages).is_ok_and(|set| set.files().iter().any(|f| f == &path))
+    {
         uses.push("Announcements".to_string());
+    }
+    let sermon = library.root().join(remnant_core::sermon::TEMPLATE_FILE);
+    if FreeformSet::load(&sermon).is_ok_and(|set| set.files().iter().any(|f| f == &path)) {
+        uses.push("The sermon template".to_string());
     }
     Ok(uses)
 }

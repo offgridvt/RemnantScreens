@@ -578,11 +578,58 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         "✕",
       ),
     )),
+    focusedId === entry.id && entry.item?.kind === "sermon" && sermonFields(entry, index),
     focusedId === entry.id && lookOpenId === entry.id && entry.item && entryLookPanel(entry, index, edit),
   );
   if (focusedId === entry.id && toolsShown?.id !== entry.id) toolsShown = { id: entry.id, at: performance.now() };
   if (renamingId !== entry.id) draggable(row, () => ({ kind: "entry", index, label: entry.label }));
   return dropTarget(row, (payload, half) => void dropOnEntry(payload, half, index));
+}
+
+/** A sermon part's title and speaker boxes, kept between redraws while
+ * its words are unchanged, so typing in them is never lost. */
+const sermonBoxes = new Map<string, { key: string; host: HTMLElement }>();
+
+/** The title and speaker of a sermon part, typed on the part itself; the
+ * slide is made from Settings → Slide template formats → Sermon. */
+function sermonFields(entry: ScheduleEntry, index: number): HTMLElement {
+  const item = entry.item as Extract<ItemRef, { kind: "sermon" }>;
+  const key = `${index}\n${item.title}\n${item.speaker}`;
+  const kept = sermonBoxes.get(entry.id);
+  if (kept && kept.key === key) return kept.host;
+  const field = (label: string, value: string, placeholder: string, which: "title" | "speaker") =>
+    h(
+      "label",
+      { class: "inline sermon-field" },
+      `${label} `,
+      h("input", {
+        value,
+        placeholder,
+        onkeydown: (e: KeyboardEvent) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        },
+        onchange: (e: Event) => {
+          const v = (e.target as HTMLInputElement).value.trim();
+          void edit((s) => {
+            const part = s.entries[index];
+            if (part?.item?.kind === "sermon") part.item = { ...part.item, [which]: v };
+          });
+        },
+      }),
+    );
+  const host = h(
+    "div",
+    {
+      class: "sermon-fields",
+      onclick: (e: Event) => e.stopPropagation(),
+      ondblclick: (e: Event) => e.stopPropagation(),
+    },
+    field("Title", item.title, "The sermon's title", "title"),
+    field("Speaker", item.speaker, "Who is speaking", "speaker"),
+    h("p", { class: "hint" }, "Its look is set in Settings → Slide template formats → Sermon."),
+  );
+  sermonBoxes.set(entry.id, { key, host });
+  return host;
 }
 
 function move(s: Schedule, index: number, by: number) {
@@ -706,6 +753,24 @@ function openSchedule(): HTMLElement {
           onclick: () => void edit((x) => x.entries.push({ id: "", label: "Default slide", item: DEFAULT_SLIDE })),
         },
         "Add default slide",
+      ),
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Add a slide with the sermon's title and the speaker, then type them on it",
+          onclick: async () => {
+            await edit((x) => x.entries.push({ id: "", label: "Sermon", item: { kind: "sermon", title: "", speaker: "" } }));
+            const entries = ctx.schedule?.schedule.entries ?? [];
+            const last = entries[entries.length - 1];
+            if (last) {
+              focusedId = last.id;
+              render();
+              queueMicrotask(() => sermonBoxes.get(last.id)?.host.querySelector("input")?.focus());
+            }
+          },
+        },
+        "Add sermon",
       ),
       h(
         "button",

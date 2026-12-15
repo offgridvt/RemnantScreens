@@ -326,6 +326,34 @@ body,
 .remote-badge strong {
   color: var(--text);
 }
+/* The remote's address: click it to pop up the QR code. */
+.remote-badge .remote-address {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.remote-badge .remote-address:hover {
+  color: var(--accent);
+}
+.modal.remote-qr-pop {
+  width: min(420px, calc(100vw - 32px));
+  text-align: center;
+}
+.modal.remote-qr-pop img {
+  display: block;
+  width: 280px;
+  height: 280px;
+  margin: 4px auto 14px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+  image-rendering: pixelated;
+}
 .remote-badge.error {
   color: var(--error);
 }
@@ -1571,7 +1599,7 @@ input.narrow-text { width: 10em; }
   box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
 }
 
-/* Settings → Look of the slides: one group per slide style, with its
+/* Settings → Slide template formats: one group per slide style, with its
    background, text formatting and other settings together. */
 details.slide-style {
   border-top: 1px solid var(--line);
@@ -1595,3 +1623,75 @@ details.slide-style .style-part h4 {
   font-size: 12px;
 }
 
+
+/* Typed announcements (Announcements tab, 0.7.0): a wider list of cards on
+   the left, each with its title, words and picture, and the slides on the
+   right. */
+.pane.announcement-list {
+  width: min(480px, 45%);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.card.announcement {
+  cursor: default;
+  user-select: text;
+}
+.card.announcement .card-head {
+  gap: 6px;
+}
+.announcement-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.announcement-picture {
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.announcement-picture .thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 4px;
+}
+.announcement-picture .muted {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings → Slide template formats: the announcement and sermon templates. */
+.announcement-template .layout-preview,
+.sermon-template .layout-preview {
+  margin: 6px 0;
+}
+.inline-group {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A sermon part's title and speaker, under the part in the order of service. */
+.sermon-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  cursor: default;
+}
+.sermon-fields .sermon-field {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sermon-fields .sermon-field input {
+  flex: 1;
+  min-width: 0;
+}
+.sermon-fields .hint {
+  margin: 0;
+}

@@ -163,7 +163,7 @@ If the toolbar says *Sanctuary display not connected*, check the cable and that 
 
 ## 10. The look of the slides
 
-Click **Settings → Look of the slides**. Each change is saved in the library straight away, so both computers use it.
+Click **Settings → Slide template formats** (called *Look of the slides* before 0.7.0). Each change is saved in the library straight away, so both computers use it.
 
 1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
    - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
@@ -176,7 +176,8 @@ Click **Settings → Look of the slides**. Each change is saved in the library s
 2. **Slide styles.** One group for each kind of slide. Click a group to open it; everything for that kind of slide is inside:
    - **Hymns and songs:** **Background** (a picture or video; a video keeps playing through a whole hymn), **Text formatting** (font, color, lining up and size), the song's name on its first slide, where the hymn number goes, which slide the song credit line goes on, and **Transition**.
    - **Bible passages:** **Background**, **Text formatting**, where the passage reference goes, the words of Jesus in red, and **Transition**.
-   - **Announcements:** **Background** and **Transition**. The words on each page are set in the Announcements tab.
+   - **Announcements:** **Background**, **Announcements are** (**Typed in, laid out for you**, or **Freeform pages, laid out by hand**), and **Transition**. For typed announcements, the **Announcement template** sets how they look, with a preview: drag the dashed box for the area they fill, then pick the font, the colors of the titles and words, lining up, shadow, the title and words sizes, the width of a picture or QR code beside the words, and the space between announcements. The announcements themselves are typed in the Announcements tab.
+   - **Sermon:** the slide with the sermon's title and the speaker. **Template** is **Standard (on the default slide)**, with a dashed box for the title and one for the speaker to drag and resize on the preview, their size, lining up, bold and italic, the font, the colors, the shadow and whether the logo shows; or **Freeform (my own page)**: click **Edit the sermon page…** and lay out one page in the freeform editor, where *[Sermon title]* and *[Speaker]* in a text box mark where each sermon's words go, then click **Done**. **Background** (none uses the season's photo) and **Transition** are here too. Each week's title and speaker are typed on the *Sermon* part of the schedule.
    - **Readings:** **Background**, **Text formatting**, where the reading's reference goes, and **Transition**.
    - **Pictures and videos:** **Transition**.
 3. **Fonts.** **Load font files…** adds a `.ttf` or `.otf` font, which is then offered in every font list.
@@ -195,12 +196,12 @@ If the church shows readings from books (see [SOP 5](VOLUNTEER-GUIDE.md#sop-5-bi
 
 The remote control lets someone at the front, such as the speaker, move the slides from a phone or tablet. The phone must be on the same Wi-Fi as the computer.
 
-1. Click **Settings → During the service** and scroll to **Remote control**.
+1. Click **Settings → Remote control**.
 2. Tick **Let a phone or tablet control the slides**.
 3. The first time, the computer may ask whether RemnantScreens can accept incoming network connections:
    - **Mac:** click **Allow**.
    - **Windows:** in the **Windows Security** box, tick **Private networks** and click **Allow access**.
-4. The address and PIN show under Remote control, and in the status bar at the bottom of the window (**Remote:** address, **PIN:** number).
+4. The address and PIN show under Remote control, and in the status bar at the bottom of the window (**Remote:** address, **PIN:** number). Clicking the address in the status bar pops up the QR code.
 5. On the phone, open the camera and point it at the code from **Show QR code**, then open the link. The remote page opens and signs in. Or type the address into the phone's web browser and enter the PIN, then tap **Connect**.
 6. Tap **Next ▶** on the phone. The sanctuary screen moves on.
 

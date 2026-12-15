@@ -30,7 +30,7 @@ It is written for version 0.6.0. The guides are also on the [RemnantScreens wiki
 - **Order of service** (left): the schedule for the service, one part per line, with a small picture of each part's first slide (in a narrow window the pictures are left out to make room for the names).
 - **Tabs** (middle): **Hymns**, **Songs**, **Bible**, **Readings**, **Announcements**, **Media**, **Freeform**, and the gear at the right end, which is **Settings** (hold the pointer over it and it says *Settings*). Each tab has a small picture beside its name. A tab with nothing in it yet shows a picture and a hint saying what to do. Click something in a tab to look at its slides; nothing goes live.
 - **Live** and **Next** (right): what the sanctuary screen shows now, and what comes next. **◀ Previous** and **Next ▶** move through the slides.
-- **Status bar** (bottom): the app's messages, and the remote control's address and PIN when it is on.
+- **Status bar** (bottom): the app's messages, and the remote control's address and PIN when it is on. Click the address to show the remote's QR code.
 
 **Gold means live.** The Live preview has a gold frame, and the part of the order of service that is on the sanctuary screen is framed in gold and marked **Live**. The window is night blue or light, following the computer's dark or light setting; the gold is the same in both.
 
@@ -81,6 +81,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 5. Add anything extra:
    - **Add picked item** adds the item you picked to the end.
    - **Add default slide** adds the default slide to the end.
+   - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon's title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
    - **Add part** adds an empty part; type its name and press Enter.
    - Dragging an item onto the gap between two parts puts it there.
 6. Tidy up. Click a part to see its buttons:
@@ -140,7 +141,7 @@ Stay calm if something goes wrong: press **D** and the screen shows the default 
 
 1. Press **D** for the default slide while people leave.
 2. Click **Turn output off**.
-3. If you use the remote control and won't need it until next week, turn it off in **Settings → During the service → Remote control**.
+3. If you use the remote control and won't need it until next week, turn it off in **Settings → Remote control**.
 4. Quit RemnantScreens and turn off the projector. If a pack was changed during the service, quitting asks whether to save the changes in the pack (SOP 9).
 
 ---
@@ -237,17 +238,25 @@ Readings are passages from books that you copy from a website and paste into the
 
 ### Announcements
 
-1. Click the **Announcements** tab. Each page is one announcement.
-2. Click **+ Page** for a new one (or **Copy page** to start from a copy).
-3. On the page:
-   - **+ Text** adds a text box. Type in it. Select words and press **Ctrl+B / Ctrl+I / Ctrl+U** (⌘B / ⌘I / ⌘U on a Mac), or the **B**, **I** and **U** buttons, for bold, italic and underline; **• List** starts a bulleted list.
-   - **+ Picture ▾** adds a picture: **From the Media tab…** uses a picture already in the Media tab (search for it by name), and **From this computer…** picks a file. **+ Shape** adds a rectangle. **+ YouTube** adds a YouTube video from its link; **From the Media tab…** next to the link uses a link saved in the Media tab.
+1. Click the **Announcements** tab. Each announcement is one card in the list on the left.
+2. Click **+ Add announcement** for a new one. Type its **title** in the top box (it shows in bold), then its words in the box under it. Select words and press **Ctrl+B / Ctrl+I / Ctrl+U** (⌘B / ⌘I / ⌘U on a Mac), or the **B**, **I** and **U** buttons, for bold, italic and underline; **• List** starts a bulleted list.
+3. To add a picture or QR code beside the words, click **+ Picture or QR code ▾**: **From the Media tab…** uses a picture already in the Media tab, and **From this computer…** picks a file (save a QR code as a picture first). **Change ▾** swaps it and **Remove picture** takes it off. An announcement with a picture and no title or words fills a slide of its own, without stretching, which suits a flyer.
+4. **↑** and **↓** change the order, and **✕** deletes an announcement. Everything is saved as you type.
+5. The slides show on the right as you type. The app puts as many announcements on each slide as fit, in order; a very long one goes over two slides. Click a slide to look at it, or double-click it to show it now.
+
+The slides show in the schedule's *Announcements* part. Take old announcements off each week. The look of every announcement (the font, colors, sizes, where they go on the screen, the picture width) is set once in **Settings → Slide template formats → Slide styles → Announcements**, with a preview.
+
+**Laying out pages by hand.** To make each announcement a page of its own, laid out like a freeform slide, set **Announcements are** to **Freeform pages, laid out by hand** in that same place. The Announcements tab then shows pages:
+
+1. Click **+ Page** for a new one (or **Copy page** to start from a copy).
+2. On the page:
+   - **+ Text** adds a text box; type in it, with bold, italic, underline and lists as above.
+   - **+ Picture ▾** adds a picture: **From the Media tab…** or **From this computer…**. **+ Shape** adds a rectangle. **+ YouTube** adds a YouTube video from its link; **From the Media tab…** next to the link uses a link saved in the Media tab.
    - Click the page's background (not a box) to change it: one color, a picture or video (from the Media tab or the computer), **The default slide's background**, or the announcements background.
    - Drag things to move them, and drag their corners to resize them.
-4. Pages are saved as you go. **Delete page** removes the page you are on.
-5. **Show this page** puts the page on the sanctuary screen now.
+3. Pages are saved as you go. **Delete page** removes the page you are on, and **Show this page** puts it on the sanctuary screen now.
 
-The pages show in order in the schedule's *Announcements* part. Words that don't fit in a box are cut off: make the box bigger or the words smaller. Take old announcements off each week.
+Words that don't fit in a box on a page are cut off: make the box bigger or the words smaller. Typed announcements are kept while pages are used, and come back when you switch back.
 
 ### Pictures, videos and guest slides
 
@@ -277,7 +286,7 @@ Put it in the schedule like any other item. To change it later, pick it in the l
 
 - In the **Layers** list, under **Default slide**, **Hide** takes the wording, heading or logo off this page (**Show** brings it back). The other parts stay where they are.
 - Drag a part's amber box to move it on this page, and drag its corner to make it bigger or smaller. It keeps its new place, but its words, picture, font and color still come from Settings. **Put back** returns it; **Put all back** returns every part.
-- **Change the default slide…** opens Settings → Look of the slides, where the default slide's words, logo and photo are set.
+- **Change the default slide…** opens Settings → Slide template formats, where the default slide's words, logo and photo are set.
 - **+ Page** after a page built on the default slide makes another page built on it. Announcement pages can be built on the default slide the same way.
 
 ---
@@ -288,11 +297,11 @@ The remote control lets someone else, such as the speaker, move the slides from 
 
 ### Each week
 
-1. On the computer: **Settings → During the service → Remote control**, and tick **Let a phone or tablet control the slides** if it isn't ticked. The address and PIN show at the bottom of the window.
+1. On the computer: **Settings → Remote control**, and tick **Let a phone or tablet control the slides** if it isn't ticked. The address and PIN show at the bottom of the window.
 2. Connect the phone to the **same Wi-Fi** as the computer.
 3. Open the remote page on the phone, either:
    - with the bookmark saved last time; or
-   - by clicking **Show QR code** on the computer and pointing the phone's camera at it; or
+   - by clicking the address at the bottom of the window (or **Show QR code** in Settings) and pointing the phone's camera at the QR code; or
    - by typing the address into the phone's browser, entering the **PIN** and tapping **Connect**.
 4. Give the phone to the speaker and show them:
    - **Next ▶** and **◀ Previous** move the slides;
@@ -404,7 +413,7 @@ When the church reports its song use to CCLI:
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |
 | A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. |
 | The phone can't reach the computer | Same Wi-Fi, not mobile data, not guest Wi-Fi. See SOP 7. |
-| The words are too small or the wrong color | **Settings → Look of the slides → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
+| The words are too small or the wrong color | **Settings → Slide template formats → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
 | A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#17-updating-to-a-new-version)). |

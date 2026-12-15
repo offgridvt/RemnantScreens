@@ -33,6 +33,14 @@ pub enum ItemRef {
     /// A reading (a passage from a book), by file name in the
     /// library's `writings/` folder.
     Writing { file: String },
+    /// The sermon's title and speaker, on the sermon template from Settings
+    /// (see [`crate::sermon`]). Typed into the schedule part.
+    Sermon {
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        speaker: String,
+    },
 }
 
 impl ItemRef {
@@ -48,6 +56,7 @@ impl ItemRef {
                 ContentKind::Media
             }
             ItemRef::Writing { .. } => ContentKind::Writings,
+            ItemRef::Sermon { .. } => ContentKind::Sermon,
         }
     }
 
@@ -74,6 +83,13 @@ impl ItemRef {
                 .strip_suffix(&format!(".{}", crate::writings::EXTENSION))
                 .unwrap_or(file)
                 .to_string(),
+            ItemRef::Sermon { title, .. } => {
+                if title.trim().is_empty() {
+                    "Sermon".to_string()
+                } else {
+                    title.trim().to_string()
+                }
+            }
         }
     }
 }
@@ -81,6 +97,24 @@ impl ItemRef {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sermon_is_saved_with_its_title_and_speaker() {
+        let item = ItemRef::Sermon {
+            title: "Living hope".into(),
+            speaker: "Pastor Jones".into(),
+        };
+        let json = serde_json::to_string(&item).unwrap();
+        assert_eq!(
+            json,
+            r#"{"kind":"sermon","title":"Living hope","speaker":"Pastor Jones"}"#
+        );
+        assert_eq!(serde_json::from_str::<ItemRef>(&json).unwrap(), item);
+        assert_eq!(item.describe(), "Living hope");
+        let empty: ItemRef = serde_json::from_str(r#"{"kind":"sermon"}"#).unwrap();
+        assert_eq!(empty.describe(), "Sermon");
+        assert_eq!(empty.content_kind(), ContentKind::Sermon);
+    }
 
     #[test]
     fn saved_as_tagged_json() {

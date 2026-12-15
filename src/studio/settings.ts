@@ -1,10 +1,11 @@
-// The Settings tab, in five pages with a menu down the left:
+// The Settings tab, in six pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
 //   Sanctuary screen: which display, and the test picture
-//   Look of the slides: the default slide, a group per slide style (its
-//     background, text formatting, credits, transition) and fonts (look.ts)
-//   During the service: the Readings look-up page, the remote control and
-//     the CCLI usage report
+//   Slide template formats: the default slide, a group per slide style (its
+//     background, text formatting, credits, transition), the announcement
+//     and sermon templates, and fonts (look.ts)
+//   During the service: the Readings look-up page and the CCLI usage report
+//   Remote control: the phone remote, its address, QR code and PIN
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -20,12 +21,13 @@ import { checkForUpdates } from "./updates";
 let lastImport: ImportReport | null = null;
 
 /** The pages of Settings, in the order of the menu on the left. */
-type SettingsPage = "library" | "screen" | "look" | "service" | "help";
+type SettingsPage = "library" | "screen" | "look" | "service" | "remote" | "help";
 const PAGES: [SettingsPage, string][] = [
   ["library", "Library"],
   ["screen", "Sanctuary screen"],
-  ["look", "Look of the slides"],
+  ["look", "Slide template formats"],
   ["service", "During the service"],
+  ["remote", "Remote control"],
   ["help", "Help and updates"],
 ];
 /** The page that is open; kept while the app runs, so Settings reopens on it. */
@@ -303,8 +305,8 @@ export function settingsTab(): HTMLElement {
           h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
         ),
       lib && ccliSection(),
-      remoteSection(),
     ],
+    remote: () => [remoteSection()],
     help: () => [
       h(
         "section",

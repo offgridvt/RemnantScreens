@@ -57,12 +57,14 @@ RemnantScreens Library/
     look.json         backgrounds, default slide, transitions, credit placement
     ccli-usage.json   songs with a CCLI number that were shown (written by the app)
     logo.png          the logo picked for the default slide
+    sermon.rsfree     the freeform sermon template, when the church makes one (since 0.7.0)
     fonts/            the church's fonts (.ttf, .otf, .woff, .woff2); only these show in the app's font lists
   hymnal/             imported hymn files, one per hymn
   songs/              added songs, one .txt file per song (same format as hymn files)
   templates/          weekly order-of-service templates (.rstemplate)
   schedules/          one file per service (.rsched), and a .open marker while one is open
   announcements/
+    list.json             the typed announcements (since 0.7.0)
     announcements.rsfree  the announcement pages (a freeform set)
     announcements.json    the typed slides from before, read once to make the pages
   backgrounds/        background pictures and videos
@@ -165,7 +167,10 @@ How the slides look. Every field is optional; a missing file or field uses the d
 - `defaultSlide.shadow`, written only when it isn't the usual soft black shadow: `{"kind": "soft" | "strong" | "outline" | "glow" | "none", "color": "#000000"}`.
 - `defaultSlide.fade` and `defaultSlide.behind` (since 0.6.0), written only when set: `"fade": 40` fades the season's photo (or video) from 0 (as it is) to 100 (only the color shows), and `"behind": "#ffffff"` is the color behind it, which shows through as it fades and fills the default slide when there is no photo. Left out, they are 0 and black, which look as before 0.6.0; an older app ignores them. Only the photo fades, never the logo or the words, and only the season's photo, not the other backgrounds.
 - `backgrounds`, `transitions` and `textStyles` also take `writings`, for readings (a 0.5 s fade by default).
-- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Look of the slides → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
+- `announcementLook` (since 0.7.0) is how typed announcements are laid out: `{"style": "list" | "pages", "area": {"x": 120, "y": 90, "width": 1680, "height": 900}, "font": {"kind": "standard"}, "color": "#ffffff", "titleColor": "#ffd166", "align": "left", "vertical": "top", "shadow": true, "titleSize": 72, "textSize": 52, "pictureWidth": 420, "gap": 50}`. `style` `list` (the default) shows `announcements/list.json`; `pages` shows the freeform pages in `announcements/announcements.rsfree` as before 0.7.0. `titleColor` left out is the words' color. The area is kept on the stage and at least 400 × 200; sizes are stage pixels kept between 16 and 200; `pictureWidth` is kept between 80 and half the area's width, `gap` up to 400.
+- `sermonLook` (since 0.7.0) is the sermon slide's template: `{"style": "standard" | "freeform", "title": {"x": 120, "y": 500, "width": 1680, "size": 100, "align": "center"}, "speaker": {"x": 120, "y": 650, "width": 1680, "size": 56, "align": "center"}, "showLogo": true, "font": {...}, "color": "#ffffff", "speakerColor": "#dddddd", "titleBold": true, "titleItalic": false, "speakerBold": false, "speakerItalic": false, "shadow": true, "background": "backgrounds/sermon.jpg"}`. `standard` draws the title and speaker on the default slide (its season's photo, and its logo when `showLogo`), with the default slide's heading and wording left off; a title is made smaller, down to 30 pt (or its own size when that is smaller), to fit on three lines. `freeform` uses `settings/sermon.rsfree` when it has a page. Left out, `font`, `color` and `shadow` follow the default slide, `speakerColor` is the title's color, and `background` is the season's photo.
+- `announcementLook` and `sermonLook` are always written. `transitions` also takes `sermon` (a 0.5 s fade by default). An app older than 0.7.0 ignores all of them.
+- A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Slide template formats → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
 
 ### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
 
@@ -189,7 +194,7 @@ A schedule is the order of service for one service. A template is the usual orde
 
 - `title`, `date` (`YYYY-MM-DD`, empty in a template) and `template` (the name of the template it was made from, or empty) describe the service.
 - Each entry has an `id` that stays the same when entries are moved (the app fills in a missing or repeated id when it reads the file), a `label` (what this part of the service is called) and an optional `item`. An entry with no `item` is a part still to be filled, or one with nothing to show such as Prayer; Next skips it.
-- `item.kind` is one of `defaultSlide`, `hymn` (with `number`), `song` (with `file`, the song's file name in `songs/`, such as `"Light Upon the Water.txt"`), `passage` (with `reference`, any form the Bible lookup accepts), `announcements` (the pages in `announcements/announcements.rsfree`; Next skips it while there are none), `media` (with `path`, a picture or video such as `media/Baptism.mp4`), `freeform` (with `file`, the set's file name in `freeform/`, such as `"Baptism.rsfree"`) `deck` (with `path`, a folder of page pictures such as `media/Guest talk`) or `writing` (with `file`, a passage's file name in `writings/`). A `media` path may be a `.youtube` link. Later stages add more kinds.
+- `item.kind` is one of `defaultSlide`, `hymn` (with `number`), `song` (with `file`, the song's file name in `songs/`, such as `"Light Upon the Water.txt"`), `passage` (with `reference`, any form the Bible lookup accepts), `announcements` (the pages in `announcements/announcements.rsfree`; Next skips it while there are none), `media` (with `path`, a picture or video such as `media/Baptism.mp4`), `freeform` (with `file`, the set's file name in `freeform/`, such as `"Baptism.rsfree"`) `deck` (with `path`, a folder of page pictures such as `media/Guest talk`), `writing` (with `file`, a passage's file name in `writings/`) or, since 0.7.0, `sermon` (with `title` and `speaker`, as typed on the part, either may be empty: `{"kind": "sermon", "title": "The Narrow Way", "speaker": "A. Example"}`). An app older than 0.7.0 can't open a schedule, template or pack with a `sermon` part. A `media` path may be a `.youtube` link. Later stages add more kinds.
 - An entry may have `options`, left out when they are the defaults: `transition` (`{"kind": "cut" | "fade" | "fadeThroughBlack", "millis": 500}`), `background` (a path relative to the library), `hideCredit` (`true` hides the song's credit line) and `textStyle` (this part's own look of the words, in the same form as one of `look.json`'s `textStyles`).
 - File names are `<date> <title>.rsched` and `<title>.rstemplate`, with a number added when the name is taken.
 - A new library with no templates gets a starter template, `Sabbath.rstemplate`, with the typical order from the plan. The app saves the open schedule after every change, atomically.
@@ -208,6 +213,30 @@ While a schedule or template is open, the app writes a marker next to it, such a
 ### Added songs (`songs/*.txt`)
 
 Songs that are not in the hymnal are plain text files in the same format as hymn files (see above), without a hymn number. The file name is the song's handle: a schedule refers to the song by it, so it stays the same when the song is edited. A song typed in the app is named after its title (`Light Upon the Water.txt`, with a number added when the name is taken). Song files brought in with Add song files are copied in unchanged under their own names (UTF-8 or Windows-1252 both read, as for hymn files). Songs typed or edited in the app are written as UTF-8 with LF endings, atomically.
+
+### `announcements/list.json` (since 0.7.0)
+
+The typed announcements, shown when `look.json`'s `announcementLook.style` is `list` (the default).
+
+```json
+{
+  "format": "remnantscreens-announcement-list",
+  "formatVersion": 1,
+  "announcements": [
+    { "id": "c0ffee12ab34cd56", "title": "Potluck", "text": "Bring a dish to share.\n**After the service**" },
+    { "id": "77aa00bb11cc22dd", "title": "", "text": "", "picture": "media/Flyer.png" }
+  ]
+}
+```
+
+- `title` is plain words, shown bold above the text. `text` is rich text, as in a freeform text layer: `**bold**`, `*italic*`, `__underline__`, `\` before a mark character to show it as is, and lines starting `• ` for bullets.
+- `picture` (optional) is a picture relative to the library, from the Media tab or copied in like a freeform picture. It sits at the right of the words, scaled to fit `pictureWidth` without stretching. An announcement with a picture and no title or text fills a slide of its own, on black, without stretching.
+- The app lays the announcements out in order with `announcementLook`, as many on a slide as fit, with `gap` between them. One too tall for the area is split between its lines, its title on the first part. The slides are named "Announcements 1: Potluck, Prayer meeting".
+- When the file doesn't exist yet, the list is made (and not saved until something changes) from `announcements.rsfree`: each page's words in order (a wholly bold first line becomes the title) and its first picture.
+
+### `settings/sermon.rsfree` (since 0.7.0)
+
+The freeform sermon template: a freeform set (see Freeform slides below) with one page, titled "Sermon", used when `sermonLook.style` is `freeform`. In its text layers, `[Sermon title]` and `[Speaker]` are replaced by each sermon part's own words. A new one starts as the standard template drawn as a page built on the default slide.
 
 ### `announcements/announcements.rsfree`
 
@@ -315,7 +344,8 @@ settings/church.json           if the library has one
 schedules/<the schedule>.rsched
 hymnal/...                     only the hymns the schedule uses
 songs/... writings/... freeform/... media/...    only what it uses
-announcements/...              when the schedule shows the announcements
+announcements/...              when the schedule shows the announcements (list.json, the pages and their files)
+settings/sermon.rsfree         when the schedule has a sermon part and the library has one
 ```
 
 `pack.json`:

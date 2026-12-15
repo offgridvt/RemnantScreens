@@ -8,7 +8,27 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.7.0 - not released yet
+
+Easier announcements, a sermon slide, and tidier Settings. The first of two stages; the second fills the week's schedule from the church's bulletin sheet.
+
+### Added
+
+- **Typed announcements.** The Announcements tab is now a list: + Add announcement, then type a title (shown bold) and the words in one box, where bold, italic, underline and bullets are kept. ↑ and ↓ change the order and ✕ deletes one. + Picture or QR code ▾ adds a picture (from the Media tab or this computer) that sits beside the words; a picture with no title or words fills a slide of its own, without stretching. The app fits as many announcements on each slide as it can, in order, and splits one that is too long for a slide. The slides show on the right as you type and are saved as you go. With no typed announcements yet, the list starts from the words and pictures on the announcement pages.
+- **Announcement template.** Settings → Slide template formats → Slide styles → Announcements sets how typed announcements look: the area they fill (drag its dashed box on the preview), the font, the colors of the titles and words, lining up across and up and down, a shadow, the title and word sizes, the width of a picture or QR code and the space between announcements. The preview shows your first slide, or two made-up announcements while there are none.
+- **Freeform announcement pages are still there.** In the same place, set **Announcements are** to **Freeform pages, laid out by hand** to go back to the 0.6.0 announcement pages. Typed announcements are kept, and come back when you switch back.
+- **The sermon slide.** Add sermon, under the order of service, adds a part with the sermon's title and the speaker, typed on the part itself. Settings → Slide template formats → Slide styles → Sermon sets how it looks: Standard puts the title and the speaker on the default slide (its season's photo and logo), with a dashed box for each to drag and resize, their size, lining up, bold and italic, a font, colors, the shadow and whether the logo shows; a long title gets smaller to fit on three lines. Freeform opens the freeform editor on one page, built on the default slide, where [Sermon title] and [Speaker] mark where each sermon's words go. The sermon has its own background and transition, and a part can have its own background under Look.
+- **QR code from the status bar.** While the remote control is on, click its address at the bottom of the window to pop up its QR code, with the address and PIN. Close or Escape takes it away.
+
+### Changed
+
+- **Settings → Look of the slides is now Slide template formats.**
+- **Remote control has its own page in Settings**, instead of being under During the service.
 - The install and setup guide, the volunteer guide and the keyboard shortcuts (and so the wiki) are written for 0.6.0: each part's Go live button, a part's own words under Look, the steps for making and changing freeform slides, and what happens to a page when a picture or video it uses is deleted.
+
+### For developers
+
+- New `announcements/list.json` (typed announcements) and `settings/sermon.rsfree` (the freeform sermon template) in the library, the `sermon` schedule item, and `announcementLook` and `sermonLook` in `settings/look.json`; see [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md). Packs and the "on this computer" check carry their files. 0.6.0 and older show the announcement pages and ignore the new settings, but can't open a schedule or pack that has a sermon part, so update both computers before adding one.
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
