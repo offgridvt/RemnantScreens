@@ -120,7 +120,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 ### During the service
 
 1. When the service starts, leave the **Default slide** up (press **D** if anything else is showing).
-2. When a part begins, click its **Go live** button in the Order of service (or double-click the part). Its first slide goes live, and the part is framed in gold and shows **Live**. Every part with something in it has its own **Go live** button, so you don't have to pick the part first.
+2. When a part begins, click its **Go live** button in the Order of service (or double-click the part). Its first slide goes live, and the part is framed in gold and shows **Live**. Every part with something in it has its own **Go live** button, so you don't have to pick the part first. The part that is live shows **Live** in its place.
 3. Move through the slides with **Next ▶** (or Right arrow, Space or the clicker). Watch the **Next** preview to see what comes next. At the end of a part, Next moves on to the next part.
 4. Use these when needed:
    - **Esc** (Background only) for prayer, or whenever the words should go away.

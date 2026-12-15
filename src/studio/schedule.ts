@@ -477,7 +477,10 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         ),
         detail,
       ),
+      // A part that is already live shows Live instead: pressing Go live
+      // again would start it over at its first slide.
       entry.item &&
+        !live &&
         h(
           "button",
           {
