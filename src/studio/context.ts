@@ -14,6 +14,7 @@ import {
   type Schedule,
   type ScheduleView,
 } from "../shared/api";
+import { noteProblem } from "./problems";
 
 /** The item picked in the library (or schedule), not yet live. */
 export interface Selection {
@@ -43,7 +44,14 @@ class Context {
   }
 
   changed() {
-    for (const l of this.listeners) l();
+    // One part that can't be drawn mustn't stop the others.
+    for (const l of this.listeners) {
+      try {
+        l();
+      } catch (e) {
+        noteProblem("The studio", e);
+      }
+    }
   }
 
   setMessageElement(el: HTMLElement) {

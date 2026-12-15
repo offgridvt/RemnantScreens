@@ -29,10 +29,11 @@ use crate::schedule::Schedule;
 pub const SETTINGS_FILE: &str = "settings/auto-fill.json";
 
 /// What a row of the sheet fills.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FillKind {
-    /// Not used.
+    /// Not used; also any word this version doesn't know (a file edited by
+    /// hand, or saved by a newer version).
     #[default]
     Nothing,
     /// One announcement ("Label: words"; the label is made bold).
@@ -45,6 +46,19 @@ pub enum FillKind {
     SermonTitle,
     /// The speaker's name, on a sermon part.
     SermonSpeaker,
+}
+
+impl<'de> Deserialize<'de> for FillKind {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(match Option::<String>::deserialize(d)?.as_deref() {
+            Some("announcement") => FillKind::Announcement,
+            Some("hymn") => FillKind::Hymn,
+            Some("passage") => FillKind::Passage,
+            Some("sermonTitle") => FillKind::SermonTitle,
+            Some("sermonSpeaker") => FillKind::SermonSpeaker,
+            _ => FillKind::Nothing,
+        })
+    }
 }
 
 impl FillKind {
@@ -65,8 +79,16 @@ pub struct RowMapping {
     pub row: String,
     pub fill: FillKind,
     /// The schedule part's name ("Opening hymn"), for kinds that fill one.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(
+        skip_serializing_if = "String::is_empty",
+        deserialize_with = "text_or_null"
+    )]
     pub part: String,
+}
+
+/// Text that may be written as `null` in a file edited by hand.
+fn text_or_null<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.unwrap_or_default())
 }
 
 /// `settings/auto-fill.json`.
@@ -76,10 +98,14 @@ pub struct AutoFillSettings {
     /// Shows Auto fill on each week's schedule.
     pub on: bool,
     /// The sheet's link, as the operator pasted it.
+    #[serde(deserialize_with = "text_or_null")]
     pub sheet: String,
     /// The tab to read, by its name; empty is the tab the link opens on
     /// (the first tab if it names none).
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(
+        skip_serializing_if = "String::is_empty",
+        deserialize_with = "text_or_null"
+    )]
     pub tab: String,
     /// What each row fills. Rows not listed are not used.
     pub mappings: Vec<RowMapping>,
@@ -588,6 +614,36 @@ Closing Song #,,300,9999,\n\
 Announcement #1,\"Label: text\",,\"Potluck: bring a dish, \"\"all\"\" welcome\",\n\
 Announcement #2,,,Choir practice Friday at 7,\n\
 Announcement #3,,,,\n";
+
+    #[test]
+    fn reads_a_settings_file_edited_by_hand() {
+        // Switched off with the link taken out, a null, a missing part and a
+        // kind this version doesn't know: all still read.
+        let raw = r#"{
+            "on": false,
+            "sheet": "",
+            "tab": null,
+            "mappings": [
+                { "row": "Opening Song #", "fill": "hymn", "part": "Opening hymn" },
+                { "row": "Sermon Title", "fill": "sermonTitle" },
+                { "row": "Offering", "fill": "somethingNewer", "part": null },
+                { "row": "Prelude" }
+            ]
+        }"#;
+        let s: AutoFillSettings = serde_json::from_str(raw).unwrap();
+        assert!(!s.on);
+        assert_eq!(s.sheet, "");
+        assert_eq!(s.tab, "");
+        assert_eq!(s.mappings.len(), 4);
+        assert_eq!(s.mappings[0].fill, FillKind::Hymn);
+        assert_eq!(s.mappings[1].part, "");
+        assert_eq!(s.mappings[2].fill, FillKind::Nothing);
+        assert_eq!(s.mappings[2].part, "");
+        assert_eq!(s.mappings[3].fill, FillKind::Nothing);
+        // Only "on" is enough.
+        let s: AutoFillSettings = serde_json::from_str(r#"{ "on": true }"#).unwrap();
+        assert!(s.on && s.sheet.is_empty() && s.mappings.is_empty());
+    }
 
     fn settings() -> AutoFillSettings {
         let mut s = AutoFillSettings {

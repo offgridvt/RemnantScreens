@@ -855,6 +855,7 @@ export const api = {
   openProblemPage: () => invoke<void>("open_problem_page"),
   openGuidesPage: () => invoke<void>("open_guides_page"),
   openBulletinTemplate: () => invoke<void>("open_bulletin_template"),
+  noteStudioProblem: (part: string, problem: string) => invoke<void>("note_studio_problem", { part, problem }),
   /** `reload` reads the songs folder again first (when the Songs tab opens). */
   searchSongs: (query: string, reload = false) => invoke<SongSummary[]>("search_songs", { query, reload }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),

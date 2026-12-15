@@ -3,7 +3,7 @@
 //! The sheet's link is the church's own: it is kept in the library and
 //! never written to the log or a crash report.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use remnant_core::auto_fill::{self, AutoFillSettings, FillPlan, Sheet};
 use remnant_core::bible::Bible;
@@ -22,6 +22,10 @@ fn root(state: &State<'_, AppState>) -> Result<std::path::PathBuf, String> {
         .ok_or_else(|| "Choose a library folder first.".to_string())
 }
 
+/// How long a read of the sheet may take before it gives up. The studio
+/// gives up a little later still, in case this one doesn't.
+const TIME_LIMIT_SECS: u64 = 15;
+
 /// Reads the sheet as CSV. Errors are plain words for the operator and
 /// never hold the link.
 fn fetch_csv(settings: &AutoFillSettings) -> Result<String, String> {
@@ -30,7 +34,8 @@ fn fetch_csv(settings: &AutoFillSettings) -> Result<String, String> {
     }
     let address = auto_fill::csv_address(&settings.sheet, &settings.tab)?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(20)))
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(TIME_LIMIT_SECS)))
         .http_status_as_error(false)
         .build()
         .into();
@@ -73,15 +78,36 @@ fn fetch_csv(settings: &AutoFillSettings) -> Result<String, String> {
         .map_err(|_| "The sheet couldn't be read. Try again in a minute.".to_string())
 }
 
-async fn read_sheet(settings: AutoFillSettings) -> Result<Sheet, String> {
+async fn fetch_sheet(settings: AutoFillSettings) -> Result<Sheet, String> {
     let text = tauri::async_runtime::spawn_blocking(move || fetch_csv(&settings))
         .await
-        .map_err(|e| e.to_string())??;
+        .map_err(|_| "The sheet couldn't be read. Try again in a minute.".to_string())??;
     let sheet = Sheet::from_csv(&text);
     if sheet.labels().is_empty() {
         return Err("The sheet has no rows named in its first column.".into());
     }
     Ok(sheet)
+}
+
+/// Reads the sheet, and notes in the log (for problem reports) when the
+/// read started, how it went and how long it took. The log never holds the
+/// link or anything from the sheet but its counts.
+async fn read_sheet(settings: AutoFillSettings, why: &str) -> Result<Sheet, String> {
+    crate::log::info(&format!("auto fill: reading the sheet ({why})"));
+    let started = Instant::now();
+    let result = fetch_sheet(settings).await;
+    let took = started.elapsed().as_millis();
+    match &result {
+        Ok(sheet) => crate::log::info(&format!(
+            "auto fill: read the sheet in {took} ms: {} rows, {} weeks",
+            sheet.labels().len(),
+            sheet.dates().len()
+        )),
+        Err(e) => crate::log::warn(&format!(
+            "auto fill: the sheet couldn't be read after {took} ms: {e}"
+        )),
+    }
+    result
 }
 
 /// Settings → Auto-compile, from the library.
@@ -114,7 +140,7 @@ pub struct SheetRows {
 /// mapping, or a suggested one for a row not mapped yet.
 #[tauri::command]
 pub async fn read_auto_fill_sheet(settings: AutoFillSettings) -> Result<SheetRows, String> {
-    let sheet = read_sheet(settings.clone()).await?;
+    let sheet = read_sheet(settings.clone(), "Settings").await?;
     let rows = sheet
         .rows_to_map()
         .into_iter()
@@ -154,7 +180,7 @@ pub async fn auto_fill_plan(
     {
         return Err("Choose what the sheet's rows fill in Settings → Auto-compile first.".into());
     }
-    let sheet = read_sheet(settings.clone()).await?;
+    let sheet = read_sheet(settings.clone(), "Auto fill").await?;
     let inner = state.lock();
     let has_hymn = |n: u32| inner.hymnal.get(n).is_some();
     let passage = |r: &str| {
@@ -168,4 +194,17 @@ pub async fn auto_fill_plan(
         })
     };
     auto_fill::plan(&sheet, &settings, &schedule, &has_hymn, &passage)
+}
+
+/// Notes in the log that a part of the studio couldn't be drawn, so a
+/// problem report shows it. The studio sends only which part and the
+/// error's own words (never the church's content), cut short.
+#[tauri::command]
+pub fn note_studio_problem(part: String, problem: String) {
+    let clip = |s: &str, n: usize| s.chars().take(n).collect::<String>().replace('\n', " ");
+    crate::log::warn(&format!(
+        "studio: {} couldn't be drawn: {}",
+        clip(&part, 40),
+        clip(&problem, 200)
+    ));
 }

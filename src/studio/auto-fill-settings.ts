@@ -4,9 +4,10 @@
 // every computer sharing the library uses the same. The link is the
 // church's own: it is never logged.
 
-import { api, type AutoFillSettings, type FillKind, type RowMapping } from "../shared/api";
+import { api, errorText, type AutoFillSettings, type FillKind, type RowMapping } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { noteProblem, problemText } from "./problems";
 
 const FILLS: [FillKind, string][] = [
   ["nothing", "Not used"],
@@ -24,7 +25,15 @@ let settings: AutoFillSettings = { on: false, sheet: "", tab: "", mappings: [] }
 /** Whether Auto fill shows on schedules; kept for the schedule's head. */
 let on = false;
 let reading = false;
+/** Counts reads of the sheet, so a read given up on or cancelled is ignored
+ * when it answers late. */
+let readCount = 0;
+/** How long the studio waits for the sheet before giving up (the app
+ * itself gives up a little sooner). */
+const READ_LIMIT_MS = 25_000;
 let loaded = false;
+/** Why the settings in the library couldn't be read, if they couldn't. */
+let loadError = "";
 const section = h("section", {});
 
 /** Whether Auto-compile is on in the open library (for the schedule head). */
@@ -36,13 +45,17 @@ export function autoFillOn(): boolean {
  * when the library changes. */
 export async function loadAutoFill() {
   try {
-    settings = await api.getAutoFill();
-    settings.tab ??= "";
+    const read = await api.getAutoFill();
+    settings = { ...read, sheet: read.sheet ?? "", tab: read.tab ?? "", mappings: read.mappings ?? [] };
     on = settings.on;
-    loaded = true;
-  } catch {
+    loadError = "";
+  } catch (e) {
+    // Still show the page (empty and off), saying why.
+    settings = { on: false, sheet: "", tab: "", mappings: [] };
     on = false;
+    loadError = errorText(e);
   }
+  loaded = true;
 }
 
 async function saveSettings(message?: string) {
@@ -61,9 +74,18 @@ async function saveSettings(message?: string) {
 async function readSheet() {
   if (reading) return;
   reading = true;
+  const mine = ++readCount;
   draw();
+  let timer = 0;
+  const giveUp = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(
+      () => reject(new Error("The sheet didn't answer in time. Check that this computer is online, then try again.")),
+      READ_LIMIT_MS,
+    );
+  });
   try {
-    const found = await api.readAutoFillSheet(settings);
+    const found = await Promise.race([api.readAutoFillSheet(settings), giveUp]);
+    if (mine !== readCount) return;
     // Rows no longer in the sheet are kept below the sheet's own if they
     // fill something; the rest are dropped.
     const gone = settings.mappings.filter(
@@ -77,17 +99,28 @@ async function readSheet() {
       "ok",
     );
   } catch (e) {
-    ctx.fail(e);
+    if (mine === readCount) ctx.fail(e);
   } finally {
-    reading = false;
+    window.clearTimeout(timer);
+    if (mine === readCount) {
+      reading = false;
+      draw();
+    }
   }
+}
+
+/** Stops waiting for the sheet; a late answer is ignored. */
+function cancelRead() {
+  if (!reading) return;
+  readCount += 1;
+  reading = false;
+  ctx.say("Stopped reading the sheet.");
   draw();
 }
 
 function partInput(m: RowMapping): HTMLElement {
   const input = h("input", {
     value: m.part ?? "",
-    list: "auto-fill-parts",
     placeholder: "Part's name",
     "aria-label": `The schedule part "${m.row}" fills`,
     onchange: () => {
@@ -95,6 +128,8 @@ function partInput(m: RowMapping): HTMLElement {
       void saveSettings();
     },
   });
+  // An input's list can only be set as an attribute.
+  input.setAttribute("list", "auto-fill-parts");
   return input;
 }
 
@@ -124,7 +159,25 @@ function mappingRow(m: RowMapping): HTMLElement {
   );
 }
 
+/** Draws the page; if it can't be drawn, it says so and the rest of
+ * Settings still works. */
 function draw() {
+  try {
+    drawPage();
+  } catch (e) {
+    noteProblem("Settings, Auto-compile", e);
+    section.replaceChildren(
+      h("h3", {}, "Auto fill from the bulletin sheet"),
+      h(
+        "p",
+        { class: "hint warn-note" },
+        `This page couldn't be shown (${problemText(e)}). Save a problem report from Help and updates and attach it on the report page.`,
+      ),
+    );
+  }
+}
+
+function drawPage() {
   const sheet = h("input", {
     type: "url",
     value: settings.sheet,
@@ -136,6 +189,12 @@ function draw() {
   const parts = [...new Set([...USUAL_PARTS, ...openParts])];
   section.replaceChildren(
     h("h3", {}, "Auto fill from the bulletin sheet"),
+    loadError &&
+      h(
+        "p",
+        { class: "hint warn-note" },
+        `The Auto-compile settings in the library couldn't be read (${loadError}), so this page starts empty. Saving here replaces them.`,
+      ),
     h(
       "p",
       { class: "hint" },
@@ -209,6 +268,7 @@ function draw() {
         },
         reading ? "Reading…" : "Read the sheet's rows",
       ),
+      reading && h("button", { class: "btn", onclick: cancelRead }, "Cancel"),
     ),
     h("h3", {}, "What each row fills"),
     settings.mappings.length === 0
@@ -235,7 +295,9 @@ function draw() {
 /** The Auto-compile settings; reads them from the library each time
  * Settings opens. */
 export function autoFillSection(): HTMLElement {
-  void loadAutoFill().then(draw);
+  void loadAutoFill().then(() => {
+    if (section.isConnected) draw();
+  });
   if (!loaded) section.replaceChildren(h("p", { class: "hint" }, "Loading…"));
   else draw();
   return section;

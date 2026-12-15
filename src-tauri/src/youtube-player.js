@@ -10,7 +10,16 @@
   if (!frame) return;
   var state = { time: 0, duration: 0, playerState: -1 };
   var volume = null;
-  var captions = null;
+  // Captions start off, as the studio's Captions button does, and are put
+  // back the way the button says whenever the video starts playing again
+  // (YouTube may bring them back after a pause).
+  var captions = false;
+  // What the operator last asked for, "play" or "pause", until the player
+  // does it. YouTube can miss a command (while it is still loading or
+  // buffering), so it is sent again until the player follows.
+  var wanted = null;
+  var wantedAt = 0;
+  var nudgeTimer = null;
   // The studio's Live preview plays a muted copy (mute=1); it never takes
   // the volume.
   var muted = /[?&]mute=1(&|$)/.test(location.search);
@@ -26,12 +35,51 @@
 
   function setCaptions(on) {
     captions = on;
-    if (on) {
+    applyCaptions(true);
+  }
+
+  // Puts the captions the way the studio's button says. `full` also has
+  // YouTube load the caption track again when turning them on.
+  function applyCaptions(full) {
+    if (captions) {
       command("loadModule", ["captions"]);
-      command("setOption", ["captions", "reload", true]);
+      if (full) command("setOption", ["captions", "reload", true]);
     } else {
+      // An empty track turns them off for good; unloading the module alone
+      // lets YouTube bring them back after a pause.
+      command("setOption", ["captions", "track", {}]);
       command("unloadModule", ["captions"]);
     }
+  }
+
+  function isPlaying(playerState) {
+    return playerState === 1 || playerState === 3;
+  }
+
+  // Sends the wanted play or pause again while the player hasn't followed,
+  // for up to six seconds.
+  function nudge() {
+    if (!wanted) return;
+    if (Date.now() - wantedAt > 6000) {
+      wanted = null;
+      return;
+    }
+    var playing = isPlaying(state.playerState);
+    if (wanted === "pause" && playing) command("pauseVideo");
+    else if (wanted === "play" && !playing && state.playerState !== 0) command("playVideo");
+    else {
+      wanted = null;
+      return;
+    }
+    clearTimeout(nudgeTimer);
+    nudgeTimer = setTimeout(nudge, 700);
+  }
+
+  function want(what) {
+    wanted = what;
+    wantedAt = Date.now();
+    clearTimeout(nudgeTimer);
+    nudgeTimer = setTimeout(nudge, 700);
   }
 
   function report() {
@@ -70,13 +118,19 @@
       if (data.event === "onReady") {
         if (muted) command("mute");
         else if (volume !== null) command("setVolume", [volume]);
-        if (captions !== null) setCaptions(captions);
+        applyCaptions(captions);
+        if (wanted === "pause") command("pauseVideo");
       }
       var info = data.info;
       if ((data.event === "infoDelivery" || data.event === "initialDelivery") && info && typeof info === "object") {
         if (typeof info.currentTime === "number") state.time = info.currentTime;
         if (typeof info.duration === "number") state.duration = info.duration;
-        if (typeof info.playerState === "number") state.playerState = info.playerState;
+        if (typeof info.playerState === "number") {
+          var was = state.playerState;
+          state.playerState = info.playerState;
+          // Starting to play again: put the captions back as the button says.
+          if (info.playerState === 1 && was !== 1) applyCaptions(false);
+        }
         report();
       }
       return;
@@ -88,13 +142,16 @@
       case "play":
         if (state.playerState === 0) command("seekTo", [0, true]);
         command("playVideo");
+        want("play");
         break;
       case "pause":
         command("pauseVideo");
+        want("pause");
         break;
       case "restart":
         command("seekTo", [0, true]);
         command("playVideo");
+        want("play");
         break;
       case "volume":
         if (!muted && typeof c.percent === "number") {

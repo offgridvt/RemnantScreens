@@ -19,6 +19,7 @@ import { lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
 import { autoFillSection } from "./auto-fill-settings";
 import { checkForUpdates } from "./updates";
+import { noteProblem, problemText } from "./problems";
 
 let lastImport: ImportReport | null = null;
 
@@ -418,7 +419,23 @@ export function settingsTab(): HTMLElement {
       ),
       h("p", { class: "hint version" }, `RemnantScreens ${ctx.overview?.appVersion ?? ""}`),
     );
-    content.replaceChildren(h("h2", { class: "settings-title" }, PAGES.find(([id]) => id === page)?.[1] ?? ""), ...pages[page]().filter((x): x is HTMLElement => !!x));
+    const title = PAGES.find(([id]) => id === page)?.[1] ?? "";
+    // A page that can't be drawn says so, and the rest of Settings still
+    // opens; the problem goes in the log for problem reports.
+    let parts: HTMLElement[];
+    try {
+      parts = pages[page]().filter((x): x is HTMLElement => !!x);
+    } catch (e) {
+      noteProblem(`Settings, ${title}`, e);
+      parts = [
+        h(
+          "p",
+          { class: "hint warn-note" },
+          `This page couldn't be shown (${problemText(e)}). The other pages still work. Save a problem report from Help and updates and attach it on the report page.`,
+        ),
+      ];
+    }
+    content.replaceChildren(h("h2", { class: "settings-title" }, title), ...parts);
     content.scrollTop = 0;
   };
   show(page);

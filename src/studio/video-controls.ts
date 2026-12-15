@@ -47,8 +47,27 @@ export function videoControls(livePreview: Stage) {
     }
   };
 
+  /** After Play or Pause, the button shows what was asked for this long,
+   * while the player catches up. */
+  const HOLD_MS = 2500;
+  let heldUntil = 0;
   const playing = () => (youtube ? youtube.playing : !!bound && !bound.paused);
-  const playButton = h("button", { class: "btn small", onclick: () => void send({ action: playing() ? "pause" : "play" }) }, "Pause");
+  const playButton = h(
+    "button",
+    {
+      class: "btn small",
+      onclick: () => {
+        const action = playing() ? "pause" : "play";
+        if (youtube) {
+          youtube = { ...youtube, playing: action === "play", ended: false };
+          heldUntil = Date.now() + HOLD_MS;
+          showState();
+        }
+        void send({ action });
+      },
+    },
+    "Pause",
+  );
   const captionsButton = h(
     "button",
     {
@@ -68,7 +87,22 @@ export function videoControls(livePreview: Stage) {
     captionsButton.textContent = captionsOn ? "Captions: on" : "Captions: off";
     captionsButton.setAttribute("aria-pressed", String(captionsOn));
   };
-  const restartButton = h("button", { class: "btn small", title: "Play from the beginning", onclick: () => void send({ action: "restart" }) }, "Restart");
+  const restartButton = h(
+    "button",
+    {
+      class: "btn small",
+      title: "Play from the beginning",
+      onclick: () => {
+        if (youtube) {
+          youtube = { ...youtube, playing: true, ended: false };
+          heldUntil = Date.now() + HOLD_MS;
+          showState();
+        }
+        void send({ action: "restart" });
+      },
+    },
+    "Restart",
+  );
   const time = h("span", { class: "media-time" });
   const volume = h("input", {
     type: "range",
@@ -125,23 +159,28 @@ export function videoControls(livePreview: Stage) {
     volume.value = String(event.payload.volume);
     volumeText.textContent = `${event.payload.volume}%`;
   });
-  // A YouTube video's clock: from the sanctuary screen's player while it
-  // reports, else from the Live preview's muted copy.
-  let fromScreenAt = 0;
+  // A YouTube video's clock: from the sanctuary screen's player once it
+  // has reported, else from the Live preview's muted copy. (The two never
+  // take turns, which made the Play/Pause button flip.)
+  let fromScreen = false;
+  const take = (next: YoutubeState) => {
+    if (!youtube) return;
+    // Just after Play or Pause, keep showing what was asked for.
+    youtube = Date.now() < heldUntil ? { ...next, playing: youtube.playing } : next;
+    showState();
+  };
   void listen<YoutubeState>("youtube-state", (event) => {
     if (!youtube) return;
-    fromScreenAt = Date.now();
-    youtube = event.payload;
-    showState();
+    fromScreen = true;
+    take(event.payload);
   });
   window.addEventListener("message", (event) => {
     const frame = livePreview.youtubeFrame();
-    if (!youtube || !frame || event.source !== frame.contentWindow) return;
+    if (!youtube || fromScreen || !frame || event.source !== frame.contentWindow) return;
     const d = event.data as Partial<YoutubeState> & { remnant?: string };
-    if (d?.remnant !== "youtube-state" || Date.now() - fromScreenAt < 3000) return;
+    if (d?.remnant !== "youtube-state") return;
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-    youtube = { time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true };
-    showState();
+    take({ time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true });
   });
   api
     .getMediaVolume()
@@ -164,7 +203,8 @@ export function videoControls(livePreview: Stage) {
         youtubeKey = key;
         youtube = isYoutube ? { time: 0, duration: 0, playing: true, ended: false } : null;
         youtubeSince = Date.now();
-        fromScreenAt = 0;
+        fromScreen = false;
+        heldUntil = 0;
         if (isYoutube) {
           const mine = key;
           window.setTimeout(() => {

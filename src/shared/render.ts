@@ -565,8 +565,12 @@ export class Stage {
   private generation = 0;
   /** Video volume, 0 to 1. */
   private volume = 1;
-  /** Captions for a YouTube video: on, off, or as YouTube chooses (null). */
-  private captions: boolean | null = null;
+  /** Captions for a YouTube video, on or off; off until the operator turns
+   * them on, as the studio's Captions button starts. */
+  private captions = false;
+  /** Whether the operator paused the YouTube video on the stage, so a
+   * player that loads again (or late) stays paused. */
+  private youtubePaused = false;
   /** The YouTube page on the stage, to keep it playing when sent again. */
   private youtubeKey: string | null = null;
 
@@ -590,7 +594,8 @@ export class Stage {
       const frame = e.target as HTMLIFrameElement;
       // The Live preview's copy stays muted.
       if (!this.preview) this.youtubeControl(frame, { action: "volume", percent: Math.round(this.volume * 100) });
-      if (this.captions !== null) this.youtubeControl(frame, { action: "captions", on: this.captions });
+      this.youtubeControl(frame, { action: "captions", on: this.captions });
+      if (this.youtubePaused) this.youtubeControl(frame, { action: "pause" });
     });
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(host);
@@ -645,13 +650,14 @@ export class Stage {
    * turn a YouTube video's captions on or off. */
   mediaControl(event: MediaEvent) {
     this.volume = Math.min(1, Math.max(0, event.volume / 100));
+    const action = event.control.action;
     if (event.control.action === "captions") this.captions = event.control.on;
+    if (action === "pause") this.youtubePaused = true;
+    if (action === "play" || action === "restart") this.youtubePaused = false;
     const frame = this.playVideos ? this.youtubeFrame() : null;
-    if (frame) {
-      if (!this.preview && event.control.action !== "captions")
-        this.youtubeControl(frame, { action: "volume", percent: event.volume });
-      if (event.control.action !== "volume") this.youtubeControl(frame, event.control);
-    }
+    // Each control goes to the player on its own: the volume only when it
+    // changes (and never to the Live preview's muted copy).
+    if (frame && (action !== "volume" || !this.preview)) this.youtubeControl(frame, event.control);
     const video = this.video();
     if (!video) return;
     video.volume = this.volume;
@@ -683,6 +689,7 @@ export class Stage {
     // again after other changes) keeps playing where it is.
     const key = content.kind === "freeform" && content.page.layers.some((l) => l.kind === "youtube") ? JSON.stringify(content) : null;
     if (key !== null && key === this.youtubeKey && this.fgLayer) return;
+    if (key !== this.youtubeKey) this.youtubePaused = false;
     this.youtubeKey = key;
     const generation = ++this.generation;
     const style = styleOf(content);

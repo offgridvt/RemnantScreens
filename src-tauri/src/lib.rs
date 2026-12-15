@@ -203,6 +203,7 @@ pub fn run() {
             reports::open_problem_page,
             reports::open_guides_page,
             reports::open_bulletin_template,
+            auto_fill::note_studio_problem,
             sync::download_files,
             packs::pack_schedule,
             packs::open_pack,

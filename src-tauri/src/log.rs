@@ -74,8 +74,6 @@ pub fn warn(message: &str) {
     write("warning", message);
 }
 
-/// Only used on macOS for now (where the sanctuary window is placed).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn info(message: &str) {
     write("info", message);
 }
