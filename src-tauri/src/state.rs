@@ -246,6 +246,10 @@ mod tests {
                 pin: "042917".into(),
                 port: 9000,
             },
+            studio_size: Some(crate::window_size::WindowSize {
+                width: 1280,
+                height: 800,
+            }),
         };
         s.save(&path).unwrap();
         assert_eq!(ComputerSettings::load(&path), s);
