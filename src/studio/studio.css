@@ -1595,12 +1595,3 @@ details.slide-style .style-part h4 {
   font-size: 12px;
 }
 
-/* The Go live button right after the verse clicked last in the Bible tab. */
-.number-grid button.verse-go-live {
-  min-width: 0;
-  padding: 3px 10px;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-}

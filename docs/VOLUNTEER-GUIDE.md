@@ -206,7 +206,7 @@ You can also find a passage without typing:
 
 1. Under the search bar, the books are listed in Bible order, Old Testament then New Testament. Click a book.
 2. Its chapter numbers show. Click a chapter: its slides show, and its verse numbers show above them.
-3. To show part of the chapter, click a verse number for one verse, or click the first verse and Shift-click the last for several. A **Go live** button shows right after the verse you clicked last, so you can see the marked verses and send them in one spot.
+3. To show part of the chapter, click a verse number for one verse, or click the first verse and Shift-click the last for several. The marked verses' slides show below; send them live from there as usual.
 4. To put it in the schedule, drag a number onto the Order of service. A chapter number adds the whole chapter. A marked verse adds the whole marked passage; any other verse adds just that verse. You can also drag the passage's name above its slides.
 
 When you look up a reference or pick a Bible passage in the schedule, the list opens at that book and chapter, with the passage's verses marked, so you can click the chapter before or after.
