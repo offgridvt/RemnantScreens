@@ -271,7 +271,7 @@ function styleSummary(kind: StyleKind): string {
   const l = look!;
   if (kind === "songs" || kind === "bible" || kind === "writings") return describeStyle(l.textStyles[kind]);
   if (kind === "announcements")
-    return l.announcementLook.style === "pages" ? "freeform pages, each sets its own words" : `typed, laid out for you, titles ${pxToPt(l.announcementLook.titleSize)} pt and words ${pxToPt(l.announcementLook.textSize)} pt`;
+    return l.announcementLook.style === "pages" ? "freeform pages, each sets its own words" : `typed, laid out for you, words ${pxToPt(l.announcementLook.textSize)} pt`;
   if (kind === "sermon") return l.sermonLook.style === "freeform" ? "title and speaker on your own page" : "title and speaker on the default slide";
   return "transition";
 }

@@ -1639,10 +1639,8 @@ details.slide-style .style-part h4 {
 .card.announcement .card-head {
   gap: 6px;
 }
-.announcement-title {
+.announcement-number {
   flex: 1;
-  min-width: 0;
-  font-weight: 700;
 }
 .announcement-picture {
   align-items: center;

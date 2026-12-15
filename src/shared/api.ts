@@ -529,16 +529,11 @@ export interface AnnouncementLook {
   font: FontChoice;
   /** #rrggbb */
   color: string;
-  /** #rrggbb; empty or missing is the same as the words. */
-  titleColor?: string;
   align: Align;
   vertical: Vertical;
   shadow: boolean;
-  /** In px. */
-  titleSize: number;
+  /** In px. A picture or QR code takes half the area's width. */
   textSize: number;
-  /** Width of the box a picture or QR code sits in, in px. */
-  pictureWidth: number;
   /** Space between announcements, in px. */
   gap: number;
 }
@@ -549,6 +544,10 @@ export interface SermonLook {
   title: TextPlace;
   speaker: TextPlace;
   showLogo: boolean;
+  /** Show the default slide's heading where it puts it. Missing is off. */
+  showHeading?: boolean;
+  /** Show the default slide's wording where it puts it. Missing is off. */
+  showWording?: boolean;
   /** Missing: the default slide's font. */
   font?: FontChoice;
   /** #rrggbb; empty or missing is the default slide's color. */
@@ -568,9 +567,10 @@ export interface SermonLook {
 /** One new-style announcement. */
 export interface Announcement {
   id: string;
-  /** Plain words, shown bold above the text. */
-  title: string;
-  /** Rich text. */
+  /** Only in lists saved by the first 0.7.0 test build; the app moves it
+   * into the text, in bold, when it reads the list. */
+  title?: string;
+  /** Rich text, usually starting with the announcement's name in bold. */
   text: string;
   /** A picture or QR code, relative to the library. */
   picture?: string;

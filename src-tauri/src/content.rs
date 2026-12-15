@@ -227,15 +227,15 @@ pub async fn announcement_preview(
         list.announcements = vec![
             Announcement {
                 id: String::new(),
-                title: "Potluck".into(),
-                text: "Everyone is welcome to stay for lunch after the service. Bring a dish to share."
+                title: String::new(),
+                text: "**Potluck:** everyone is welcome to stay for lunch after the service. Bring a dish to share."
                     .into(),
                 picture: None,
             },
             Announcement {
                 id: String::new(),
-                title: "Prayer meeting".into(),
-                text: "**Wednesday at 7 PM** in the fellowship hall.".into(),
+                title: String::new(),
+                text: "**Prayer meeting**\nWednesday at 7 PM in the fellowship hall.".into(),
                 picture: None,
             },
         ];

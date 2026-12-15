@@ -741,23 +741,17 @@ pub struct AnnouncementLook {
     /// The part of the screen the announcements are laid out in.
     pub area: BoxPlace,
     pub font: FontChoice,
-    /// Color of the words, `#rrggbb`.
+    /// Color of the words, `#rrggbb`. Each announcement's own bold,
+    /// italic and underline are kept.
     pub color: String,
-    /// Color of each title; empty is the same as the words.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub title_color: String,
     pub align: Align,
     /// Where the announcements sit when they don't fill the area.
     pub vertical: Vertical,
     pub shadow: bool,
-    /// Size of each title in px (30 pt and up; the operator may choose less,
-    /// down to 12 pt, with a warning).
-    pub title_size: u32,
-    /// Size of the words in px.
+    /// Size of the words in px (30 pt and up; the operator may choose less,
+    /// down to 12 pt, with a warning). A picture or QR code beside them
+    /// takes half the area's width.
     pub text_size: u32,
-    /// Width of the box an announcement's picture or QR code sits in, beside
-    /// its words, in px.
-    pub picture_width: u32,
     /// Space between one announcement and the next, in px.
     pub gap: u32,
 }
@@ -774,13 +768,10 @@ impl Default for AnnouncementLook {
             },
             font: FontChoice::Standard,
             color: "#ffffff".to_string(),
-            title_color: String::new(),
             align: Align::Left,
             vertical: Vertical::Top,
             shadow: true,
-            title_size: 72,
             text_size: 52,
-            picture_width: 420,
             gap: 50,
         }
     }
@@ -788,8 +779,7 @@ impl Default for AnnouncementLook {
 
 impl AnnouncementLook {
     /// The same template with the area at least 400 × 200 px and on the
-    /// stage, sizes between 12 pt and the largest allowed, and the picture
-    /// box no wider than half the area.
+    /// stage and the size between 12 pt and the largest allowed.
     pub fn checked(&self) -> AnnouncementLook {
         let area = BoxPlace {
             width: self.area.width.max(400),
@@ -800,14 +790,7 @@ impl AnnouncementLook {
         AnnouncementLook {
             area,
             color: safe_color(&self.color),
-            title_color: if self.title_color.trim().is_empty() {
-                safe_color(&self.color)
-            } else {
-                safe_color(&self.title_color)
-            },
-            title_size: self.title_size.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE),
             text_size: self.text_size.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE),
-            picture_width: self.picture_width.clamp(80, area.width / 2),
             gap: self.gap.min(400),
             ..self.clone()
         }
@@ -838,8 +821,14 @@ pub struct SermonLook {
     pub title: TextPlace,
     /// Where the speaker's name goes.
     pub speaker: TextPlace,
-    /// Show the default slide's logo behind them.
+    /// Show the default slide's logo where the default slide puts it.
     pub show_logo: bool,
+    /// Show the default slide's heading (the church name or Settings'
+    /// heading) where the default slide puts it.
+    pub show_heading: bool,
+    /// Show the default slide's wording lines where the default slide puts
+    /// them.
+    pub show_wording: bool,
     /// The font; `None` is the default slide's font.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<FontChoice>,
@@ -872,6 +861,8 @@ impl Default for SermonLook {
             title: l.heading,
             speaker: l.wording,
             show_logo: true,
+            show_heading: false,
+            show_wording: false,
             font: None,
             color: String::new(),
             speaker_color: String::new(),

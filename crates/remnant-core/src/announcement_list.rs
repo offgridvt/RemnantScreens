@@ -1,9 +1,10 @@
 //! New-style announcements (0.7.0): each announcement is typed in one rich
-//! text box, with a bold title above it and maybe a picture or QR code
-//! beside it. The app lays them out on the announcements template from
-//! Settings ([`AnnouncementLook`]), as many on each slide as fit. An
-//! announcement that is only a picture gets a slide of its own, the picture
-//! filling the screen without being stretched.
+//! text box (its name is usually made bold at the start) and may have a
+//! picture or QR code beside it, taking half the width. The app lays them
+//! out on the announcements template from Settings ([`AnnouncementLook`]),
+//! as many on each slide as fit. An announcement that is only a picture
+//! gets a slide of its own on the announcements background, the picture as
+//! big as the screen allows without being stretched.
 //!
 //! Kept in the library as `announcements/list.json`, next to the freeform
 //! announcement pages (`announcements/announcements.rsfree`), which are
@@ -41,13 +42,16 @@ pub const PICTURE_GAP: u32 = 40;
 pub struct Announcement {
     /// Stays the same when announcements are moved.
     pub id: String,
-    /// Shown bold above the words, as typed (plain words).
+    /// Only read, from lists saved by the first 0.7.0 test build, which had
+    /// a title box: it is put at the start of the words in bold and never
+    /// saved again (see [`Announcement::fold_title`]).
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub title: String,
     /// The words, as rich text (bold, italic, underline, bullets; see
     /// [`crate::freeform::write_rich`]).
     pub text: String,
     /// A picture or QR code beside the words, relative to the library. With
-    /// no title or words, it fills a slide of its own.
+    /// no words, it fills a slide of its own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub picture: Option<String>,
 }
@@ -55,6 +59,21 @@ pub struct Announcement {
 impl Announcement {
     fn has_words(&self) -> bool {
         !self.title.trim().is_empty() || !rich_to_plain(&self.text).trim().is_empty()
+    }
+
+    /// Moves an old separate title to the start of the words, in bold.
+    fn fold_title(&mut self) {
+        let title = std::mem::take(&mut self.title);
+        let title = title.trim();
+        if title.is_empty() {
+            return;
+        }
+        let bold = format!("**{}**", plain_to_rich(title));
+        self.text = if rich_to_plain(&self.text).trim().is_empty() {
+            bold
+        } else {
+            format!("{bold}\n{}", self.text.trim_start_matches('\n'))
+        };
     }
 
     fn picture(&self) -> Option<&str> {
@@ -114,6 +133,7 @@ impl AnnouncementList {
     fn fill_ids(&mut self) {
         let mut seen = std::collections::HashSet::new();
         for a in &mut self.announcements {
+            a.fold_title();
             if a.id.is_empty() || !seen.insert(a.id.clone()) {
                 a.id = new_id();
                 seen.insert(a.id.clone());
@@ -181,7 +201,7 @@ pub fn needed_files(dir: &Path, look: &Look) -> Vec<String> {
 
 /// The announcements on freeform pages, as a list: each page's text boxes
 /// (top to bottom) become one announcement's words, and its first picture
-/// its picture. A first line that is all bold becomes the title.
+/// its picture.
 pub fn list_from_pages(set: &FreeformSet) -> AnnouncementList {
     let mut list = AnnouncementList::default();
     for page in &set.pages {
@@ -204,11 +224,10 @@ pub fn list_from_pages(set: &FreeformSet) -> AnnouncementList {
             LayerContent::Picture { path } => Some(path.clone()),
             _ => None,
         });
-        let (title, text) = split_title(&words);
         let a = Announcement {
             id: page.id.clone(),
-            title,
-            text,
+            title: String::new(),
+            text: words,
             picture,
         };
         if a.has_words() || a.picture().is_some() {
@@ -219,36 +238,14 @@ pub fn list_from_pages(set: &FreeformSet) -> AnnouncementList {
     list
 }
 
-/// A first line that is all bold (`**Potluck**`) as a plain title, and the
-/// rest; otherwise no title and all the words.
-fn split_title(rich: &str) -> (String, String) {
-    let mut lines = rich.lines();
-    let first = lines.next().unwrap_or("").trim();
-    let all_bold = first.len() > 4
-        && first.starts_with("**")
-        && first.ends_with("**")
-        && !first.ends_with("\\**")
-        && !first[2..first.len() - 2].contains("**");
-    if !all_bold {
-        return (String::new(), rich.to_string());
-    }
-    let rest: Vec<&str> = lines.collect();
-    let rest = rest.join("\n");
-    (
-        rich_to_plain(first).trim().to_string(),
-        rest.trim_matches('\n').to_string(),
-    )
-}
-
 /// One announcement, or a part of one too tall for a slide, ready to lay
 /// out.
 #[derive(Debug, Clone)]
 struct Block {
-    title: Option<String>,
     /// Rich text lines.
     body: Vec<String>,
     picture: Option<String>,
-    /// The first block's label (its title or first words).
+    /// The announcement's label (its first words).
     name: String,
 }
 
@@ -258,13 +255,18 @@ struct Measure<'a> {
 }
 
 impl Measure<'_> {
+    /// Width of the box a picture or QR code sits in: half the area, less
+    /// half the gap between it and the words.
+    fn picture_width(&self) -> u32 {
+        (self.look.area.width - PICTURE_GAP) / 2
+    }
+
     /// Width the words get, in px on the stage, with or without a picture.
     fn text_width(&self, picture: bool) -> u32 {
-        let l = self.look;
         if picture {
-            l.area.width - l.picture_width - PICTURE_GAP
+            self.look.area.width - self.picture_width() - PICTURE_GAP
         } else {
-            l.area.width
+            self.look.area.width
         }
     }
 
@@ -292,17 +294,6 @@ impl Measure<'_> {
         (count as f64 * size_f * LINE_HEIGHT).ceil() as u32
     }
 
-    fn title_height(&self, b: &Block) -> u32 {
-        match &b.title {
-            Some(t) => self.lines_height(
-                &[plain_to_rich(t)],
-                self.look.title_size,
-                self.text_width(b.picture.is_some()),
-            ),
-            None => 0,
-        }
-    }
-
     fn body_height(&self, b: &Block) -> u32 {
         if b.body.is_empty() {
             0
@@ -315,12 +306,13 @@ impl Measure<'_> {
         }
     }
 
-    /// The whole block's height: its words, or its picture if that is taller
-    /// (a picture box is at least as tall as it is wide, up to the area).
+    /// The whole block's height: its words, or its picture's box if that is
+    /// taller. The box is as tall as a 16:9 picture of its width, so a photo
+    /// or QR code shows big, and never taller than the area.
     fn height(&self, b: &Block) -> u32 {
-        let words = self.title_height(b) + self.body_height(b);
+        let words = self.body_height(b);
         match b.picture {
-            Some(_) => words.max(self.look.picture_width.min(self.look.area.height)),
+            Some(_) => words.max((self.picture_width() * 9 / 16).min(self.look.area.height)),
             None => words,
         }
     }
@@ -347,16 +339,16 @@ fn body_lines(text: &str) -> Vec<String> {
 
 /// The name a block is known by in the slide list.
 fn name_of(a: &Announcement) -> String {
-    let title = a.title.trim();
-    let name = if title.is_empty() {
-        rich_to_plain(&a.text)
-            .lines()
-            .map(str::trim)
-            .find(|l| !l.is_empty())
-            .unwrap_or("Picture")
-            .to_string()
-    } else {
-        title.to_string()
+    let name = rich_to_plain(&a.text)
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("Picture")
+        .to_string();
+    // "Potluck: bring a dish" is known as "Potluck".
+    let name = match name.split_once(':') {
+        Some((label, _)) if !label.trim().is_empty() => label.trim().to_string(),
+        _ => name,
     };
     short(&name, 40)
 }
@@ -378,7 +370,7 @@ enum Planned {
 
 /// Shares the announcements out between slides: in order, as many on each
 /// as fit in the template's area. One too tall for a whole slide is split
-/// between its lines (the title stays with the first part); a single line
+/// between its lines; a single line
 /// taller than the area is left on a slide of its own and runs off it.
 fn plan(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<Planned> {
     let m = Measure { look };
@@ -401,9 +393,7 @@ fn plan(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<Planned> {
             }
             continue;
         }
-        let title = Some(a.title.trim().to_string()).filter(|t| !t.is_empty());
         let block = Block {
-            title,
             body: body_lines(&a.text),
             picture,
             name: name_of(a),
@@ -447,7 +437,6 @@ fn split_block(m: &Measure, block: Block, room: u32) -> Vec<Block> {
         } else {
             parts.push(part.clone());
             part = Block {
-                title: None,
                 body: vec![line.clone()],
                 picture: None,
                 name: block.name.clone(),
@@ -459,8 +448,9 @@ fn split_block(m: &Measure, block: Block, room: u32) -> Vec<Block> {
 }
 
 /// The pages for the announcements, each with its label ("Announcements 1:
-/// Potluck, Prayer meeting"). Pages with words use the announcements
-/// background ([`PageBackground::Usual`]); a picture alone is on black.
+/// Potluck, Prayer meeting"). Every page uses the announcements background
+/// ([`PageBackground::Usual`]), which shows around a picture alone when it
+/// doesn't fill the screen.
 pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(String, FreeformPage)> {
     let look = look.checked();
     let m = Measure { look: &look };
@@ -468,6 +458,7 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
     let mut out = Vec::new();
     for (n, planned) in plan(list, &look).into_iter().enumerate() {
         let mut page = FreeformPage::blank();
+        page.background = PageBackground::Usual;
         let label = match planned {
             Planned::Picture { path } => {
                 page.layers.push(Layer {
@@ -482,7 +473,6 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
                 format!("Announcements {}: picture", n + 1)
             }
             Planned::Words(blocks) => {
-                page.background = PageBackground::Usual;
                 let heights: Vec<u32> = blocks.iter().map(|b| m.height(b)).collect();
                 let total: u32 = heights.iter().sum::<u32>() + look.gap * (blocks.len() as u32 - 1);
                 let spare = area.height.saturating_sub(total);
@@ -498,57 +488,34 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
                         names.push(b.name.clone());
                     }
                     let width = m.text_width(b.picture.is_some());
-                    let text_layer = |text: String, y: i32, height: u32, size: u32, bold: bool| {
-                        let color = if bold {
-                            look.title_color.clone()
-                        } else {
-                            look.color.clone()
-                        };
-                        Layer {
+                    if !b.body.is_empty() {
+                        page.layers.push(Layer {
                             id: new_id(),
                             x: area.x,
                             y,
                             width,
-                            height: height.max(size),
+                            height: m.body_height(b).max(look.text_size),
                             opacity: 100,
                             content: LayerContent::Text {
-                                text,
+                                text: b.body.join("\n"),
                                 font: look.font.clone(),
-                                color,
-                                bold,
+                                color: look.color.clone(),
+                                bold: false,
                                 italic: false,
                                 align: look.align,
                                 vertical: Vertical::Top,
                                 shadow: look.shadow,
-                                size,
+                                size: look.text_size,
                             },
-                        }
-                    };
-                    let title_h = m.title_height(b);
-                    if let Some(t) = &b.title {
-                        page.layers.push(text_layer(
-                            plain_to_rich(t),
-                            y,
-                            title_h,
-                            look.title_size,
-                            true,
-                        ));
-                    }
-                    if !b.body.is_empty() {
-                        page.layers.push(text_layer(
-                            b.body.join("\n"),
-                            y + title_h as i32,
-                            m.body_height(b),
-                            look.text_size,
-                            false,
-                        ));
+                        });
                     }
                     if let Some(path) = &b.picture {
+                        let pw = m.picture_width();
                         page.layers.push(Layer {
                             id: new_id(),
-                            x: area.x + (area.width - look.picture_width) as i32,
+                            x: area.x + (area.width - pw) as i32,
                             y,
-                            width: look.picture_width,
+                            width: pw,
                             height: *h,
                             opacity: 100,
                             content: LayerContent::Picture { path: path.clone() },
@@ -609,10 +576,10 @@ mod tests {
     use super::*;
     use crate::announcements::{save_pages, PAGES_FILE};
 
-    fn one(title: &str, text: &str, picture: Option<&str>) -> Announcement {
+    fn one(text: &str, picture: Option<&str>) -> Announcement {
         Announcement {
             id: String::new(),
-            title: title.into(),
+            title: String::new(),
             text: text.into(),
             picture: picture.map(str::to_string),
         }
@@ -636,12 +603,12 @@ mod tests {
     }
 
     #[test]
-    fn short_announcements_share_a_slide_with_bold_titles() {
+    fn short_announcements_share_a_slide_each_in_one_box() {
         let look = AnnouncementLook::default();
         let l = list(vec![
-            one("Potluck", "After church, **everyone** welcome.", None),
-            one("Prayer meeting", "Wednesday at 7 pm.", None),
-            one("", "   ", None),
+            one("**Potluck:** after church, *everyone* welcome.", None),
+            one("**Prayer meeting**\nWednesday at 7 pm.", None),
+            one("   ", None),
         ]);
         let pages = list_pages(&l, &look);
         assert_eq!(pages.len(), 1, "the empty one is left out");
@@ -651,25 +618,37 @@ mod tests {
         assert_eq!(
             texts(page),
             [
-                "Potluck",
-                "After church, **everyone** welcome.",
-                "Prayer meeting",
-                "Wednesday at 7 pm."
+                "**Potluck:** after church, *everyone* welcome.",
+                "**Prayer meeting**\nWednesday at 7 pm.",
             ]
         );
         let LayerContent::Text { bold, size, .. } = &page.layers[0].content else {
             panic!()
         };
-        assert!(*bold);
-        assert_eq!(*size, look.title_size);
-        let LayerContent::Text { bold, size, .. } = &page.layers[1].content else {
-            panic!()
-        };
-        assert!(!*bold);
+        assert!(!*bold, "only the words made bold are bold");
         assert_eq!(*size, look.text_size);
         // The second announcement is below the first, with the gap between.
-        assert!(page.layers[2].y >= page.layers[1].y + page.layers[1].height as i32);
+        assert!(page.layers[1].y >= page.layers[0].y + (page.layers[0].height + look.gap) as i32);
         assert!(words_fit(page, &look));
+    }
+
+    #[test]
+    fn an_old_title_moves_into_the_words_in_bold() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join(LIST_FILE);
+        std::fs::write(
+            &path,
+            r#"{"announcements":[{"id":"a","title":"Potluck","text":"After church."},{"id":"b","title":"Choir","text":""}]}"#,
+        )
+        .unwrap();
+        let l = AnnouncementList::load(&path).unwrap().unwrap();
+        assert_eq!(l.announcements[0].title, "");
+        assert_eq!(l.announcements[0].text, "**Potluck**\nAfter church.");
+        assert_eq!(l.announcements[1].text, "**Choir**");
+        l.save(&path).unwrap();
+        assert!(!std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("\"title\""));
     }
 
     #[test]
@@ -678,7 +657,7 @@ mod tests {
         let words = "Pathfinders meet on Sunday at the church hall. Bring a packed lunch, water and shoes for walking.";
         let l = list(
             (1..=9)
-                .map(|n| one(&format!("Item {n}"), words, None))
+                .map(|n| one(&format!("Item {n}\n{words}"), None))
                 .collect(),
         );
         let pages = list_pages(&l, &look);
@@ -687,8 +666,8 @@ mod tests {
         for (_, page) in &pages {
             assert!(words_fit(page, &look));
             for t in texts(page) {
-                if t.starts_with("Item") {
-                    seen.push(t);
+                if let Some(first) = t.lines().next().filter(|l| l.starts_with("Item")) {
+                    seen.push(first.to_string());
                 }
             }
         }
@@ -697,16 +676,15 @@ mod tests {
     }
 
     #[test]
-    fn a_picture_sits_beside_the_words_and_a_picture_alone_fills_the_screen() {
+    fn a_picture_takes_half_the_width_and_a_picture_alone_fills_the_screen() {
         let look = AnnouncementLook::default();
         let l = list(vec![
             one(
-                "Bake sale",
-                "Sign up with the QR code.",
+                "**Bake sale**\nSign up with the QR code.",
                 Some("announcements/qr.png"),
             ),
-            one("", "", Some("announcements/poster.jpg")),
-            one("Choir", "Practice on Friday.", None),
+            one("", Some("announcements/poster.jpg")),
+            one("**Choir**\nPractice on Friday.", None),
         ]);
         let pages = list_pages(&l, &look);
         assert_eq!(pages.len(), 3, "the poster splits the others");
@@ -716,16 +694,22 @@ mod tests {
             .iter()
             .find(|l| matches!(l.content, LayerContent::Picture { .. }))
             .unwrap();
-        assert_eq!(pic.width, look.picture_width);
+        assert_eq!(pic.width, (look.area.width - PICTURE_GAP) / 2);
+        assert!(pic.height >= pic.width * 9 / 16, "tall enough for a photo");
         assert_eq!(
             pic.x + pic.width as i32,
             look.area.x + look.area.width as i32
         );
         let words = &page.layers[0];
+        assert_eq!(words.width, pic.width, "the words get the other half");
         assert!(words.x + (words.width as i32) <= pic.x);
         let (label, poster) = &pages[1];
         assert_eq!(label, "Announcements 2: picture");
-        assert_eq!(poster.background, PageBackground::default());
+        assert_eq!(
+            poster.background,
+            PageBackground::Usual,
+            "the background shows around it"
+        );
         assert_eq!(poster.layers.len(), 1);
         assert_eq!(
             (
@@ -742,11 +726,15 @@ mod tests {
     fn one_too_long_for_a_slide_is_split_between_its_lines() {
         let look = AnnouncementLook::default();
         let lines: Vec<String> = (1..=30).map(|n| format!("Line {n} of the news")).collect();
-        let l = list(vec![one("Long news", &lines.join("\n"), None)]);
+        let l = list(vec![one(
+            &format!("**Long news**\n{}", lines.join("\n")),
+            None,
+        )]);
         let pages = list_pages(&l, &look);
         assert!(pages.len() > 1);
-        assert_eq!(texts(&pages[0].1)[0], "Long news");
-        assert!(!texts(&pages[1].1).contains(&"Long news".to_string()));
+        assert!(texts(&pages[0].1)[0].starts_with("**Long news**"));
+        assert!(!texts(&pages[1].1)[0].contains("Long news"));
+        assert!(pages[1].0.ends_with("Long news"), "{}", pages[1].0);
         for (label, page) in &pages {
             assert!(words_fit(page, &look), "{label}");
         }
@@ -762,7 +750,7 @@ mod tests {
     #[test]
     fn the_template_places_the_block_up_and_down() {
         let mut look = AnnouncementLook::default();
-        let l = list(vec![one("Potluck", "After church.", None)]);
+        let l = list(vec![one("**Potluck**\nAfter church.", None)]);
         let top = list_pages(&l, &look)[0].1.layers[0].y;
         assert_eq!(top, look.area.y);
         look.vertical = Vertical::Middle;
@@ -778,8 +766,8 @@ mod tests {
     #[test]
     fn slides_use_the_announcements_background_and_full_paths() {
         let l = list(vec![
-            one("Potluck", "After church.", Some("pictures/food.jpg")),
-            one("", "", Some("pictures/poster.jpg")),
+            one("**Potluck:** after church.", Some("pictures/food.jpg")),
+            one("", Some("pictures/poster.jpg")),
         ]);
         let resolve = |p: &str| Some(format!("/lib/{p}"));
         let p = list_slides(
@@ -865,16 +853,16 @@ mod tests {
         let l = load_list(&dir, &style).unwrap();
         assert_eq!(l.announcements.len(), 1, "the empty page is left out");
         let a = &l.announcements[0];
-        assert_eq!(a.title, "Potluck");
-        assert_eq!(a.text, "After church.");
+        assert_eq!(a.title, "");
+        assert_eq!(a.text, "**Potluck**\nAfter church.");
         assert_eq!(a.picture.as_deref(), Some("freeform/pictures/food.jpg"));
         assert!(!dir.join(LIST_FILE).exists());
         let before = std::fs::read_to_string(dir.join(PAGES_FILE)).unwrap();
         let mut changed = l.clone();
-        changed.announcements[0].title = "Church potluck".into();
+        changed.announcements[0].text = "**Church potluck**".into();
         save_list(&dir, &changed).unwrap();
         let back = load_list(&dir, &style).unwrap();
-        assert_eq!(back.announcements[0].title, "Church potluck");
+        assert_eq!(back.announcements[0].text, "**Church potluck**");
         let raw = std::fs::read_to_string(dir.join(LIST_FILE)).unwrap();
         assert!(raw.contains("\"format\": \"remnantscreens-announcement-list\""));
         assert_eq!(
@@ -885,25 +873,12 @@ mod tests {
     }
 
     #[test]
-    fn a_title_comes_only_from_a_wholly_bold_first_line() {
-        assert_eq!(
-            split_title("**Potluck**\nAfter church"),
-            ("Potluck".into(), "After church".into())
-        );
-        assert_eq!(
-            split_title("**Potluck** after church"),
-            (String::new(), "**Potluck** after church".into())
-        );
-        assert_eq!(split_title("Plain"), (String::new(), "Plain".into()));
-    }
-
-    #[test]
     fn needed_files_follow_the_chosen_style() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("announcements");
         save_list(
             &dir,
-            &list(vec![one("Bake sale", "", Some("announcements/qr.png"))]),
+            &list(vec![one("**Bake sale**", Some("announcements/qr.png"))]),
         )
         .unwrap();
         let mut look = Look::default();

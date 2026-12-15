@@ -240,7 +240,7 @@ export function announcementTemplate(look: Look, save: Save): HTMLElement {
     h(
       "p",
       { class: "hint" },
-      "Each announcement's title shows in bold above its words, and as many announcements as fit go on each slide. A picture or QR code sits beside the words; one with no words fills its own slide without stretching. The preview shows your first slide, or two made-up announcements while there are none.",
+      "Each announcement keeps its own bold, italic and underline, and as many announcements as fit go on each slide. A picture or QR code takes half the area's width beside the words; one with no words fills its own slide on the announcements background, without stretching. The preview shows your first slide, or two made-up announcements while there are none.",
     ),
     preview.host,
     h("p", { class: "hint" }, "Drag the dashed box to move the area the announcements fill, or its corner to resize it. Positions are in screen dots out of 1920 × 1080."),
@@ -269,13 +269,7 @@ export function announcementTemplate(look: Look, save: Save): HTMLElement {
     h(
       "div",
       { class: "row wrap text-style-row" },
-      h("label", { class: "inline" }, "Words ", colorInput(isColor(a.color) ? a.color : "#ffffff", (c) => set((x) => (x.color = c)))),
-      h(
-        "label",
-        { class: "inline" },
-        "Titles ",
-        colorInput(isColor(a.titleColor) ? a.titleColor : isColor(a.color) ? a.color : "#ffffff", (c) => set((x) => (x.titleColor = c))),
-      ),
+      h("label", { class: "inline" }, "Color ", colorInput(isColor(a.color) ? a.color : "#ffffff", (c) => set((x) => (x.color = c)))),
       h("label", { class: "inline" }, "Line up ", select(ALIGN_NAMES, a.align, (v) => set((x) => (x.align = v)))),
       h("label", { class: "inline" }, "Up and down ", select(VERTICAL_NAMES, a.vertical, (v) => set((x) => (x.vertical = v)))),
       check("Shadow behind the words", a.shadow, (on) => set((x) => (x.shadow = on))),
@@ -283,13 +277,7 @@ export function announcementTemplate(look: Look, save: Save): HTMLElement {
     h(
       "div",
       { class: "row wrap text-style-row" },
-      sizeRow("Title size", a.titleSize, (px) => set((x) => (x.titleSize = px))),
-      sizeRow("Words size", a.textSize, (px) => set((x) => (x.textSize = px))),
-    ),
-    h(
-      "div",
-      { class: "row wrap text-style-row" },
-      h("label", { class: "inline" }, "Picture or QR code width ", numberInput(a.pictureWidth, (v) => set((x) => (x.pictureWidth = clamp(v, 80, 960)))), " dots"),
+      sizeRow("Size", a.textSize, (px) => set((x) => (x.textSize = px))),
       h("label", { class: "inline" }, "Space between announcements ", numberInput(a.gap, (v) => set((x) => (x.gap = clamp(v, 0, 400)))), " dots"),
     ),
   );
@@ -447,7 +435,19 @@ export function sermonTemplate(look: Look, save: Save): HTMLElement {
             }),
         ),
       ),
-      check("Show the default slide's logo", s.showLogo, (on) => set((x) => (x.showLogo = on))),
+    ),
+    h(
+      "div",
+      { class: "row wrap text-style-row" },
+      h("strong", {}, "From the default slide"),
+      check("Logo", s.showLogo, (on) => set((x) => (x.showLogo = on))),
+      check("Heading", s.showHeading ?? false, (on) => set((x) => (x.showHeading = on))),
+      check("Wording", s.showWording ?? false, (on) => set((x) => (x.showWording = on))),
+    ),
+    h(
+      "p",
+      { class: "hint" },
+      "Ticked parts show where the default slide puts them, and change when it changes. Move the title and speaker so they don't sit on top of them.",
     ),
   );
 }

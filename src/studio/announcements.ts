@@ -140,7 +140,7 @@ function pictureRow(a: Announcement): HTMLElement {
         "button",
         {
           class: "btn small",
-          title: "Add a picture or QR code beside the words. With no title or words, the picture fills a slide of its own.",
+          title: "Add a picture or QR code beside the words. With no words, the picture fills a slide of its own.",
           onclick: (e: Event) => void choose(e.currentTarget as HTMLElement),
         },
         "+ Picture or QR code ▾",
@@ -176,24 +176,13 @@ function card(a: Announcement, i: number, all: Announcement[]): HTMLElement {
     all.splice(to, 0, moved!);
     reshaped();
   };
-  const title = h("input", {
-    type: "text",
-    class: "announcement-title",
-    placeholder: "Title (shown bold), e.g. Potluck",
-    value: a.title,
-    oninput: (e: Event) => {
-      a.title = (e.target as HTMLInputElement).value;
-      changed();
-    },
-  });
   return h(
     "div",
     { class: "card announcement" },
     h(
       "div",
       { class: "card-head" },
-      h("strong", {}, `${i + 1}`),
-      title,
+      h("strong", { class: "announcement-number" }, `${i + 1}`),
       h("button", { class: "btn small", title: "Move earlier", disabled: i === 0, onclick: () => move(-1) }, "↑"),
       h("button", { class: "btn small", title: "Move later", disabled: i === all.length - 1, onclick: () => move(1) }, "↓"),
       h(
@@ -233,10 +222,10 @@ function drawEditor() {
         {
           class: "btn small primary",
           onclick: () => {
-            all.push({ id: newId(), title: "", text: "" });
+            all.push({ id: newId(), text: "" });
             reshaped();
-            const titles = editorPane.querySelectorAll<HTMLInputElement>(".announcement-title");
-            titles[titles.length - 1]?.focus();
+            const boxes = editorPane.querySelectorAll<HTMLElement>(".announcement .rich-edit");
+            boxes[boxes.length - 1]?.focus();
           },
         },
         "+ Add announcement",
@@ -245,7 +234,7 @@ function drawEditor() {
     h(
       "p",
       { class: "hint" },
-      "Type each announcement: a title and its words. Add a picture or QR code to sit beside it; a picture with no words fills a slide of its own. The app fits as many as it can on each slide, in this order. Change the template in Settings → Slide template formats → Announcements.",
+      "Type each announcement in its own box, starting with its name in bold (the B button), like Potluck: after church. Add a picture or QR code to sit beside it; a picture with no words fills a slide of its own. The app fits as many as it can on each slide, in this order. Change the template in Settings → Slide template formats → Announcements.",
     ),
     ...all.map((a, i) => card(a, i, all)),
     ...(all.length === 0 ? [h("p", { class: "muted" }, "No announcements yet.")] : []),

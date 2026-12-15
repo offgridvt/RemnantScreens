@@ -239,12 +239,12 @@ Readings are passages from books that you copy from a website and paste into the
 ### Announcements
 
 1. Click the **Announcements** tab. Each announcement is one card in the list on the left.
-2. Click **+ Add announcement** for a new one. Type its **title** in the top box (it shows in bold), then its words in the box under it. Select words and press **Ctrl+B / Ctrl+I / Ctrl+U** (⌘B / ⌘I / ⌘U on a Mac), or the **B**, **I** and **U** buttons, for bold, italic and underline; **• List** starts a bulleted list.
-3. To add a picture or QR code beside the words, click **+ Picture or QR code ▾**: **From the Media tab…** uses a picture already in the Media tab, and **From this computer…** picks a file (save a QR code as a picture first). **Change ▾** swaps it and **Remove picture** takes it off. An announcement with a picture and no title or words fills a slide of its own, without stretching, which suits a flyer.
+2. Click **+ Add announcement** for a new one and type it in its box. Start with its name in bold (for example **Potluck:** then the details). Select words and press **Ctrl+B / Ctrl+I / Ctrl+U** (⌘B / ⌘I / ⌘U on a Mac), or the **B**, **I** and **U** buttons, for bold, italic and underline; **• List** starts a bulleted list.
+3. To add a picture or QR code beside the words, click **+ Picture or QR code ▾**: **From the Media tab…** uses a picture already in the Media tab, and **From this computer…** picks a file (save a QR code as a picture first). **Change ▾** swaps it and **Remove picture** takes it off. The picture takes about half the slide's width, with the words in the other half. An announcement with a picture and no words fills a slide of its own on the announcements background, without stretching, which suits a flyer.
 4. **↑** and **↓** change the order, and **✕** deletes an announcement. Everything is saved as you type.
 5. The slides show on the right as you type. The app puts as many announcements on each slide as fit, in order; a very long one goes over two slides. Click a slide to look at it, or double-click it to show it now.
 
-The slides show in the schedule's *Announcements* part. Take old announcements off each week. The look of every announcement (the font, colors, sizes, where they go on the screen, the picture width) is set once in **Settings → Slide template formats → Slide styles → Announcements**, with a preview.
+The slides show in the schedule's *Announcements* part. Take old announcements off each week. The look of every announcement (the font, color, size and where they go on the screen) is set once in **Settings → Slide template formats → Slide styles → Announcements**, with a preview.
 
 **Laying out pages by hand.** To make each announcement a page of its own, laid out like a freeform slide, set **Announcements are** to **Freeform pages, laid out by hand** in that same place. The Announcements tab then shows pages:
 
@@ -301,7 +301,7 @@ The remote control lets someone else, such as the speaker, move the slides from 
 2. Connect the phone to the **same Wi-Fi** as the computer.
 3. Open the remote page on the phone, either:
    - with the bookmark saved last time; or
-   - by clicking the address at the bottom of the window (or **Show QR code** in Settings) and pointing the phone's camera at the QR code; or
+   - by clicking the address at the bottom of the window (or **Show QR code** in Settings) and pointing the phone's camera at the QR code, which signs it in without the PIN; or
    - by typing the address into the phone's browser, entering the **PIN** and tapping **Connect**.
 4. Give the phone to the speaker and show them:
    - **Next ▶** and **◀ Previous** move the slides;

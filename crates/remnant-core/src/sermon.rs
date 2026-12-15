@@ -1,8 +1,8 @@
 //! The sermon slide: the sermon's title and the speaker's name, on the
 //! sermon template from Settings → Slide template formats → Sermon.
 //!
-//! The standard template is the default slide (its photo, and its logo if
-//! wanted) with the title and speaker where [`SermonLook`] puts them, in the
+//! The standard template is the default slide (its photo, and its logo,
+//! heading and wording if wanted) with the title and speaker where [`SermonLook`] puts them, in the
 //! default slide's font and color unless the template has its own. A church
 //! that wants more can make the template a freeform page instead
 //! (`settings/sermon.rsfree`), with `[Sermon title]` and `[Speaker]` typed
@@ -107,9 +107,10 @@ fn words_layer(
     }
 }
 
-/// The page for the standard template: built on the default slide, with
-/// its heading and wording hidden (and its logo, if the template says so),
-/// and the title and speaker on top. An empty title or speaker is left out.
+/// The page for the standard template: built on the default slide, showing
+/// the default slide's logo, heading and wording where it puts them, each
+/// only if the template says so, and the title and speaker on top. An empty
+/// title or speaker is left out.
 pub fn standard_page(look: &Look, title: &str, speaker: &str) -> FreeformPage {
     let s: &SermonLook = &look.sermon_look;
     let (font, color, speaker_color, shadow) = words_look(look);
@@ -118,14 +119,17 @@ pub fn standard_page(look: &Look, title: &str, speaker: &str) -> FreeformPage {
         Some(path) => PageBackground::file(path),
         None => PageBackground::DefaultSlide,
     };
-    page.base = Some(SlideBase {
-        logo: if s.show_logo {
+    fn part<P>(show: bool) -> BasePart<P> {
+        if show {
             BasePart::Follow
         } else {
             BasePart::Hidden
-        },
-        heading: BasePart::Hidden,
-        wording: BasePart::Hidden,
+        }
+    }
+    page.base = Some(SlideBase {
+        logo: part(s.show_logo),
+        heading: part(s.show_heading),
+        wording: part(s.show_wording),
         shown: None,
     });
     let title = title.trim();
@@ -346,6 +350,8 @@ mod tests {
             align: Align::Left,
         };
         s.show_logo = false;
+        s.show_heading = true;
+        s.show_wording = true;
         s.color = "#112233".into();
         s.speaker_color = "#445566".into();
         s.font = Some(FontChoice::Serif);
@@ -356,7 +362,10 @@ mod tests {
             page.background,
             PageBackground::file("backgrounds/Sermon.jpg")
         );
-        assert_eq!(page.base.as_ref().unwrap().logo, BasePart::Hidden);
+        let base = page.base.as_ref().unwrap();
+        assert_eq!(base.logo, BasePart::Hidden);
+        assert_eq!(base.heading, BasePart::Follow, "the heading can be shown");
+        assert_eq!(base.wording, BasePart::Follow, "the wording can be shown");
         assert_eq!(page.layers.len(), 1, "no speaker, no speaker box");
         let l = &page.layers[0];
         assert_eq!((l.x, l.y, l.width), (100, 200, 900));

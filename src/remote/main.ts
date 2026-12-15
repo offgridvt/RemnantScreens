@@ -75,7 +75,7 @@ const signIn = h(
     },
   },
   h("h1", {}, "RemnantScreens remote"),
-  h("p", { class: "hint" }, "Enter the PIN shown at the bottom of the RemnantScreens window, or in Settings → During the service → Remote control."),
+  h("p", { class: "hint" }, "Enter the PIN shown at the bottom of the RemnantScreens window, or in Settings → Remote control."),
   pinInput,
   h("button", { class: "btn primary big", type: "submit" }, "Connect"),
   pinMessage,
@@ -274,15 +274,22 @@ document.addEventListener("visibilitychange", () => {
 const pinFromLink = new URLSearchParams(location.hash.slice(1)).get("pin");
 if (pinFromLink !== null) history.replaceState(null, "", location.pathname + location.search);
 
+/** The sign-in, filled in and sent at once when the QR code gave the PIN. */
+function signInFromLink() {
+  showSignIn();
+  if (pinFromLink) {
+    pinInput.value = pinFromLink;
+    void login();
+  }
+}
+
 // Start: already signed in if the cookie is still good, else sign in with
-// the PIN from the QR code, else ask for it.
+// the PIN from the QR code, else ask for it. A phone that isn't signed in
+// gets "401", which call() turns into SignedOut, so the QR code's PIN is
+// used on that path too.
 call("/api/state")
   .then((r) => {
     if (r.ok) return showRemote();
-    showSignIn();
-    if (pinFromLink) {
-      pinInput.value = pinFromLink;
-      void login();
-    }
+    signInFromLink();
   })
-  .catch(() => showSignIn());
+  .catch(() => signInFromLink());
