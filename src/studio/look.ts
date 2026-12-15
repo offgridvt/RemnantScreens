@@ -343,7 +343,7 @@ function styleBody(kind: StyleKind): (HTMLElement | false)[] {
         h(
           "p",
           { class: "hint" },
-          "The slide with the sermon's title and the speaker. Add it to the order of service with the + Sermon button, and type each sermon's title and speaker on its part.",
+          "The slide with the sermon title and the speaker. Add it to the order of service with the + Sermon button, and type each sermon title and speaker on its part.",
         ),
         sermonStyleSelect(l, save),
         fileSetting("Background (none uses the season's photo)", "background", l.sermonLook.background, (x, v) => {

@@ -32,6 +32,7 @@ import { videoControls } from "./video-controls";
 import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
 import { remoteBadge, startRemoteBadge } from "./remote-settings";
+import { loadAutoFill } from "./auto-fill-settings";
 import { icon, type IconName } from "./icons";
 import "./studio.css";
 
@@ -357,6 +358,14 @@ void ctx.refresh().then(async () => {
 });
 checkSoon();
 startRemoteBadge();
+// Auto-compile is kept in the library: read it again when another library opens.
+let autoFillLibrary: string | null = null;
+ctx.onChange(() => {
+  const root = ctx.overview?.library?.path ?? null;
+  if (root === autoFillLibrary) return;
+  autoFillLibrary = root;
+  if (root) void loadAutoFill().then(() => ctx.changed());
+});
 // The freeform editor's "Change the default slide…" opens Settings → Slide template formats.
 window.addEventListener("remnant-open-settings", (e) => {
   showSettingsPage(String((e as CustomEvent).detail ?? "look"));

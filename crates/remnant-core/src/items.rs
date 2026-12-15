@@ -33,7 +33,7 @@ pub enum ItemRef {
     /// A reading (a passage from a book), by file name in the
     /// library's `writings/` folder.
     Writing { file: String },
-    /// The sermon's title and speaker, on the sermon template from Settings
+    /// The sermon title and speaker, on the sermon template from Settings
     /// (see [`crate::sermon`]). Typed into the schedule part.
     Sermon {
         #[serde(default)]

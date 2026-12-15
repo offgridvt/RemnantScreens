@@ -6,7 +6,7 @@
 // words and the space between announcements), with a preview of the first
 // announcement slide and a dashed box to drag for the area.
 //
-// Sermon: the slide with the sermon's title and the speaker. Standard
+// Sermon: the slide with the sermon title and the speaker. Standard
 // builds it on the default slide (its season's photo and logo) with a
 // dashed box for the title and one for the speaker, and its own font,
 // colors, bold and italic. Freeform opens the freeform editor on one page

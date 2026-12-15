@@ -28,6 +28,7 @@ import { draggable, dropTarget, type DragPayload, type DropHalf } from "./drag";
 import { Stage } from "../shared/render";
 import { emptyState, icon } from "./icons";
 import { closePack, initPacks, openPack, packSchedule, savePack, savePackAs } from "./pack";
+import { autoFillOn } from "./auto-fill-settings";
 
 const DEFAULT_SLIDE: ItemRef = { kind: "defaultSlide" };
 
@@ -624,7 +625,7 @@ function sermonFields(entry: ScheduleEntry, index: number): HTMLElement {
       onclick: (e: Event) => e.stopPropagation(),
       ondblclick: (e: Event) => e.stopPropagation(),
     },
-    field("Title", item.title, "The sermon's title", "title"),
+    field("Title", item.title, "The sermon title", "title"),
     field("Speaker", item.speaker, "Who is speaking", "speaker"),
     h("p", { class: "hint" }, "Its look is set in Settings → Slide template formats → Sermon."),
   );
@@ -642,6 +643,90 @@ function setEntry(s: Schedule, index: number, change: Partial<ScheduleEntry>) {
   if (!entry) return;
   Object.assign(entry, change);
   if (!entry.item) delete entry.item;
+}
+
+/** How an item reads in Auto fill's questions. */
+function describeItem(item: ItemRef | undefined, entryId?: string): string {
+  if (!item) return "nothing";
+  switch (item.kind) {
+    case "hymn":
+      return `hymn ${item.number}`;
+    case "passage":
+      return item.reference;
+    case "sermon":
+      return [item.title && `"${item.title}"`, item.speaker && `by ${item.speaker}`].filter(Boolean).join(" ") || "an empty sermon";
+    default:
+      return ctx.schedule?.entries.find((e) => e.id === entryId)?.description ?? "something else";
+  }
+}
+
+let autoFilling = false;
+
+/**
+ * Fills the open schedule from the bulletin sheet's column for its date
+ * (Settings → Auto-compile). A part that already holds something is
+ * replaced only if the operator says so, each time.
+ */
+async function autoFill(button: HTMLButtonElement) {
+  const view = ctx.schedule;
+  if (!view || autoFilling) return;
+  autoFilling = true;
+  button.disabled = true;
+  button.textContent = "Reading the sheet…";
+  try {
+    const plan = await api.autoFillPlan(view.schedule);
+    const take: typeof plan.parts = [];
+    for (const change of plan.parts) {
+      const empty =
+        !change.current || (change.current.kind === "sermon" && !change.current.title && !change.current.speaker);
+      if (
+        empty ||
+        (await ask(
+          `${change.label} has ${describeItem(change.current, change.entry)}. Replace it with ${describeItem(change.item)} from the sheet?`,
+          { title: "Auto fill", kind: "warning", okLabel: "Replace it", cancelLabel: "Keep it" },
+        ))
+      ) {
+        take.push(change);
+      }
+    }
+    let announcements = 0;
+    if (plan.announcements) {
+      const list = await api.getAnnouncementList();
+      const now = list.announcements.length;
+      const sheet = plan.announcements.length;
+      if (
+        now === 0 ||
+        (await ask(
+          `There ${now === 1 ? "is 1 announcement" : `are ${now} announcements`} already. Replace ${now === 1 ? "it" : "them"} with the ${sheet === 1 ? "1 announcement" : `${sheet} announcements`} from the sheet?`,
+          { title: "Auto fill", kind: "warning", okLabel: "Replace them", cancelLabel: "Keep them" },
+        ))
+      ) {
+        await api.saveAnnouncementList({ ...list, announcements: plan.announcements });
+        announcements = sheet;
+      }
+    }
+    if (take.length > 0 && ctx.schedule) {
+      await edit((s) => {
+        for (const change of take) {
+          const entry = s.entries.find((e) => e.id === change.entry);
+          if (entry) entry.item = change.item;
+        }
+      });
+    }
+    const done = [
+      take.length > 0 && `${take.length} ${take.length === 1 ? "part" : "parts"}`,
+      announcements > 0 && `${announcements} ${announcements === 1 ? "announcement" : "announcements"}`,
+    ].filter(Boolean);
+    const said = done.length > 0 ? `Auto fill filled ${done.join(" and ")} from the sheet.` : "Auto fill changed nothing.";
+    ctx.say([said, ...plan.notes].join(" "), plan.notes.length > 0 ? "error" : "ok");
+    if (announcements > 0) await ctx.refresh();
+  } catch (e) {
+    ctx.fail(e);
+  } finally {
+    autoFilling = false;
+    button.disabled = false;
+    button.textContent = "Auto fill";
+  }
 }
 
 function openSchedule(): HTMLElement {
@@ -668,6 +753,20 @@ function openSchedule(): HTMLElement {
             onclick: () => void packSchedule(),
           },
           "Pack…",
+        ),
+      !pack &&
+        !view.template &&
+        autoFillOn() &&
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: s.date
+              ? `Fill this schedule from the bulletin sheet's column for ${showDate(s.date)}`
+              : "This schedule has no date, so Auto fill can't tell which week to use",
+            onclick: (e: Event) => void autoFill(e.currentTarget as HTMLButtonElement),
+          },
+          "Auto fill",
         ),
       pack
         ? h("button", { class: "btn small", title: "Back to your library's schedules", onclick: () => void closePack() }, "Close pack")
@@ -758,7 +857,7 @@ function openSchedule(): HTMLElement {
         "button",
         {
           class: "btn",
-          title: "Add a slide with the sermon's title and the speaker, then type them on it",
+          title: "Add a slide with the sermon title and the speaker, then type them on it",
           onclick: async () => {
             await edit((x) => x.entries.push({ id: "", label: "Sermon", item: { kind: "sermon", title: "", speaker: "" } }));
             const entries = ctx.schedule?.schedule.entries ?? [];

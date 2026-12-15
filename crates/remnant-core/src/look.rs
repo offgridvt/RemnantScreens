@@ -22,7 +22,7 @@ pub enum ContentKind {
     Media,
     /// Readings, passages pasted from books (the Readings tab).
     Writings,
-    /// The sermon's title and speaker, on its own slide.
+    /// The sermon title and speaker, on its own slide.
     Sermon,
 }
 
@@ -656,7 +656,7 @@ pub struct Look {
     pub red_letters: RedLetters,
     /// How announcements are made and laid out.
     pub announcement_look: AnnouncementLook,
-    /// Where the sermon's title and speaker go, and how they look.
+    /// Where the sermon title and speaker go, and how they look.
     pub sermon_look: SermonLook,
 }
 
@@ -801,7 +801,7 @@ impl AnnouncementLook {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SermonStyle {
-    /// The default slide with the sermon's title and speaker placed as
+    /// The default slide with the sermon title and speaker placed as
     /// [`SermonLook`] says.
     #[default]
     Standard,
@@ -810,7 +810,7 @@ pub enum SermonStyle {
     Freeform,
 }
 
-/// The sermon template: the sermon's title and speaker on the default
+/// The sermon template: the sermon title and speaker on the default
 /// slide. Settings → Slide template formats → Sermon. Anything left empty
 /// follows the default slide.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

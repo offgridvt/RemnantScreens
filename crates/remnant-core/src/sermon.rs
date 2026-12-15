@@ -1,4 +1,4 @@
-//! The sermon slide: the sermon's title and the speaker's name, on the
+//! The sermon slide: the sermon title and the speaker's name, on the
 //! sermon template from Settings → Slide template formats → Sermon.
 //!
 //! The standard template is the default slide (its photo, and its logo,
@@ -22,7 +22,7 @@ use crate::slides::Presentation;
 /// The freeform sermon template, relative to the library.
 pub const TEMPLATE_FILE: &str = "settings/sermon.rsfree";
 
-/// Typed in a freeform template where the sermon's title goes.
+/// Typed in a freeform template where the sermon title goes.
 pub const TITLE_MARK: &str = "[Sermon title]";
 /// Typed in a freeform template where the speaker's name goes.
 pub const SPEAKER_MARK: &str = "[Speaker]";

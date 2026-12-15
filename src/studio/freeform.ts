@@ -340,7 +340,7 @@ function buildEditor() {
       "p",
       { class: "hint" },
       editingSermon
-        ? "Type [Sermon title] and [Speaker] in the text boxes where the sermon's title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go."
+        ? "Type [Sermon title] and [Speaker] in the text boxes where the sermon title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go."
         : "Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go.",
     ),
   );

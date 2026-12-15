@@ -20,6 +20,7 @@
 
 pub mod announcement_list;
 pub mod announcements;
+pub mod auto_fill;
 pub mod backup;
 pub mod bible;
 pub mod ccli;

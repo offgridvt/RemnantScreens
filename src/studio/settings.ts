@@ -1,10 +1,11 @@
-// The Settings tab, in six pages with a menu down the left:
+// The Settings tab, in seven pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
 //   Sanctuary screen: which display, and the test picture
 //   Slide template formats: the default slide, a group per slide style (its
 //     background, text formatting, credits, transition), the announcement
 //     and sermon templates, and fonts (look.ts)
 //   During the service: the Readings look-up page and the CCLI usage report
+//   Auto-compile: Auto fill from the church's bulletin sheet (auto-fill-settings.ts)
 //   Remote control: the phone remote, its address, QR code and PIN
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
@@ -16,17 +17,19 @@ import { searchHymns } from "./hymns";
 import { ccliSection } from "./ccli";
 import { lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
+import { autoFillSection } from "./auto-fill-settings";
 import { checkForUpdates } from "./updates";
 
 let lastImport: ImportReport | null = null;
 
 /** The pages of Settings, in the order of the menu on the left. */
-type SettingsPage = "library" | "screen" | "look" | "service" | "remote" | "help";
+type SettingsPage = "library" | "screen" | "look" | "service" | "autofill" | "remote" | "help";
 const PAGES: [SettingsPage, string][] = [
   ["library", "Library"],
   ["screen", "Sanctuary screen"],
   ["look", "Slide template formats"],
   ["service", "During the service"],
+  ["autofill", "Auto-compile"],
   ["remote", "Remote control"],
   ["help", "Help and updates"],
 ];
@@ -306,6 +309,7 @@ export function settingsTab(): HTMLElement {
         ),
       lib && ccliSection(),
     ],
+    autofill: () => (lib ? [autoFillSection()] : [needLibrary]),
     remote: () => [remoteSection()],
     help: () => [
       h(

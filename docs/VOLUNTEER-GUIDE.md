@@ -81,7 +81,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
 5. Add anything extra:
    - **Add picked item** adds the item you picked to the end.
    - **Add default slide** adds the default slide to the end.
-   - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon's title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
+   - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
    - **Add part** adds an empty part; type its name and press Enter.
    - Dragging an item onto the gap between two parts puts it there.
 6. Tidy up. Click a part to see its buttons:

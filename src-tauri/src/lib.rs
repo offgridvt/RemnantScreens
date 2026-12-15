@@ -14,6 +14,7 @@
 //! - `crash`: opt-in crash reports through Sentry.
 
 mod appearance;
+mod auto_fill;
 mod commands;
 mod content;
 mod crash;
@@ -141,6 +142,10 @@ pub fn run() {
             schedules::item_uses,
             schedules::close_schedule,
             schedules::get_schedule,
+            auto_fill::get_auto_fill,
+            auto_fill::save_auto_fill,
+            auto_fill::read_auto_fill_sheet,
+            auto_fill::auto_fill_plan,
             content::search_songs,
             content::get_song_text,
             content::save_song,

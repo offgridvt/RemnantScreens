@@ -582,6 +582,48 @@ export interface AnnouncementList {
   announcements: Announcement[];
 }
 
+/** What a row of the bulletin sheet fills (settings/auto-fill.json). */
+export type FillKind = "nothing" | "announcement" | "hymn" | "passage" | "sermonTitle" | "sermonSpeaker";
+
+export interface RowMapping {
+  /** The row's name in the sheet's first column. */
+  row: string;
+  fill: FillKind;
+  /** The schedule part it fills ("Opening hymn"); not for announcements. */
+  part?: string;
+}
+
+/** Settings → Auto-compile, kept in the library: settings/auto-fill.json. */
+export interface AutoFillSettings {
+  on: boolean;
+  /** The bulletin sheet's link. */
+  sheet: string;
+  /** A tab's name; empty for the tab the link opens on. */
+  tab?: string;
+  mappings: RowMapping[];
+}
+
+export interface SheetRows {
+  rows: RowMapping[];
+  /** The weeks found in the sheet's first row, YYYY-MM-DD. */
+  dates: string[];
+}
+
+export interface PartChange {
+  entry: string;
+  label: string;
+  current?: ItemRef;
+  /** Missing empties the part (a hymn number not in the hymnal). */
+  item?: ItemRef;
+}
+
+export interface FillPlan {
+  parts: PartChange[];
+  /** The week's announcements from the sheet; missing leaves them as they are. */
+  announcements?: Announcement[];
+  notes: string[];
+}
+
 /** How slides look: settings/look.json in the library. Paths are relative to the library. */
 export interface Look {
   defaultSlide: {
@@ -813,6 +855,10 @@ export const api = {
   /** The new-style announcements (they start from the pages when none are saved yet). */
   getAnnouncementList: () => invoke<AnnouncementList>("get_announcement_list"),
   saveAnnouncementList: (list: AnnouncementList) => invoke<void>("save_announcement_list", { list }),
+  getAutoFill: () => invoke<AutoFillSettings>("get_auto_fill"),
+  saveAutoFill: (settings: AutoFillSettings) => invoke<void>("save_auto_fill", { settings }),
+  readAutoFillSheet: (settings: AutoFillSettings) => invoke<SheetRows>("read_auto_fill_sheet", { settings }),
+  autoFillPlan: (schedule: Schedule) => invoke<FillPlan>("auto_fill_plan", { schedule }),
   /** The freeform sermon template, or one to start from. */
   getSermonTemplate: () => invoke<FreeformSet>("get_sermon_template"),
   saveSermonTemplate: (set: FreeformSet) => invoke<void>("save_sermon_template", { set }),
