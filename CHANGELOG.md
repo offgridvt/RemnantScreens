@@ -8,6 +8,8 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+- The install and setup guide, the volunteer guide and the keyboard shortcuts (and so the wiki) are written for 0.6.0: each part's Go live button, a part's own words under Look, the steps for making and changing freeform slides, and what happens to a page when a picture or video it uses is deleted.
+
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
 
 ## 0.6.0 - 2026-12-14
