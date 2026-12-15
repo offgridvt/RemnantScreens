@@ -499,12 +499,11 @@ pub fn schedule_entries(inner: &Inner) -> Vec<ScheduleEntry> {
     if entries
         .iter()
         .any(|e| e.item == Some(ItemRef::Announcements))
+        && announcements_empty(&src)
     {
-        if announcements_empty(&src) {
-            for e in &mut entries {
-                if e.item == Some(ItemRef::Announcements) {
-                    e.item = None;
-                }
+        for e in &mut entries {
+            if e.item == Some(ItemRef::Announcements) {
+                e.item = None;
             }
         }
     }
