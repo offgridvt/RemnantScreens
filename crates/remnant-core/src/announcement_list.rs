@@ -468,8 +468,7 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
     let mut out = Vec::new();
     for (n, planned) in plan(list, &look).into_iter().enumerate() {
         let mut page = FreeformPage::blank();
-        let label;
-        match planned {
+        let label = match planned {
             Planned::Picture { path } => {
                 page.layers.push(Layer {
                     id: new_id(),
@@ -480,7 +479,7 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
                     opacity: 100,
                     content: LayerContent::Picture { path },
                 });
-                label = format!("Announcements {}: picture", n + 1);
+                format!("Announcements {}: picture", n + 1)
             }
             Planned::Words(blocks) => {
                 page.background = PageBackground::Usual;
@@ -557,12 +556,12 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
                     }
                     y += (*h + look.gap) as i32;
                 }
-                label = short(
+                short(
                     &format!("Announcements {}: {}", n + 1, names.join(", ")),
                     70,
-                );
+                )
             }
-        }
+        };
         out.push((label, page));
     }
     out
