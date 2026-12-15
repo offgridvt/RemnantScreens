@@ -5,7 +5,7 @@
 //   text box (bold, italic, underline, bullet points), with a picture or QR
 //   code beside it if wanted. The app lays them out on the announcements
 //   template, as many on each slide as fit; a picture with no words gets a
-//   slide of its own, filling the screen without being stretched.
+//   slide of its own, as big as fits without changing shape.
 // - Freeform pages: each page is one announcement, made in the same editor
 //   as freeform slides.
 //

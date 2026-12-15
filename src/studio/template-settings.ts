@@ -240,7 +240,7 @@ export function announcementTemplate(look: Look, save: Save): HTMLElement {
     h(
       "p",
       { class: "hint" },
-      "Each announcement keeps its own bold, italic and underline, and as many announcements as fit go on each slide. A picture or QR code takes half the area's width beside the words; one with no words fills its own slide on the announcements background, without stretching. The preview shows your first slide, or two made-up announcements while there are none.",
+      "Each announcement keeps its own bold, italic and underline, and as many announcements as fit go on each slide. A picture or QR code takes half the area's width beside the words; pictures grow to fill their space without being cropped or changing shape, and one with no words fills its own slide on the announcements background. The preview shows your first slide, or two made-up announcements while there are none.",
     ),
     preview.host,
     h("p", { class: "hint" }, "Drag the dashed box to move the area the announcements fill, or its corner to resize it. Positions are in screen dots out of 1920 × 1080."),

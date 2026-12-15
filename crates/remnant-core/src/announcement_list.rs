@@ -4,7 +4,7 @@
 //! out on the announcements template from Settings ([`AnnouncementLook`]),
 //! as many on each slide as fit. An announcement that is only a picture
 //! gets a slide of its own on the announcements background, the picture as
-//! big as the screen allows without being stretched.
+//! big as the screen allows without being cropped or changing shape.
 //!
 //! Kept in the library as `announcements/list.json`, next to the freeform
 //! announcement pages (`announcements/announcements.rsfree`), which are
@@ -245,6 +245,8 @@ struct Block {
     /// Rich text lines.
     body: Vec<String>,
     picture: Option<String>,
+    /// The picture's width and height, when its file could be read.
+    picture_size: Option<(u32, u32)>,
     /// The announcement's label (its first words).
     name: String,
 }
@@ -306,13 +308,21 @@ impl Measure<'_> {
         }
     }
 
+    /// The height of a picture's box: the picture's own shape at the box's
+    /// width (16:9 when its size is unknown), so it fills its half without
+    /// being cropped or changing shape, and never taller than the area.
+    fn picture_height(&self, b: &Block) -> u32 {
+        let pw = self.picture_width() as u64;
+        let (w, h) = b.picture_size.unwrap_or((16, 9));
+        ((pw * h as u64 / w.max(1) as u64) as u32).clamp(1, self.look.area.height)
+    }
+
     /// The whole block's height: its words, or its picture's box if that is
-    /// taller. The box is as tall as a 16:9 picture of its width, so a photo
-    /// or QR code shows big, and never taller than the area.
+    /// taller.
     fn height(&self, b: &Block) -> u32 {
         let words = self.body_height(b);
         match b.picture {
-            Some(_) => words.max((self.picture_width() * 9 / 16).min(self.look.area.height)),
+            Some(_) => words.max(self.picture_height(b)),
             None => words,
         }
     }
@@ -372,7 +382,7 @@ enum Planned {
 /// as fit in the template's area. One too tall for a whole slide is split
 /// between its lines; a single line
 /// taller than the area is left on a slide of its own and runs off it.
-fn plan(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<Planned> {
+fn plan(list: &AnnouncementList, look: &AnnouncementLook, size_of: SizeOf) -> Vec<Planned> {
     let m = Measure { look };
     let room = look.area.height;
     let mut slides = Vec::new();
@@ -395,6 +405,7 @@ fn plan(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<Planned> {
         }
         let block = Block {
             body: body_lines(&a.text),
+            picture_size: picture.as_deref().and_then(size_of),
             picture,
             name: name_of(a),
         };
@@ -439,6 +450,7 @@ fn split_block(m: &Measure, block: Block, room: u32) -> Vec<Block> {
             part = Block {
                 body: vec![line.clone()],
                 picture: None,
+                picture_size: None,
                 name: block.name.clone(),
             };
         }
@@ -447,16 +459,25 @@ fn split_block(m: &Measure, block: Block, room: u32) -> Vec<Block> {
     parts
 }
 
+/// Gives a picture's width and height from its library path, when known.
+pub type SizeOf<'a> = &'a dyn Fn(&str) -> Option<(u32, u32)>;
+
 /// The pages for the announcements, each with its label ("Announcements 1:
 /// Potluck, Prayer meeting"). Every page uses the announcements background
 /// ([`PageBackground::Usual`]), which shows around a picture alone when it
-/// doesn't fill the screen.
-pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(String, FreeformPage)> {
+/// doesn't fill the screen. Pictures grow or shrink to fill their box
+/// without being cropped or changing shape; `size_of` gives each picture's
+/// shape for the box beside the words.
+pub fn list_pages(
+    list: &AnnouncementList,
+    look: &AnnouncementLook,
+    size_of: SizeOf,
+) -> Vec<(String, FreeformPage)> {
     let look = look.checked();
     let m = Measure { look: &look };
     let area = look.area;
     let mut out = Vec::new();
-    for (n, planned) in plan(list, &look).into_iter().enumerate() {
+    for (n, planned) in plan(list, &look, size_of).into_iter().enumerate() {
         let mut page = FreeformPage::blank();
         page.background = PageBackground::Usual;
         let label = match planned {
@@ -516,7 +537,7 @@ pub fn list_pages(list: &AnnouncementList, look: &AnnouncementLook) -> Vec<(Stri
                             x: area.x + (area.width - pw) as i32,
                             y,
                             width: pw,
-                            height: *h,
+                            height: m.picture_height(b),
                             opacity: 100,
                             content: LayerContent::Picture { path: path.clone() },
                         });
@@ -542,7 +563,10 @@ pub fn list_slides(
     usual: Option<&str>,
     resolve: &dyn Fn(&str) -> Option<String>,
 ) -> Presentation {
-    let pages = list_pages(list, look);
+    let size_of = |relative: &str| {
+        resolve(relative).and_then(|full| crate::picture_size::picture_size(Path::new(&full)))
+    };
+    let pages = list_pages(list, look, &size_of);
     let mut set = FreeformSet::new(PAGES_TITLE);
     set.pages = pages.iter().map(|(_, p)| p.clone()).collect();
     set.use_background(usual);
@@ -585,6 +609,10 @@ mod tests {
         }
     }
 
+    fn no_sizes(_: &str) -> Option<(u32, u32)> {
+        None
+    }
+
     fn list(items: Vec<Announcement>) -> AnnouncementList {
         AnnouncementList {
             announcements: items,
@@ -610,7 +638,7 @@ mod tests {
             one("**Prayer meeting**\nWednesday at 7 pm.", None),
             one("   ", None),
         ]);
-        let pages = list_pages(&l, &look);
+        let pages = list_pages(&l, &look, &no_sizes);
         assert_eq!(pages.len(), 1, "the empty one is left out");
         let (label, page) = &pages[0];
         assert_eq!(label, "Announcements 1: Potluck, Prayer meeting");
@@ -660,7 +688,7 @@ mod tests {
                 .map(|n| one(&format!("Item {n}\n{words}"), None))
                 .collect(),
         );
-        let pages = list_pages(&l, &look);
+        let pages = list_pages(&l, &look, &no_sizes);
         assert!(pages.len() > 1 && pages.len() < 9, "{}", pages.len());
         let mut seen = Vec::new();
         for (_, page) in &pages {
@@ -686,7 +714,7 @@ mod tests {
             one("", Some("announcements/poster.jpg")),
             one("**Choir**\nPractice on Friday.", None),
         ]);
-        let pages = list_pages(&l, &look);
+        let pages = list_pages(&l, &look, &no_sizes);
         assert_eq!(pages.len(), 3, "the poster splits the others");
         let page = &pages[0].1;
         let pic = page
@@ -723,6 +751,34 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_box_takes_the_pictures_own_shape() {
+        let look = AnnouncementLook::default();
+        let l = list(vec![
+            one("**Square**", Some("qr.png")),
+            one("**Tall**", Some("tall.jpg")),
+        ]);
+        let sizes = |p: &str| match p {
+            "qr.png" => Some((300, 300)),
+            "tall.jpg" => Some((1000, 4000)),
+            _ => None,
+        };
+        let pages = list_pages(&l, &look, &sizes);
+        let pw = (look.area.width - PICTURE_GAP) / 2;
+        let boxes: Vec<(u32, u32)> = pages
+            .iter()
+            .flat_map(|(_, p)| &p.layers)
+            .filter(|l| matches!(l.content, LayerContent::Picture { .. }))
+            .map(|l| (l.width, l.height))
+            .collect();
+        assert_eq!(boxes[0], (pw, pw), "a square fills its half");
+        assert_eq!(
+            boxes[1],
+            (pw, look.area.height),
+            "a tall one is as tall as the area"
+        );
+    }
+
+    #[test]
     fn one_too_long_for_a_slide_is_split_between_its_lines() {
         let look = AnnouncementLook::default();
         let lines: Vec<String> = (1..=30).map(|n| format!("Line {n} of the news")).collect();
@@ -730,7 +786,7 @@ mod tests {
             &format!("**Long news**\n{}", lines.join("\n")),
             None,
         )]);
-        let pages = list_pages(&l, &look);
+        let pages = list_pages(&l, &look, &no_sizes);
         assert!(pages.len() > 1);
         assert!(texts(&pages[0].1)[0].starts_with("**Long news**"));
         assert!(!texts(&pages[1].1)[0].contains("Long news"));
@@ -751,13 +807,13 @@ mod tests {
     fn the_template_places_the_block_up_and_down() {
         let mut look = AnnouncementLook::default();
         let l = list(vec![one("**Potluck**\nAfter church.", None)]);
-        let top = list_pages(&l, &look)[0].1.layers[0].y;
+        let top = list_pages(&l, &look, &no_sizes)[0].1.layers[0].y;
         assert_eq!(top, look.area.y);
         look.vertical = Vertical::Middle;
-        let middle = list_pages(&l, &look)[0].1.layers[0].y;
+        let middle = list_pages(&l, &look, &no_sizes)[0].1.layers[0].y;
         assert!(middle > top);
         look.vertical = Vertical::Bottom;
-        let page = &list_pages(&l, &look)[0].1;
+        let page = &list_pages(&l, &look, &no_sizes)[0].1;
         let last = page.layers.last().unwrap();
         assert!(last.y + last.height as i32 <= look.area.y + look.area.height as i32);
         assert!(page.layers[0].y > middle);

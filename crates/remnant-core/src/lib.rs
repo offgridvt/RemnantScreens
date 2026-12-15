@@ -35,6 +35,7 @@ pub mod look;
 pub mod media;
 pub mod output;
 pub mod pack;
+pub mod picture_size;
 pub mod schedule;
 pub mod sermon;
 pub mod slides;
