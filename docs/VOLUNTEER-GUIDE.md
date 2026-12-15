@@ -76,15 +76,16 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    1. **New schedule for:** pick the service's date.
    2. **From template:** pick the template for this kind of service, or **Empty schedule**.
    3. Click **Make schedule**. The new schedule opens with the template's parts, such as *Opening hymn* and *Scripture reading*, each with *Nothing in it yet*.
-3. Fill each part. For each one, find the item in its tab (SOPs 4 to 6), click it so it is picked, then click the part in the Order of service and click **Put here**. Or drag the item from the tab onto the part.
-4. For a part that should show the welcome slide, click the part and click **Default slide**.
-5. Add anything extra:
+3. If **Auto fill** shows at the top of the Order of service panel (beside **Pack…** and **Close**), click it to fill the schedule from the church's bulletin sheet, using the sheet's column for the schedule's date. It fills the hymns, the Bible reading, the sermon title and speaker and the announcements. If a part already holds something, it asks each time whether to replace it. The message at the bottom of the window says what it filled and anything it couldn't, such as a hymn number that isn't in the hymnal (that part is left empty) or a row still empty in the sheet. Fill the rest as in the next step. Auto fill is set up in **Settings → Auto-compile** (see the install and setup guide).
+4. Fill each part. For each one, find the item in its tab (SOPs 4 to 6), click it so it is picked, then click the part in the Order of service and click **Put here**. Or drag the item from the tab onto the part.
+5. For a part that should show the welcome slide, click the part and click **Default slide**.
+6. Add anything extra:
    - **Add picked item** adds the item you picked to the end.
    - **Add default slide** adds the default slide to the end.
    - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
    - **Add part** adds an empty part; type its name and press Enter.
    - Dragging an item onto the gap between two parts puts it there.
-6. Tidy up. Click a part to see its buttons:
+7. Tidy up. Click a part to see its buttons:
    - **↑** / **↓** or dragging moves it;
    - **Rename** changes its name;
    - **Empty** takes the item out but keeps the part;
@@ -94,8 +95,8 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    - **Look** gives this part its own background, transition or words (choose **Its own** under **Words** to set the font, color and size for this part only). It then shows **Own look**.
 
    The buttons appear under the part after you click it. For a moment after they appear, clicking them does nothing, so double-clicking a part to send it live never presses one of them by mistake.
-7. Check it. Click each part in turn and look at its slides in the middle. Check the hymn numbers, verses and passages against the bulletin. A part that still says *Nothing in it yet* needs filling or removing.
-8. Changes save as you go. Click **Close** when done.
+8. Check it. Click each part in turn and look at its slides in the middle. Check the hymn numbers, verses and passages against the bulletin. A part that still says *Nothing in it yet* needs filling or removing.
+9. Changes save as you go. Click **Close** when done.
 
 **If the library is shared** between a home computer and the church computer, finish your changes on one computer before opening the schedule on the other. If you see *This schedule is also open on…*, make changes on one computer only; the one saved last wins.
 

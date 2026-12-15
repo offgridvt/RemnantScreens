@@ -58,6 +58,7 @@ RemnantScreens Library/
     ccli-usage.json   songs with a CCLI number that were shown (written by the app)
     logo.png          the logo picked for the default slide
     sermon.rsfree     the freeform sermon template, when the church makes one (since 0.7.0)
+    auto-fill.json    Auto fill from the bulletin sheet (Settings → Auto-compile, since 0.7.0)
     fonts/            the church's fonts (.ttf, .otf, .woff, .woff2); only these show in the app's font lists
   hymnal/             imported hymn files, one per hymn
   songs/              added songs, one .txt file per song (same format as hymn files)
@@ -213,6 +214,30 @@ While a schedule or template is open, the app writes a marker next to it, such a
 ### Added songs (`songs/*.txt`)
 
 Songs that are not in the hymnal are plain text files in the same format as hymn files (see above), without a hymn number. The file name is the song's handle: a schedule refers to the song by it, so it stays the same when the song is edited. A song typed in the app is named after its title (`Light Upon the Water.txt`, with a number added when the name is taken). Song files brought in with Add song files are copied in unchanged under their own names (UTF-8 or Windows-1252 both read, as for hymn files). Songs typed or edited in the app are written as UTF-8 with LF endings, atomically.
+
+### `settings/auto-fill.json` (since 0.7.0)
+
+Settings → Auto-compile: Auto fill from the church's bulletin sheet. In the library, so every computer that shares it uses the same.
+
+```json
+{
+  "on": true,
+  "sheet": "https://docs.google.com/spreadsheets/d/<the sheet's id>/edit?usp=sharing",
+  "tab": "Enter Bulletin Info",
+  "mappings": [
+    { "row": "Opening Song #", "fill": "hymn", "part": "Opening hymn" },
+    { "row": "Scripture Reading", "fill": "passage", "part": "Scripture reading" },
+    { "row": "Sermon Title", "fill": "sermonTitle", "part": "Sermon" },
+    { "row": "Sermon Speaker", "fill": "sermonSpeaker", "part": "Sermon" },
+    { "row": "Announcement #1", "fill": "announcement" },
+    { "row": "Scripture Reader", "fill": "nothing" }
+  ]
+}
+```
+
+`on` shows the Auto fill button on each week's schedule. `sheet` is the link as pasted; a Google Sheets link is read as its CSV export (`/export?format=csv&gid=…`, or `/gviz/tq?tqx=out:csv&sheet=…` when `tab` names a tab), with no sign-in, so the sheet must be shared as anyone with the link can view; any other `https://` address is read as a CSV file. `tab` is missing for the tab the link opens on (the first tab if it names none). The link is never written to the log or a crash report.
+
+The sheet's first row holds the weeks' dates, from the third column on ("Sat Dec 19, 2026", "December 19, 2026", "19 Dec 2026", "12/19/2026" or "2026-12-19"); its first column names each row. `mappings` says what each row fills, matched by name without minding case or spaces: `hymn` (a hymn number, at the start of the cell), `passage` (a Bible reference, kept as the app writes it), `sermonTitle` and `sermonSpeaker` (each fills its half of a sermon part), each in the schedule part whose name is `part`; `announcement` (one announcement; "Label: words" becomes `**Label:** words`, in sheet order, replacing `announcements/list.json` when the operator says so); `nothing` (left out). Rows not listed are left out.
 
 ### `announcements/list.json` (since 0.7.0)
 
@@ -371,9 +396,12 @@ Kept on each computer, not in the library, because each computer has different s
   "sanctuaryDisplay": { "name": "Projector", "x": 1920, "y": 0, "width": 1920, "height": 1080 },
   "computerId": "5071db374ed37129",
   "crashReports": false,
-  "remote": { "on": true, "pin": "934973", "port": 8484 }
+  "remote": { "on": true, "pin": "934973", "port": 8484 },
+  "studioSize": { "width": 1440, "height": 900 }
 }
 ```
+
+`studioSize` (since 0.7.0) is the studio window's size, in screen points, when the app last quit on this computer; it opens at that size (made to fit the screen), in the middle. Only the size is kept, not where the window was.
 
 `computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
 

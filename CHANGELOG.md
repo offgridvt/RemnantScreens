@@ -10,7 +10,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## 0.7.0 - not released yet
 
-Easier announcements, a sermon slide, and tidier Settings. The first of two stages; the second fills the week's schedule from the church's bulletin sheet.
+Easier announcements, a sermon slide, filling a week's schedule from the church's bulletin sheet, and tidier Settings.
 
 ### Added
 
@@ -18,6 +18,10 @@ Easier announcements, a sermon slide, and tidier Settings. The first of two stag
 - **Announcement template.** Settings → Slide template formats → Slide styles → Announcements sets how typed announcements look: the area they fill (drag its dashed box on the preview), the font, the color, lining up across and up and down, a shadow, the size and the space between announcements. The preview shows your first slide, or two made-up announcements while there are none.
 - **Freeform announcement pages are still there.** In the same place, set **Announcements are** to **Freeform pages, laid out by hand** to go back to the 0.6.0 announcement pages. Typed announcements are kept, and come back when you switch back.
 - **The sermon slide.** Add sermon, under the order of service, adds a part with the sermon title and the speaker, typed on the part itself. Settings → Slide template formats → Slide styles → Sermon sets how it looks: Standard puts the title and the speaker on the default slide (its season's photo and logo), with a dashed box for each to drag and resize, their size, lining up, bold and italic, a font, colors, the shadow and whether the default slide's logo, heading and wording show (each where the default slide puts it); a long title gets smaller to fit on three lines. Freeform opens the freeform editor on one page, built on the default slide, where [Sermon title] and [Speaker] mark where each sermon's words go. The sermon has its own background and transition, and a part can have its own background under Look.
+- **Auto fill from the bulletin sheet.** Settings → Auto-compile takes the link to the church's bulletin sheet (a Google Sheet shared as "anyone with the link can view", with the weeks' dates across its first row and a name for each row down its first column). Read the sheet's rows lists each row with what it fills, suggested from its name: a hymn number, a Bible reading, the sermon title or speaker (each for a part of the order of service, by its name), an announcement, or nothing. With Show Auto fill on each week's schedule ticked, a week's schedule has an **Auto fill** button beside Pack… and Close. It reads the sheet's column for the schedule's date and fills those parts and the announcements ("Label: words" in the sheet becomes the label in bold). A part that already holds something is replaced only if you say so, each time. A hymn number that isn't in the hymnal leaves its part empty, and the message says so, as it does for rows still empty in the sheet. The settings are kept in the library, so every computer that shares it uses the same.
+- **A blank bulletin template**, [docs/bulletin-template.xlsx](docs/bulletin-template.xlsx): an Excel file in the same layout, with made-up entries for one sample week, a tab for the hymnal's titles and the suggested settings. The install and setup guide says how to bring it into Google Sheets and set up Auto fill.
+- **YouTube controls.** A YouTube link from Media shows the video controls under the Live preview, as a video file does: play or pause, restart, how far it has got and the volume, and a **Captions** button that turns the video's closed captions on or off on the sanctuary screen.
+- **The studio window opens at its last size.** The size it had when the app closed is kept on this computer only (not in the library), and only the size, not where it was.
 - **QR code from the status bar.** While the remote control is on, click its address at the bottom of the window to pop up its QR code, with the address and PIN. Close or Escape takes it away. Scanning it signs a phone in to the remote without typing the PIN.
 
 ### Fixed
@@ -26,12 +30,15 @@ Easier announcements, a sermon slide, and tidier Settings. The first of two stag
 
 ### Changed
 
+- **The remote control page has the studio's colors**, night blue and dawn gold, light or dark as the phone is set. Only the colors changed.
+- The empty Media picker named a "+ Add" button that isn't there; it now names the Media tab's own buttons, such as Add pictures, videos….
 - **Settings → Look of the slides is now Slide template formats.**
 - **Remote control has its own page in Settings**, instead of being under During the service.
 - The install and setup guide, the volunteer guide and the keyboard shortcuts (and so the wiki) are written for 0.6.0: each part's Go live button, a part's own words under Look, the steps for making and changing freeform slides, and what happens to a page when a picture or video it uses is deleted.
 
 ### For developers
 
+- New `settings/auto-fill.json` in the library (Auto-compile: the sheet's link and the row mappings) and `studioSize` in this computer's `computer-settings.json`; the YouTube player page loads a small script, `/youtube.js`, served beside it on 127.0.0.1, that passes the video controls to YouTube's player.
 - New `announcements/list.json` (typed announcements) and `settings/sermon.rsfree` (the freeform sermon template) in the library, the `sermon` schedule item, and `announcementLook` and `sermonLook` in `settings/look.json`; see [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md). Packs and the "on this computer" check carry their files. 0.6.0 and older show the announcement pages and ignore the new settings, but can't open a schedule or pack that has a sermon part, so update both computers before adding one.
 
 What comes next is listed under [Next steps](README.md#next-steps) in the README.
