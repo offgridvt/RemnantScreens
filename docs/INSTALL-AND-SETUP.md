@@ -223,22 +223,21 @@ Turn the remote control off when it isn't needed.
 
 This is optional. If the church keeps its bulletin in a Google Sheet, RemnantScreens can fill each week's schedule from it: the opening and closing hymns, the Bible reading, the sermon title and speaker, and the announcements.
 
-**The sheet.** Its first tab has one column for each week, with the week's date in row 1 (from column C on, a new column on the right for each week). Column A names each row, such as *Opening Song #* or *Announcement #1*, and column B can hold help for whoever fills it in. A week's column can be half filled; empty cells are left alone.
+**The sheet.** Its first tab has one row for each bulletin item and one column for each week. Column A names each row, such as *Opening Song #* or *Announcement #1*, and column B can hold help for whoever fills it in. Row 1 has each week's date, in the columns after that (a column can be left empty between them, and a new column on the right is added for each week). Rows that are only headings, such as *DIVINE SERVICE*, with nothing beside them, are skipped. A week's column can be half filled; empty cells are left alone.
 
-If the church has no such sheet yet, start from the [blank bulletin template](bulletin-template.xlsx) (an Excel file, with made-up entries for one sample week and no real names):
+If the church has no such sheet yet, start from the [blank bulletin template](bulletin-template.xlsx) (an Excel file with no names in it). In the app, **Settings → Auto-compile → Get the bulletin template** downloads it.
 
 1. Download the template and open [Google Sheets](https://sheets.google.com).
 2. Click **Blank spreadsheet**, then **File → Import → Upload**, and choose the template.
 3. Choose **Replace spreadsheet**, then **Import data**. Name the sheet, for example *Church bulletin*.
-4. Fill in the **Hymnal songs** tab with your hymnal's numbers and titles, so the song titles fill in by themselves. The titles in the template are made up.
-5. Replace the sample week with your own dates and entries. Fill the light yellow cells; the grey ones fill in by themselves.
+4. Change the dates in row 1 to your coming Sabbaths, and fill in each week's column. The song title rows are for the bulletin only; Auto fill takes each hymn from its number. Keep the **Enter Bulletin Info** tab first.
 
 **Share it so the app can read it.** In Google Sheets click **Share**, set **General access** to **Anyone with the link**, as **Viewer**, then click **Copy link**. Anyone with the link can see the sheet, so keep personal details such as phone numbers out of it.
 
 **Set it up in RemnantScreens.**
 
 1. Open **Settings → Auto-compile**.
-2. Paste the link in **Sheet's link**. Leave **Tab** empty to read the first tab (or the tab that was open when you copied the link), or type a tab's name, such as *Enter Bulletin Info*.
+2. Paste the link in **Sheet's link**. Leave **Tab** empty to read the first tab. To read another tab, open it and copy the address from the browser's address bar instead (it ends in *#gid=* and a number), or type the tab's name.
 3. Click **Read the sheet's rows**. Each row of the sheet is listed with what it fills, suggested from its name.
 4. Check each row. **Fills** says what the row holds, and **Schedule part** names the part of the order of service it goes in, by the part's name. With the template, these are suggested:
 

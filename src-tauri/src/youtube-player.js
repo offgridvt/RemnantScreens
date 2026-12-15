@@ -1,8 +1,8 @@
 // The YouTube player page's script (see youtube.rs). It passes the studio's
-// video controls, which the sanctuary window sends here, to YouTube's
-// player, and sends back how far the video has got, so the studio can show
-// it under the Live preview. It talks only to the window that holds this
-// page and to YouTube's own player.
+// video controls, which the sanctuary window (or the studio's Live preview)
+// sends here, to YouTube's player, and sends back how far the video has
+// got, so the studio can show it under the Live preview. It talks only to
+// the window that holds this page and to YouTube's own player.
 (function () {
   "use strict";
   var YT = "https://www.youtube-nocookie.com";
@@ -11,6 +11,9 @@
   var state = { time: 0, duration: 0, playerState: -1 };
   var volume = null;
   var captions = null;
+  // The studio's Live preview plays a muted copy (mute=1); it never takes
+  // the volume.
+  var muted = /[?&]mute=1(&|$)/.test(location.search);
 
   function command(func, args) {
     if (!frame.contentWindow) return;
@@ -65,7 +68,8 @@
       }
       if (!data || typeof data !== "object") return;
       if (data.event === "onReady") {
-        if (volume !== null) command("setVolume", [volume]);
+        if (muted) command("mute");
+        else if (volume !== null) command("setVolume", [volume]);
         if (captions !== null) setCaptions(captions);
       }
       var info = data.info;
@@ -93,7 +97,7 @@
         command("playVideo");
         break;
       case "volume":
-        if (typeof c.percent === "number") {
+        if (!muted && typeof c.percent === "number") {
           volume = Math.max(0, Math.min(100, Math.round(c.percent)));
           command("unMute");
           command("setVolume", [volume]);

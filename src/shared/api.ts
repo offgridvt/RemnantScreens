@@ -854,6 +854,7 @@ export const api = {
   backupLibrary: (path: string) => invoke<BackupReport>("backup_library", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),
   openGuidesPage: () => invoke<void>("open_guides_page"),
+  openBulletinTemplate: () => invoke<void>("open_bulletin_template"),
   /** `reload` reads the songs folder again first (when the Songs tab opens). */
   searchSongs: (query: string, reload = false) => invoke<SongSummary[]>("search_songs", { query, reload }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),

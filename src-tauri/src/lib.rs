@@ -90,7 +90,13 @@ pub fn run() {
         .on_window_event(|window, event| {
             // Closing the studio window quits the app, output window included.
             if window.label() == STUDIO {
+                if let WindowEvent::Resized(_) = event {
+                    window_size::resized(window.app_handle());
+                }
                 if let WindowEvent::CloseRequested { api, .. } = event {
+                    // Keep the window's size for the next start (this
+                    // computer only), before it goes.
+                    window_size::remember(window.app_handle());
                     // An open pack with changes not saved asks first.
                     if packs::quit_needs_asking(window.app_handle()) {
                         api.prevent_close();
@@ -196,6 +202,7 @@ pub fn run() {
             reports::save_problem_report,
             reports::open_problem_page,
             reports::open_guides_page,
+            reports::open_bulletin_template,
             sync::download_files,
             packs::pack_schedule,
             packs::open_pack,

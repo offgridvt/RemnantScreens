@@ -116,7 +116,7 @@ pub struct SheetRows {
 pub async fn read_auto_fill_sheet(settings: AutoFillSettings) -> Result<SheetRows, String> {
     let sheet = read_sheet(settings.clone()).await?;
     let rows = sheet
-        .labels()
+        .rows_to_map()
         .into_iter()
         .map(|label| {
             settings

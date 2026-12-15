@@ -3,9 +3,10 @@
 // live. The buttons tell the sanctuary window what to do; the Live preview
 // plays the same video, muted, so its clock is what the operator sees.
 //
-// A YouTube video (a YouTube link from Media) plays only on the sanctuary
-// screen, so its clock comes from the player there ("youtube-state"), and it
-// also has a Captions button.
+// A YouTube video (a YouTube link from Media) plays on the sanctuary screen
+// and, muted, in the Live preview; its clock comes from the player there
+// ("youtube-state") or from the preview's copy, and it also has a Captions
+// button.
 
 import { listen } from "@tauri-apps/api/event";
 import { api, type LiveView, type MediaControl, type MediaEvent, type YoutubeState } from "../shared/api";
@@ -33,6 +34,8 @@ export function videoControls(livePreview: Stage) {
    * none is live. */
   let youtube: YoutubeState | null = null;
   let youtubeKey: string | null = null;
+  /** When the YouTube video went live (for "Starting…"). */
+  let youtubeSince = 0;
   /** Captions for YouTube videos, on or off, until the app closes. */
   let captionsOn = false;
 
@@ -93,7 +96,11 @@ export function videoControls(livePreview: Stage) {
     if (youtube) {
       playButton.textContent = youtube.playing ? "Pause" : "Play";
       time.textContent =
-        youtube.duration > 0 ? `${clock(youtube.time)} / ${clock(youtube.duration)}${youtube.ended ? " (ended)" : ""}` : "Starting…";
+        youtube.duration > 0
+          ? `${clock(youtube.time)} / ${clock(youtube.duration)}${youtube.ended ? " (ended)" : ""}`
+          : Date.now() - youtubeSince < 15000
+            ? "Starting…"
+            : "YouTube hasn't sent the time";
       return;
     }
     if (!bound) return;
@@ -118,9 +125,22 @@ export function videoControls(livePreview: Stage) {
     volume.value = String(event.payload.volume);
     volumeText.textContent = `${event.payload.volume}%`;
   });
+  // A YouTube video's clock: from the sanctuary screen's player while it
+  // reports, else from the Live preview's muted copy.
+  let fromScreenAt = 0;
   void listen<YoutubeState>("youtube-state", (event) => {
     if (!youtube) return;
+    fromScreenAt = Date.now();
     youtube = event.payload;
+    showState();
+  });
+  window.addEventListener("message", (event) => {
+    const frame = livePreview.youtubeFrame();
+    if (!youtube || !frame || event.source !== frame.contentWindow) return;
+    const d = event.data as Partial<YoutubeState> & { remnant?: string };
+    if (d?.remnant !== "youtube-state" || Date.now() - fromScreenAt < 3000) return;
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+    youtube = { time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true };
     showState();
   });
   api
@@ -143,6 +163,14 @@ export function videoControls(livePreview: Stage) {
       if (key !== youtubeKey) {
         youtubeKey = key;
         youtube = isYoutube ? { time: 0, duration: 0, playing: true, ended: false } : null;
+        youtubeSince = Date.now();
+        fromScreenAt = 0;
+        if (isYoutube) {
+          const mine = key;
+          window.setTimeout(() => {
+            if (youtubeKey === mine) showState();
+          }, 15500);
+        }
         showCaptions();
         showState();
       }

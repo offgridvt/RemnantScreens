@@ -800,6 +800,15 @@ pub fn parse_player_path(target: &str) -> Option<(String, u32)> {
     Some((id, start))
 }
 
+/// Whether a request for the player page asks for the video muted
+/// (`&mute=1`): the studio's Live preview plays it so, beside the sanctuary
+/// screen.
+pub fn player_muted(target: &str) -> bool {
+    target
+        .split_once('?')
+        .is_some_and(|(_, q)| q.split('&').any(|pair| pair == "mute=1"))
+}
+
 fn is_video_id(id: &str) -> bool {
     id.len() == 11
         && id
@@ -813,14 +822,18 @@ fn is_video_id(id: &str) -> bool {
 /// pause, restart, volume and captions controls to the video and sends back
 /// how far it has got.
 /// `origin` is where the page is served, such as `http://127.0.0.1:52100`.
+/// `muted` starts the video without sound (the Live preview's copy).
 /// The id must already be checked ([`parse_player_path`] does).
-pub fn player_page(video_id: &str, start: u32, origin: &str) -> String {
+pub fn player_page(video_id: &str, start: u32, origin: &str, muted: bool) -> String {
     let mut src = format!(
         "https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin={}",
         origin.replace(':', "%3A").replace('/', "%2F")
     );
     if start > 0 {
         src.push_str(&format!("&start={start}"));
+    }
+    if muted {
+        src.push_str("&mute=1");
     }
     format!(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\">\
@@ -1219,14 +1232,22 @@ mod tests {
         ] {
             assert_eq!(parse_player_path(bad), None, "{bad}");
         }
-        let page = player_page("dQw4w9WgXcQ", 30, "http://127.0.0.1:52100");
+        let page = player_page("dQw4w9WgXcQ", 30, "http://127.0.0.1:52100", false);
         assert!(page.contains(
             "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A52100&start=30"
         ));
         assert!(page.contains("<script src=\"/youtube.js\"></script>"));
         assert!(page.contains("referrerpolicy=\"strict-origin-when-cross-origin\""));
         assert!(page.contains("allow=\"autoplay"));
-        assert!(!player_page("dQw4w9WgXcQ", 0, "http://127.0.0.1:1").contains("start="));
+        assert!(!player_page("dQw4w9WgXcQ", 0, "http://127.0.0.1:1", false).contains("start="));
+        assert!(!page.contains("mute=1"));
+        let muted = "/youtube?v=dQw4w9WgXcQ&start=30&mute=1";
+        assert_eq!(parse_player_path(muted), Some(("dQw4w9WgXcQ".into(), 30)));
+        assert!(player_muted(muted));
+        assert!(!player_muted(&path));
+        assert!(!player_muted("/youtube?v=dQw4w9WgXcQ&mute=10"));
+        assert!(player_page("dQw4w9WgXcQ", 0, "http://127.0.0.1:1", true)
+            .contains("&enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A1&mute=1\""));
     }
 
     #[test]

@@ -1,7 +1,11 @@
 //! The studio window opens at the size it had when the app last closed
 //! (0.7.0). The size belongs to this computer (its screen), so it is kept in
 //! `computer-settings.json`, never in the library. Only the size is kept,
-//! not where the window was.
+//! not where the window was. It is saved a second after each resize and
+//! again when the window closes or the app quits.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
@@ -34,9 +38,28 @@ pub fn restore(app: &AppHandle, studio: &WebviewWindow) {
     let _ = studio.center();
 }
 
+/// Counts the studio window's resizes, so only the last of a drag is saved.
+static RESIZES: AtomicU64 = AtomicU64::new(0);
+
+/// Called each time the studio window is resized: saves the size once the
+/// resizing has stopped for a second, so it is kept however the app later
+/// closes.
+pub fn resized(app: &AppHandle) {
+    let mine = RESIZES.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = app.clone();
+    let _ = std::thread::Builder::new()
+        .name("window-size".into())
+        .spawn(move || {
+            std::thread::sleep(Duration::from_secs(1));
+            if RESIZES.load(Ordering::SeqCst) == mine {
+                remember(&app);
+            }
+        });
+}
+
 /// Keeps the studio window's size on this computer, for the next start.
-/// Called as the app quits. A minimized or full-screen window keeps the
-/// size saved before.
+/// Called after a resize, when the studio window is closed and as the app
+/// quits. A minimized or full-screen window keeps the size saved before.
 pub fn remember(app: &AppHandle) {
     let Some(studio) = app.get_webview_window(crate::output_window::STUDIO) else {
         return;

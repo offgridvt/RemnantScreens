@@ -117,8 +117,10 @@ fn label_key(label: &str) -> String {
 
 /// The address to read the sheet from as CSV. A Google Sheets link becomes
 /// its CSV export, for `tab` by name when given, else the tab the link
-/// names (`gid`), else the first tab. Any other https address is read as it
-/// is, so a church can publish a CSV file elsewhere.
+/// names (`gid`), else the first tab as the tabs are ordered. (The first tab
+/// is not always `gid=0`: that is the tab made first, which may have moved.)
+/// Any other https address is read as it is, so a church can publish a CSV
+/// file elsewhere.
 pub fn csv_address(link: &str, tab: &str) -> Result<String, String> {
     let link = link.trim();
     let rest = link
@@ -151,11 +153,13 @@ pub fn csv_address(link: &str, tab: &str) -> Result<String, String> {
     let gid = path
         .split(['?', '#', '&'])
         .find_map(|part| part.strip_prefix("gid="))
-        .filter(|g| !g.is_empty() && g.chars().all(|c| c.is_ascii_digit()))
-        .unwrap_or("0");
-    Ok(format!(
-        "https://docs.google.com/spreadsheets/d/{id}/export?format=csv&gid={gid}"
-    ))
+        .filter(|g| !g.is_empty() && g.chars().all(|c| c.is_ascii_digit()));
+    Ok(match gid {
+        Some(gid) => {
+            format!("https://docs.google.com/spreadsheets/d/{id}/export?format=csv&gid={gid}")
+        }
+        None => format!("https://docs.google.com/spreadsheets/d/{id}/export?format=csv"),
+    })
 }
 
 fn url_encode(text: &str) -> String {
@@ -283,6 +287,22 @@ impl Sheet {
             }
         }
         out
+    }
+
+    /// The rows to offer in Settings: the named rows that hold something
+    /// beside their name (help text or a week's entry). A section heading
+    /// such as "DIVINE SERVICE", with nothing beside it, is left out.
+    pub fn rows_to_map(&self) -> Vec<String> {
+        self.labels()
+            .into_iter()
+            .filter(|label| {
+                let key = label_key(label);
+                self.rows.iter().skip(1).any(|r| {
+                    r.first().is_some_and(|a| label_key(a) == key)
+                        && r.iter().skip(1).any(|c| !c.trim().is_empty())
+                })
+            })
+            .collect()
     }
 
     /// The dates in row 1 that could be read, as `YYYY-MM-DD`, left to right.
@@ -624,7 +644,7 @@ Announcement #3,,,,\n";
                 ""
             )
             .unwrap(),
-            format!("https://docs.google.com/spreadsheets/d/{id}/export?format=csv&gid=0")
+            format!("https://docs.google.com/spreadsheets/d/{id}/export?format=csv")
         );
         assert_eq!(
             csv_address(
@@ -644,6 +664,24 @@ Announcement #3,,,,\n";
         );
         assert!(csv_address("http://docs.google.com/spreadsheets/d/x", "").is_err());
         assert!(csv_address("https://docs.google.com/document/d/x", "").is_err());
+    }
+
+    #[test]
+    fn rows_down_the_side_and_dates_wherever_they_start() {
+        // The church's layout: names down column A, help in B, a spare
+        // column, then one column per week; section headings stand alone.
+        let csv = "Bulletin item,How to fill it in,,\"Sat Dec 19, 2026\",\"Sat Dec 26, 2026\"\n\
+DIVINE SERVICE (11:00 am),,,,\n\
+Opening Song #,Hymn number only,,224,\n\
+Deacon #1,,,,\n\
+ANNOUNCEMENTS,,,,\n\
+Announcement #1,Label: text,,,\"Potluck: bring a dish\"\n";
+        let sheet = Sheet::from_csv(csv);
+        assert_eq!(sheet.dates(), ["2026-12-19", "2026-12-26"]);
+        assert_eq!(sheet.rows_to_map(), ["Opening Song #", "Announcement #1"]);
+        assert_eq!(sheet.column_for("2026-12-19"), Some(3));
+        assert_eq!(sheet.value("Opening Song #", 3), "224");
+        assert_eq!(sheet.value("Announcement #1", 4), "Potluck: bring a dish");
     }
 
     #[test]

@@ -64,9 +64,10 @@ async function readSheet() {
   draw();
   try {
     const found = await api.readAutoFillSheet(settings);
-    // Rows no longer in the sheet are kept, below the sheet's own.
+    // Rows no longer in the sheet are kept below the sheet's own if they
+    // fill something; the rest are dropped.
     const gone = settings.mappings.filter(
-      (m) => !found.rows.some((r) => r.row.trim().toLowerCase() === m.row.trim().toLowerCase()),
+      (m) => m.fill !== "nothing" && !found.rows.some((r) => r.row.trim().toLowerCase() === m.row.trim().toLowerCase()),
     );
     settings.mappings = [...found.rows, ...gone];
     await api.saveAutoFill(settings);
@@ -138,7 +139,27 @@ function draw() {
     h(
       "p",
       { class: "hint" },
-      "Fills a week's schedule from the church's bulletin sheet: the announcements, the hymns, the Bible reading and the sermon title and speaker. The sheet has the weeks' dates across its first row and a name for each row down its first column. Saved in the library, so every computer that shares it uses the same.",
+      "Fills a week's schedule from the church's bulletin sheet: the announcements, the hymns, the Bible reading and the sermon title and speaker. The sheet has one row for each item, named in its first column, and one column for each week, with the week's date at the top. Saved in the library, so every computer that shares it uses the same.",
+    ),
+    h(
+      "div",
+      { class: "row wrap" },
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Downloads the blank bulletin sheet (an Excel file) to open in Google Sheets",
+          onclick: async () => {
+            try {
+              await api.openBulletinTemplate();
+            } catch (e) {
+              ctx.fail(e);
+            }
+          },
+        },
+        "Get the bulletin template",
+      ),
+      h("span", { class: "hint" }, "A blank sheet laid out the way Auto fill reads it. Step 13 of the install and setup guide (Help and updates → User guides) shows how to set it up."),
     ),
     h(
       "label",
@@ -158,7 +179,7 @@ function draw() {
     h(
       "p",
       { class: "hint" },
-      "In Google Sheets, click Share, set General access to \"Anyone with the link\" as Viewer, then Copy link and paste it here. Leave Tab empty to read the first tab, or type a tab's name.",
+      "In Google Sheets, click Share, set General access to \"Anyone with the link\" as Viewer, then Copy link and paste it here. Leave Tab empty to read the first tab. For another tab, open it and copy the address from the browser's address bar instead, or type the tab's name.",
     ),
     h(
       "div",
