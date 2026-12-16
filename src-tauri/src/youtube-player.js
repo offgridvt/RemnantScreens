@@ -14,9 +14,11 @@
   // back the way the button says whenever the video starts playing again
   // (YouTube may bring them back after a pause).
   var captions = false;
-  // What the operator last asked for, "play" or "pause", until the player
-  // does it. YouTube can miss a command (while it is still loading or
-  // buffering), so it is sent again until the player follows.
+  // What the operator last asked for, "play" or "pause", kept until the
+  // next press. YouTube can miss a command (while it is still starting, is
+  // buffering or is showing an ad), so it is sent again until the player
+  // follows, and again whenever the player later starts or stops against
+  // it (after an ad, for one).
   var wanted = null;
   var wantedAt = 0;
   var nudgeTimer = null;
@@ -76,21 +78,30 @@
     return playerState === 1 || playerState === 3;
   }
 
-  // Sends the wanted play or pause again while the player hasn't followed,
-  // for up to six seconds.
+  // Whether the player is doing something other than what the operator
+  // asked for: playing (or about to) after Pause, or stopped after Play.
+  // An ended video is left alone.
+  function against() {
+    var ps = state.playerState;
+    if (wanted === "pause") return isPlaying(ps);
+    if (wanted === "play") return ps === 2 || ps === 5;
+    return false;
+  }
+
+  function enforce() {
+    if (wanted === "pause") command("pauseVideo");
+    else if (wanted === "play") command("playVideo");
+  }
+
+  // Sends the wanted play or pause again every 0.7 seconds for the first
+  // six seconds after a press. While the player is still starting (it
+  // reports neither playing nor paused) a pause is sent anyway, since
+  // YouTube may be about to start.
   function nudge() {
-    if (!wanted) return;
-    if (Date.now() - wantedAt > 6000) {
-      wanted = null;
-      return;
-    }
-    var playing = isPlaying(state.playerState);
-    if (wanted === "pause" && playing) command("pauseVideo");
-    else if (wanted === "play" && !playing && state.playerState !== 0) command("playVideo");
-    else {
-      wanted = null;
-      return;
-    }
+    if (!wanted || Date.now() - wantedAt > 6000) return;
+    var ps = state.playerState;
+    var settled = wanted === "pause" ? ps === 2 || ps === 0 : isPlaying(ps) || ps === 0;
+    if (!settled) enforce();
     clearTimeout(nudgeTimer);
     nudgeTimer = setTimeout(nudge, 700);
   }
@@ -150,6 +161,9 @@
           state.playerState = info.playerState;
           // Starting to play again: put the captions back as the button says.
           if (info.playerState === 1 && was !== 1) applyCaptions(false);
+          // The player went against the operator's last press (it started
+          // after an ad or while loading, say): put it back.
+          if (info.playerState !== was && against()) enforce();
         }
         report();
       }

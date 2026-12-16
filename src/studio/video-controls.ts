@@ -49,9 +49,9 @@ export function videoControls(livePreview: Stage) {
     }
   };
 
-  /** After Play or Pause, the button shows what was asked for this long,
-   * while the player catches up. */
-  const HOLD_MS = 2500;
+  /** After Play or Pause, the button shows what was asked for until the
+   * sanctuary screen's player agrees, or at most this long. */
+  const HOLD_MS = 6000;
   let heldUntil = 0;
   const playing = () => (youtube ? youtube.playing : !!bound && !bound.paused);
   const playButton = h(
@@ -217,9 +217,11 @@ export function videoControls(livePreview: Stage) {
   // has reported, else from the Live preview's muted copy. (The two never
   // take turns, which made the Play/Pause button flip.)
   let fromScreen = false;
-  const take = (next: YoutubeState) => {
+  const take = (next: YoutubeState, screen: boolean) => {
     if (!youtube) return;
     const now = Date.now();
+    // Once the sanctuary screen's player does what was asked, show it as it is.
+    if (screen && now < heldUntil && next.playing === youtube.playing) heldUntil = 0;
     // Just after Play or Pause, keep showing what was asked for.
     let shown = now < heldUntil ? { ...next, playing: youtube.playing } : next;
     // Just after a jump, keep showing the spot until the player gets there.
@@ -227,15 +229,26 @@ export function videoControls(livePreview: Stage) {
     youtube = shown;
     showState();
   };
-  /** The Live preview's muted copy, as it last said. */
-  let preview: (YoutubeState & { at: number }) | null = null;
+  /** The Live preview's muted copy, as it last said, and whether its clock
+   * moved since the report before. */
+  let preview: (YoutubeState & { at: number; moving: boolean }) | null = null;
+  /** The sanctuary screen's player, as it last said. */
+  let screenWas: YoutubeState | null = null;
+  /** Whether a clock moved on between two reports. While YouTube shows an
+   * ad (or is still loading) the video's own clock stands still. */
+  const moved = (was: YoutubeState | null, now: YoutubeState) =>
+    !!was && now.time > was.time + 0.05 && now.time - was.time < 5;
   /** When the preview was last nudged back in step. */
   let nudgedAt = 0;
   /** Brings the preview's copy back in step with the sanctuary screen: the
    * same spot (within two seconds) and the same play or pause. */
-  const keepPreviewInStep = (screen: YoutubeState) => {
+  const keepPreviewInStep = (screen: YoutubeState, screenMoving: boolean) => {
     const now = Date.now();
     if (!preview || now - preview.at > 3000) return;
+    // During an ad or while loading, on either screen, wait: the clocks stand
+    // still, and a jump would fight the ad.
+    if (screen.playing && !screenMoving) return;
+    if (preview.playing && !preview.moving) return;
     // Both were just told the same thing; give them time to follow.
     if (now < heldUntil || now < seekHeldUntil || now - nudgedAt < 3000) return;
     if (screen.duration <= 0 || preview.duration <= 0) return;
@@ -253,8 +266,10 @@ export function videoControls(livePreview: Stage) {
   void listen<YoutubeState>("youtube-state", (event) => {
     if (!youtube) return;
     fromScreen = true;
-    take(event.payload);
-    keepPreviewInStep(event.payload);
+    take(event.payload, true);
+    const screenMoving = moved(screenWas, event.payload);
+    screenWas = event.payload;
+    keepPreviewInStep(event.payload, screenMoving);
   });
   window.addEventListener("message", (event) => {
     const frame = livePreview.youtubeFrame();
@@ -263,9 +278,9 @@ export function videoControls(livePreview: Stage) {
     if (d?.remnant !== "youtube-state") return;
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     const state = { time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true };
-    preview = { ...state, at: Date.now() };
+    preview = { ...state, at: Date.now(), moving: moved(preview, state) };
     // The sanctuary screen's own clock, once it reports, is the one shown.
-    if (!fromScreen) take(state);
+    if (!fromScreen) take(state, false);
   });
   api
     .getMediaVolume()
@@ -292,6 +307,7 @@ export function videoControls(livePreview: Stage) {
         heldUntil = 0;
         seekHeldUntil = 0;
         preview = null;
+        screenWas = null;
         dragging = false;
         if (isYoutube) {
           const mine = key;

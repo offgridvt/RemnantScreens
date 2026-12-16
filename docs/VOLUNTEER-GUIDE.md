@@ -136,7 +136,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    - **1** to **9** to jump to a verse when the song leader skips or repeats one.
    - **Shift+Right** / **Shift+Left** to jump to the next or previous part.
 5. **If the order changes** (a different hymn, an extra reading): find the item (Ctrl+F for a hymn, Ctrl+L for a Bible passage), click it, then press **Enter** or double-click it to put it straight on the screen. You don't have to change the schedule first.
-6. **Videos:** when a video is live, **Play**, **Pause**, **Restart** and **Volume** show under the Live preview, with a slider above them: drag or click it to go to any spot in the video. A YouTube video also has **Captions** to turn its closed captions on or off. Work a video only from here: the sanctuary screen's video doesn't respond to clicks. The sound plays from the computer, so check the sound desk.
+6. **Videos:** when a video is live, **Play**, **Pause**, **Restart** and **Volume** show under the Live preview, with a slider above them: drag or click it to go to any spot in the video. A YouTube video also has **Captions** to turn its closed captions on or off. Work a video only from here: the sanctuary screen's video doesn't respond to clicks. Some YouTube videos show an ad first, which can't be skipped from the studio; videos from a channel without ads, or a video file added in Media, avoid this. The sound plays from the computer, so check the sound desk.
 
 Stay calm if something goes wrong: press **D** and the screen shows the default slide while you sort it out.
 
