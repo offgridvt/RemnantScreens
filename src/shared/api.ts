@@ -775,7 +775,9 @@ export type MediaControl =
   | { action: "restart" }
   | { action: "volume"; percent: number }
   /** A YouTube video's captions. */
-  | { action: "captions"; on: boolean };
+  | { action: "captions"; on: boolean }
+  /** Go to this many seconds into the video. */
+  | { action: "seek"; seconds: number };
 
 /** How far a YouTube video on the sanctuary screen has got (from its player). */
 export interface YoutubeState {
@@ -828,6 +830,7 @@ export const api = {
   saveAsTemplate: (title: string) => invoke<ScheduleSummary>("save_as_template", { title }),
   duplicateTemplate: (file: string, title: string) => invoke<ScheduleSummary>("duplicate_template", { file, title }),
   renameTemplate: (file: string, title: string) => invoke<ScheduleSummary>("rename_template", { file, title }),
+  renameSchedule: (file: string, title: string) => invoke<ScheduleSummary>("rename_schedule", { file, title }),
   deleteTemplate: (file: string) => invoke<void>("delete_template", { file }),
   deleteSchedule: (file: string) => invoke<void>("delete_schedule", { file }),
   /** The schedules and templates that use an item, by name. */

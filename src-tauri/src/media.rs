@@ -228,16 +228,24 @@ pub async fn cancel_deck(state: State<'_, AppState>, folder: String) -> Result<(
     media::cancel_deck(&library(&inner)?.media_dir(), &folder)
 }
 
-/// Play, pause, restart or set the volume of the live video; for a YouTube
-/// video, also turn its captions on or off.
+/// Play, pause, restart, go to a spot in or set the volume of the live
+/// video; for a YouTube video, also turn its captions on or off.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum MediaControl {
     Play,
     Pause,
     Restart,
-    Volume { percent: u8 },
-    Captions { on: bool },
+    Volume {
+        percent: u8,
+    },
+    Captions {
+        on: bool,
+    },
+    /// Go to this many seconds into the video.
+    Seek {
+        seconds: f64,
+    },
 }
 
 /// Whether the screen shows a video the controls can work: a video file,
@@ -272,6 +280,16 @@ pub async fn media_control(
     state: State<'_, AppState>,
     control: MediaControl,
 ) -> Result<u8, String> {
+    let control = match control {
+        MediaControl::Seek { seconds } if !seconds.is_finite() => {
+            return Err("That isn't a spot in the video.".into())
+        }
+        // No video runs a day long; keep the number sensible.
+        MediaControl::Seek { seconds } => MediaControl::Seek {
+            seconds: seconds.clamp(0.0, 86_400.0),
+        },
+        other => other,
+    };
     let mut inner = state.lock();
     if let MediaControl::Volume { percent } = control {
         inner.media_volume = Some(percent.min(100));

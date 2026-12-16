@@ -646,8 +646,8 @@ export class Stage {
     frame.contentWindow?.postMessage({ remnant: "youtube-control", ...control }, origin);
   }
 
-  /** Play, pause, restart or set the volume of the video on the stage, or
-   * turn a YouTube video's captions on or off. */
+  /** Play, pause, restart, move or set the volume of the video on the
+   * stage, or turn a YouTube video's captions on or off. */
   mediaControl(event: MediaEvent) {
     this.volume = Math.min(1, Math.max(0, event.volume / 100));
     const action = event.control.action;
@@ -673,10 +673,24 @@ export class Stage {
         video.currentTime = 0;
         video.play().catch(() => {});
         break;
+      case "seek":
+        if (Number.isFinite(event.control.seconds)) {
+          const end = Number.isFinite(video.duration) ? video.duration : Infinity;
+          video.currentTime = Math.min(Math.max(0, event.control.seconds), end);
+        }
+        break;
       case "volume":
       case "captions":
         break;
     }
+  }
+
+  /** Sends a control to this stage's own YouTube player only, without
+   * changing what the stage remembers: the studio uses it to bring the
+   * Live preview's muted copy back in step with the sanctuary screen. */
+  youtubeOnly(control: MediaEvent["control"]) {
+    const frame = this.playVideos ? this.youtubeFrame() : null;
+    if (frame && control.action !== "volume") this.youtubeControl(frame, control);
   }
 
   /** Sets the volume for this and later videos (percent). */

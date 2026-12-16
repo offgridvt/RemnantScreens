@@ -1,12 +1,14 @@
 // The video controls under the Live preview: play or pause, restart, how
-// far the video has got, and the volume. They show only while a video is
+// far the video has got (a slider to go to any spot), and the volume. They show only while a video is
 // live. The buttons tell the sanctuary window what to do; the Live preview
 // plays the same video, muted, so its clock is what the operator sees.
 //
 // A YouTube video (a YouTube link from Media) plays on the sanctuary screen
 // and, muted, in the Live preview; its clock comes from the player there
 // ("youtube-state") or from the preview's copy, and it also has a Captions
-// button.
+// button. The sanctuary screen's video takes no clicks, so these controls
+// are the only way to work it, and the preview's copy is brought back in
+// step with the sanctuary screen whenever the two drift apart.
 
 import { listen } from "@tauri-apps/api/event";
 import { api, type LiveView, type MediaControl, type MediaEvent, type YoutubeState } from "../shared/api";
@@ -104,6 +106,47 @@ export function videoControls(livePreview: Stage) {
     "Restart",
   );
   const time = h("span", { class: "media-time" });
+  /** While the operator drags the slider, it isn't moved by the video. */
+  let dragging = false;
+  /** Just after a jump, the time shows the spot asked for this long, while
+   * the player catches up. */
+  let seekHeldUntil = 0;
+  let seekTarget = 0;
+  const duration = () => (youtube ? youtube.duration : bound && Number.isFinite(bound.duration) ? bound.duration : 0);
+  const seek = h("input", {
+    type: "range",
+    class: "media-seek",
+    min: "0",
+    max: "0",
+    step: "1",
+    value: "0",
+    title: "Drag or click to go to any spot in the video",
+    "aria-label": "Spot in the video",
+    hidden: true,
+  }) as HTMLInputElement;
+  seek.addEventListener("input", () => {
+    dragging = true;
+    time.textContent = `${clock(Number(seek.value))} / ${clock(duration())}`;
+  });
+  seek.addEventListener("change", () => {
+    dragging = false;
+    const seconds = Number(seek.value);
+    if (!Number.isFinite(seconds)) return;
+    if (youtube) {
+      youtube = { ...youtube, time: seconds, ended: false };
+      seekTarget = seconds;
+      seekHeldUntil = Date.now() + HOLD_MS;
+      showState();
+    }
+    void send({ action: "seek", seconds });
+  });
+  // A click that doesn't move the slider ends the drag too.
+  seek.addEventListener("blur", () => {
+    if (dragging) {
+      dragging = false;
+      showState();
+    }
+  });
   const volume = h("input", {
     type: "range",
     min: "0",
@@ -118,6 +161,7 @@ export function videoControls(livePreview: Stage) {
   const element = h(
     "div",
     { class: "row media-bar", hidden: true },
+    seek,
     playButton,
     restartButton,
     time,
@@ -126,8 +170,16 @@ export function videoControls(livePreview: Stage) {
     h("label", { class: "volume" }, "Volume", volume, volumeText),
   );
 
+  const showSeek = (now: number, total: number) => {
+    seek.hidden = !(total > 0);
+    if (dragging || !(total > 0)) return;
+    seek.max = String(Math.max(1, Math.ceil(total)));
+    seek.value = String(Math.min(Math.max(0, Math.round(now)), Math.ceil(total)));
+  };
   const showState = () => {
     if (youtube) {
+      showSeek(youtube.time, youtube.duration);
+      if (dragging) return;
       playButton.textContent = youtube.playing ? "Pause" : "Play";
       time.textContent =
         youtube.duration > 0
@@ -138,7 +190,9 @@ export function videoControls(livePreview: Stage) {
       return;
     }
     if (!bound) return;
+    showSeek(bound.currentTime, Number.isFinite(bound.duration) ? bound.duration : 0);
     playButton.textContent = bound.paused ? "Play" : "Pause";
+    if (dragging) return;
     time.textContent = `${clock(bound.currentTime)} / ${clock(bound.duration)}${bound.ended ? " (ended)" : ""}`;
   };
   const bind = (video: HTMLVideoElement | null) => {
@@ -165,22 +219,53 @@ export function videoControls(livePreview: Stage) {
   let fromScreen = false;
   const take = (next: YoutubeState) => {
     if (!youtube) return;
+    const now = Date.now();
     // Just after Play or Pause, keep showing what was asked for.
-    youtube = Date.now() < heldUntil ? { ...next, playing: youtube.playing } : next;
+    let shown = now < heldUntil ? { ...next, playing: youtube.playing } : next;
+    // Just after a jump, keep showing the spot until the player gets there.
+    if (now < seekHeldUntil && Math.abs(next.time - seekTarget) > 2) shown = { ...shown, time: seekTarget };
+    youtube = shown;
     showState();
+  };
+  /** The Live preview's muted copy, as it last said. */
+  let preview: (YoutubeState & { at: number }) | null = null;
+  /** When the preview was last nudged back in step. */
+  let nudgedAt = 0;
+  /** Brings the preview's copy back in step with the sanctuary screen: the
+   * same spot (within two seconds) and the same play or pause. */
+  const keepPreviewInStep = (screen: YoutubeState) => {
+    const now = Date.now();
+    if (!preview || now - preview.at > 3000) return;
+    // Both were just told the same thing; give them time to follow.
+    if (now < heldUntil || now < seekHeldUntil || now - nudgedAt < 3000) return;
+    if (screen.duration <= 0 || preview.duration <= 0) return;
+    let nudged = false;
+    if (!screen.ended && Math.abs(preview.time - screen.time) > 2) {
+      livePreview.youtubeOnly({ action: "seek", seconds: screen.time });
+      nudged = true;
+    }
+    if (!screen.ended && preview.playing !== screen.playing) {
+      livePreview.youtubeOnly({ action: screen.playing ? "play" : "pause" });
+      nudged = true;
+    }
+    if (nudged) nudgedAt = now;
   };
   void listen<YoutubeState>("youtube-state", (event) => {
     if (!youtube) return;
     fromScreen = true;
     take(event.payload);
+    keepPreviewInStep(event.payload);
   });
   window.addEventListener("message", (event) => {
     const frame = livePreview.youtubeFrame();
-    if (!youtube || fromScreen || !frame || event.source !== frame.contentWindow) return;
+    if (!youtube || !frame || event.source !== frame.contentWindow) return;
     const d = event.data as Partial<YoutubeState> & { remnant?: string };
     if (d?.remnant !== "youtube-state") return;
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-    take({ time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true });
+    const state = { time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true };
+    preview = { ...state, at: Date.now() };
+    // The sanctuary screen's own clock, once it reports, is the one shown.
+    if (!fromScreen) take(state);
   });
   api
     .getMediaVolume()
@@ -205,6 +290,9 @@ export function videoControls(livePreview: Stage) {
         youtubeSince = Date.now();
         fromScreen = false;
         heldUntil = 0;
+        seekHeldUntil = 0;
+        preview = null;
+        dragging = false;
         if (isYoutube) {
           const mine = key;
           window.setTimeout(() => {

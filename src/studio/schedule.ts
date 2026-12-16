@@ -70,6 +70,8 @@ let lookOpenId: string | null = null;
 let alsoOpenDismissed: string | null = null;
 /** The template (file name) being renamed in the list. */
 let renamingTemplate: string | null = null;
+/** The saved schedule (file name) being renamed in the list. */
+let renamingSchedule: string | null = null;
 let newDate = nextSabbath();
 let newTemplate: string | null = null;
 
@@ -211,23 +213,79 @@ function chooser(): HTMLElement {
     h(
       "div",
       { class: "schedule-scroll" },
-      ...list.schedules.map((s) =>
-        h(
-          "div",
-          { class: "template-row" },
-          h(
-            "button",
-            { class: "list-item grow", onclick: () => void open(s.file, false) },
-            h("strong", {}, s.date ? showDate(s.date) : "No date"),
-            " ",
-            s.title,
-          ),
-          h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
-        ),
-      ),
+      ...list.schedules.map(scheduleRow),
     ),
     h("div", { class: "template-pin" }, h("h3", {}, "Templates"), ...list.templates.map(templateRow)),
   );
+}
+
+/** A name box in the list: Enter keeps the new name, Escape leaves it. */
+function renameBox(label: string, title: string, done: (value: string | null) => void): HTMLElement {
+  const input = h("input", {
+    class: "rename",
+    value: title,
+    "aria-label": label,
+    onkeydown: (e: KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        (e.target as HTMLInputElement).blur();
+      } else if (e.key === "Escape") {
+        done(null);
+      }
+    },
+    onblur: (e: FocusEvent) => {
+      const value = (e.target as HTMLInputElement).value.trim();
+      done(value && value !== title ? value : null);
+    },
+  }) as HTMLInputElement;
+  queueMicrotask(() => {
+    input.focus();
+    input.select();
+  });
+  return input;
+}
+
+/** One saved schedule in the list, with Rename and Delete. */
+function scheduleRow(s: ScheduleSummary): HTMLElement {
+  if (renamingSchedule === s.file) {
+    let finished = false;
+    const box = renameBox("Schedule name", s.title, (value) => {
+      // Escape redraws the list, which blurs the box; act only once.
+      if (finished) return;
+      finished = true;
+      renamingSchedule = null;
+      if (value) void renameSchedule(s, value);
+      else render();
+    });
+    return h("div", { class: "template-row" }, h("strong", { class: "rename-date" }, s.date ? showDate(s.date) : "No date"), box);
+  }
+  return h(
+    "div",
+    { class: "template-row" },
+    h(
+      "button",
+      { class: "list-item grow", onclick: () => void open(s.file, false) },
+      h("strong", {}, s.date ? showDate(s.date) : "No date"),
+      " ",
+      s.title,
+    ),
+    h(
+      "button",
+      { class: "btn small", title: "Give this schedule a new name", onclick: () => ((renamingSchedule = s.file), render()) },
+      "Rename",
+    ),
+    h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
+  );
+}
+
+async function renameSchedule(s: ScheduleSummary, title: string) {
+  try {
+    const renamed = await api.renameSchedule(s.file, title);
+    ctx.say(`Renamed "${s.title}" to "${renamed.title}".`);
+  } catch (e) {
+    ctx.fail(e);
+  }
+  await loadSchedules();
 }
 
 /** One template in the list, with Copy, Rename and Delete. */
@@ -1023,7 +1081,7 @@ let drawnFor: unknown[] = [];
 /** Redraws the panel when what it shows has changed. */
 export function render() {
   // Keep a rename box from being thrown away while typing.
-  if ((renamingId || renamingTemplate) && host.querySelector("input.rename") === document.activeElement) return;
+  if ((renamingId || renamingTemplate || renamingSchedule) && host.querySelector("input.rename") === document.activeElement) return;
   const key = [
     ctx.schedule,
     ctx.live?.scheduleEntry,
@@ -1034,6 +1092,7 @@ export function render() {
     focusedId,
     lookOpenId,
     renamingTemplate,
+    renamingSchedule,
   ];
   if (key.every((k, i) => k === drawnFor[i])) return;
   drawnFor = key;

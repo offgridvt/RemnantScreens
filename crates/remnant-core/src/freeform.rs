@@ -819,14 +819,15 @@ fn is_video_id(id: &str) -> bool {
 /// The player page: YouTube's privacy-enhanced embed filling the window,
 /// playing at once, with a referrer policy that sends this page's origin.
 /// Its script (`/youtube.js`, served beside it) passes the studio's play,
-/// pause, restart, volume and captions controls to the video and sends back
-/// how far it has got.
+/// pause, restart, go-to-a-spot, volume and captions controls to the video
+/// and sends back how far it has got. The video takes no keys (disablekb):
+/// the studio is the only place it is controlled from.
 /// `origin` is where the page is served, such as `http://127.0.0.1:52100`.
 /// `muted` starts the video without sound (the Live preview's copy).
 /// The id must already be checked ([`parse_player_path`] does).
 pub fn player_page(video_id: &str, start: u32, origin: &str, muted: bool) -> String {
     let mut src = format!(
-        "https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin={}",
+        "https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0&playsinline=1&modestbranding=1&disablekb=1&enablejsapi=1&origin={}",
         origin.replace(':', "%3A").replace('/', "%2F")
     );
     if start > 0 {
@@ -1234,7 +1235,7 @@ mod tests {
         }
         let page = player_page("dQw4w9WgXcQ", 30, "http://127.0.0.1:52100", false);
         assert!(page.contains(
-            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A52100&start=30"
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1&modestbranding=1&disablekb=1&enablejsapi=1&origin=http%3A%2F%2F127.0.0.1%3A52100&start=30"
         ));
         assert!(page.contains("<script src=\"/youtube.js\"></script>"));
         assert!(page.contains("referrerpolicy=\"strict-origin-when-cross-origin\""));

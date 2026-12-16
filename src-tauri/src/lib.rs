@@ -147,6 +147,7 @@ pub fn run() {
             schedules::save_as_template,
             schedules::duplicate_template,
             schedules::rename_template,
+            schedules::rename_schedule,
             schedules::delete_template,
             schedules::delete_schedule,
             schedules::item_uses,

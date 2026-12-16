@@ -1,5 +1,5 @@
 // The YouTube player page's script (see youtube.rs). It passes the studio's
-// video controls, which the sanctuary window (or the studio's Live preview)
+// video controls (play, pause, restart, a spot to go to, volume, captions), which the sanctuary window (or the studio's Live preview)
 // sends here, to YouTube's player, and sends back how far the video has
 // got, so the studio can show it under the Live preview. It talks only to
 // the window that holds this page and to YouTube's own player.
@@ -33,17 +33,37 @@
     if (frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), YT);
   }
 
+  // The language to ask YouTube's captions for: the computer's own
+  // (such as "en" from "en-US"), or English.
+  var lang = (function () {
+    var l = String((navigator.language || "en")).slice(0, 2).toLowerCase();
+    return /^[a-z]{2}$/.test(l) ? l : "en";
+  })();
+  var captionTimers = [];
+
   function setCaptions(on) {
     captions = on;
     applyCaptions(true);
   }
 
+  // Asks for a caption track by name. YouTube remembers a viewer's "off"
+  // (and an empty track turns them off for good), so turning them on has
+  // to pick a track again rather than only load the captions.
+  function pickTrack() {
+    if (captions) command("setOption", ["captions", "track", { languageCode: lang }]);
+  }
+
   // Puts the captions the way the studio's button says. `full` also has
   // YouTube load the caption track again when turning them on.
   function applyCaptions(full) {
+    captionTimers.forEach(clearTimeout);
+    captionTimers = [];
     if (captions) {
       command("loadModule", ["captions"]);
       if (full) command("setOption", ["captions", "reload", true]);
+      pickTrack();
+      // The captions load in the background; ask again once they have.
+      captionTimers.push(setTimeout(pickTrack, 600), setTimeout(pickTrack, 1500));
     } else {
       // An empty track turns them off for good; unloading the module alone
       // lets YouTube bring them back after a pause.
@@ -162,6 +182,16 @@
         break;
       case "captions":
         setCaptions(!!c.on);
+        break;
+      case "seek":
+        if (typeof c.seconds === "number" && isFinite(c.seconds)) {
+          var to = Math.max(0, c.seconds);
+          if (state.duration > 0) to = Math.min(to, Math.max(0, state.duration - 0.5));
+          command("seekTo", [to, true]);
+          state.time = to;
+          if (state.playerState === 0) state.playerState = 2;
+          report();
+        }
         break;
     }
   });

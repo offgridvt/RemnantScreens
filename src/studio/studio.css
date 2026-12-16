@@ -710,6 +710,16 @@ input.rename {
   padding: 2px 6px;
   width: 100%;
 }
+/* A saved schedule being renamed: its date, then the name box. */
+.template-row .rename-date {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.template-row .rename-date + input.rename {
+  flex: 1 1 8em;
+  width: auto;
+  min-width: 0;
+}
 
 /* Settings: look of the slides */
 .settings {
@@ -910,6 +920,20 @@ textarea.song-text {
   width: auto;
   min-width: 50px;
   max-width: 140px;
+}
+
+/* The spot in the video: a slider across the whole width of the Live
+   column, on a line of its own above the buttons, so it fits any window. */
+.media-bar .media-seek {
+  flex: 1 1 100%;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.media-bar .media-seek[hidden] {
+  display: none;
 }
 
 /* Look panel of one schedule entry */

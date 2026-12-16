@@ -367,6 +367,46 @@ pub async fn rename_template(
     result
 }
 
+/// Gives a saved schedule a new name (and a file name to match); its date
+/// and parts stay the same. If it is open here, it stays open under its new
+/// name. One open on another computer isn't renamed, as that computer would
+/// go on saving it under the old name.
+#[tauri::command]
+pub async fn rename_schedule(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    file: String,
+    title: String,
+) -> Result<ScheduleSummary, String> {
+    let mut inner = state.lock();
+    let dir = library(&inner)?.schedules_dir();
+    if let Some(other) = sync::other_computer(&inner, &dir.join(&file)) {
+        return Err(format!(
+            "This schedule is open on {} (since {}). Close it there first, then rename it.",
+            other.computer_name, other.opened_at
+        ));
+    }
+    let is_open = inner.pack.is_none()
+        && inner
+            .schedule
+            .as_ref()
+            .is_some_and(|o| !o.template && o.file == file);
+    if is_open {
+        // Our open marker is named after the file, so take it away first.
+        sync::release(&inner);
+    }
+    let result = sched::rename_schedule(&dir, &file, &title).map_err(|e| e.to_string());
+    if is_open {
+        if let (Ok(renamed), Some(open)) = (&result, inner.schedule.as_mut()) {
+            open.file = renamed.file.clone();
+            open.schedule.title = renamed.title.clone();
+        }
+        sync::mark_open(&inner);
+        refresh_studio(&app, &inner);
+    }
+    result
+}
+
 /// Deletes a template. Schedules already made from it are kept. If it is
 /// open, it is closed first.
 #[tauri::command]
