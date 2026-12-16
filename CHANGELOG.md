@@ -8,6 +8,10 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+### Added
+
+- **Pictures in the volunteer guide.** Each step of the [volunteer guide](docs/VOLUNTEER-GUIDE.md) that has a button, message or screen to find now has a picture of it beside it, with a short caption, and SOP 1 opens with a labelled picture of the studio window naming its five main areas. The pictures are in `docs/images/volunteer-guide/`, taken from a sample library with no church's details in it, and show on the wiki too. The app itself is unchanged.
+
 ## 0.7.0 - 2026-12-16
 
 Easier announcements, a sermon slide, filling a week's schedule from the church's bulletin sheet, and tidier Settings.
