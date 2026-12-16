@@ -60,6 +60,7 @@ body,
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -380,7 +381,8 @@ body,
   flex: 1;
 }
 .row .search {
-  flex: 1;
+  flex: 1 1 8em;
+  min-width: 8em;
 }
 .column {
   display: flex;
@@ -389,6 +391,7 @@ body,
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -887,7 +890,15 @@ textarea.song-text {
   color: var(--muted, #666);
 }
 
+.media-bar {
+  row-gap: 4px;
+}
+
+/* The volume takes the rest of the line, or a line of its own when the
+   Live column is narrow; its slider shrinks rather than running off. */
 .media-bar .volume {
+  flex: 1 1 150px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -895,7 +906,10 @@ textarea.song-text {
 }
 
 .media-bar .volume input {
-  width: 90px;
+  flex: 1 1 60px;
+  width: auto;
+  min-width: 50px;
+  max-width: 140px;
 }
 
 /* Look panel of one schedule entry */
@@ -1718,4 +1732,80 @@ details.slide-style .style-part h4 {
 .setup input.wide {
   width: 100%;
   max-width: 560px;
+}
+
+/* A small studio window (it can be as small as 820 by 560): every panel
+   fits its column, wrapping or stacking instead of scrolling sideways. */
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+.status-bar {
+  flex-wrap: wrap;
+}
+.message {
+  min-width: 10em;
+}
+.schedule-head,
+.entry-head,
+.card-head,
+.template-row,
+.file-setting {
+  flex-wrap: wrap;
+}
+.font-sample {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.schedule-head strong,
+.template-row .grow {
+  flex: 1 1 6em;
+}
+.freeform-canvas {
+  flex: 2 1 280px;
+  min-width: 0;
+}
+.freeform-editor .freeform-title {
+  min-width: 0;
+  flex: 1 1 12em;
+}
+/* The library's list beside its item: one above the other when the middle
+   column is narrow. */
+@media (max-width: 1000px) {
+  .split:not(.editing) {
+    flex-direction: column;
+  }
+  .split > .pane,
+  .pane.announcement-list {
+    width: auto;
+    flex: 0 1 auto;
+    min-height: 120px;
+    max-height: 45%;
+  }
+  .split > .pane.announcement-list {
+    max-height: 60%;
+  }
+}
+/* Settings: its menu goes across the top instead of down the left. */
+@media (max-width: 1100px) {
+  .settings {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .settings-menu {
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0 0 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .settings-menu .version {
+    margin: 0 0 0 auto;
+    align-self: center;
+  }
+  .settings-page {
+    min-height: 0;
+  }
 }
