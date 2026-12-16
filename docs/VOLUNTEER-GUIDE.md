@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.6.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.7.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -267,7 +267,7 @@ Words that don't fit in a box on a page are cut off: make the box bigger or the 
 2. Add what you need:
    - **Add pictures, videos…** adds picture or video files. Videos play best as MP4.
    - **Add PDF slides…** adds a guest speaker's slides saved as a PDF; each page becomes a slide.
-   - **Add YouTube link…** adds a YouTube video by its link. It needs the internet during the service, and YouTube may show its own buttons or ads.
+   - **Add YouTube link…** adds a YouTube video by its link. It needs the internet during the service. When it is live, work it with the controls under the Live preview (play, pause, the slider, volume and **Captions**); the sanctuary screen's video doesn't respond to clicks. YouTube may play an ad first on some videos, and it can't be skipped from the studio.
 3. Click an item to see it, then put it in the schedule ([SOP 2](#sop-2-prepare-the-schedule)).
 
 **Delete** next to an item removes it from the library. It asks first and names any schedule that uses it; that part of the schedule is left empty. It also names freeform slides and announcements that use a picture or video. Those pages keep an empty box where the picture was, saying *The picture … is missing*, with **Choose another…** to pick a new one; a page whose background was that picture or video turns black until you choose another background. Something on the sanctuary screen can't be deleted until something else is shown.
