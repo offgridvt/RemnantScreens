@@ -2,7 +2,7 @@
 
 This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
 
-It is written for version 0.6.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+It is written for version 0.7.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
 
 Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
 
@@ -20,12 +20,13 @@ Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the s
 10. [The look of the slides](#10-the-look-of-the-slides)
 11. [Readings look-up page](#11-readings-look-up-page)
 12. [Remote control from a phone or tablet](#12-remote-control-from-a-phone-or-tablet)
-13. [Set up your order of service template](#13-set-up-your-order-of-service-template)
-14. [Make your first backup](#14-make-your-first-backup)
-15. [A second computer](#15-a-second-computer)
-16. [A computer that only runs packs](#16-a-computer-that-only-runs-packs)
-17. [Updating to a new version](#17-updating-to-a-new-version)
-18. [Checklist](#18-checklist)
+13. [Auto fill from the church's bulletin sheet](#13-auto-fill-from-the-churchs-bulletin-sheet)
+14. [Set up your order of service template](#14-set-up-your-order-of-service-template)
+15. [Make your first backup](#15-make-your-first-backup)
+16. [A second computer](#16-a-second-computer)
+17. [A computer that only runs packs](#17-a-computer-that-only-runs-packs)
+18. [Updating to a new version](#18-updating-to-a-new-version)
+19. [Checklist](#19-checklist)
 
 ## 1. What you need
 
@@ -108,7 +109,7 @@ The window follows the computer's light or dark setting: night blue in dark mode
 
 The first time it opens, the app may ask **Send crash reports?** If you choose **Send crash reports**, a report goes to the RemnantScreens developers when the app crashes: the app's version, the computer's system and where in the app it happened. No songs, schedules, announcements or names are sent. **Don't send** is fine too. You can change it later in **Settings → Help and updates**.
 
-The tabs say *Choose a library folder in Settings to begin* until you do the next step. The Order of service panel also offers **Open a pack…**, for running a service someone packed on another computer (see [step 16](#16-a-computer-that-only-runs-packs)).
+The tabs say *Choose a library folder in Settings to begin* until you do the next step. The Order of service panel also offers **Open a pack…**, for running a service someone packed on another computer (see [step 17](#17-a-computer-that-only-runs-packs)).
 
 ## 7. Choose the library folder
 
@@ -163,7 +164,7 @@ If the toolbar says *Sanctuary display not connected*, check the cable and that 
 
 ## 10. The look of the slides
 
-Click **Settings → Look of the slides**. Each change is saved in the library straight away, so both computers use it.
+Click **Settings → Slide template formats** (called *Look of the slides* before 0.7.0). Each change is saved in the library straight away, so both computers use it.
 
 1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
    - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
@@ -176,7 +177,8 @@ Click **Settings → Look of the slides**. Each change is saved in the library s
 2. **Slide styles.** One group for each kind of slide. Click a group to open it; everything for that kind of slide is inside:
    - **Hymns and songs:** **Background** (a picture or video; a video keeps playing through a whole hymn), **Text formatting** (font, color, lining up and size), the song's name on its first slide, where the hymn number goes, which slide the song credit line goes on, and **Transition**.
    - **Bible passages:** **Background**, **Text formatting**, where the passage reference goes, the words of Jesus in red, and **Transition**.
-   - **Announcements:** **Background** and **Transition**. The words on each page are set in the Announcements tab.
+   - **Announcements:** **Background**, **Announcements are** (**Typed in, laid out for you**, or **Freeform pages, laid out by hand**), and **Transition**. For typed announcements, the **Announcement template** sets how they look, with a preview: drag the dashed box for the area they fill, then pick the font, the color, lining up, shadow, the size and the space between announcements. Each announcement's own bold, italic and underline are kept, and a picture or QR code beside the words takes half the width. The announcements themselves are typed in the Announcements tab.
+   - **Sermon:** the slide with the sermon title and the speaker. **Template** is **Standard (on the default slide)**, with a dashed box for the title and one for the speaker to drag and resize on the preview, their size, lining up, bold and italic, the font, the colors, the shadow, and which of the default slide's **Logo**, **Heading** and **Wording** show (each where the default slide puts it, so move the title and speaker clear of them); or **Freeform (my own page)**: click **Edit the sermon page…** and lay out one page in the freeform editor, where *[Sermon title]* and *[Speaker]* in a text box mark where each sermon's words go, then click **Done**. **Background** (none uses the season's photo) and **Transition** are here too. Each week's title and speaker are typed on the *Sermon* part of the schedule.
    - **Readings:** **Background**, **Text formatting**, where the reading's reference goes, and **Transition**.
    - **Pictures and videos:** **Transition**.
 3. **Fonts.** **Load font files…** adds a `.ttf` or `.otf` font, which is then offered in every font list.
@@ -195,13 +197,13 @@ If the church shows readings from books (see [SOP 5](VOLUNTEER-GUIDE.md#sop-5-bi
 
 The remote control lets someone at the front, such as the speaker, move the slides from a phone or tablet. The phone must be on the same Wi-Fi as the computer.
 
-1. Click **Settings → During the service** and scroll to **Remote control**.
+1. Click **Settings → Remote control**.
 2. Tick **Let a phone or tablet control the slides**.
 3. The first time, the computer may ask whether RemnantScreens can accept incoming network connections:
    - **Mac:** click **Allow**.
    - **Windows:** in the **Windows Security** box, tick **Private networks** and click **Allow access**.
-4. The address and PIN show under Remote control, and in the status bar at the bottom of the window (**Remote:** address, **PIN:** number).
-5. On the phone, open the camera and point it at the code from **Show QR code**, then open the link. The remote page opens and signs in. Or type the address into the phone's web browser and enter the PIN, then tap **Connect**.
+4. The address and PIN show under Remote control, and in the status bar at the bottom of the window (**Remote:** address, **PIN:** number). Clicking the address in the status bar pops up the QR code.
+5. On the phone, open the camera and point it at the code from **Show QR code**, then open the link. The remote page opens and signs in, with no PIN to type. Or type the address into the phone's web browser and enter the PIN, then tap **Connect**.
 6. Tap **Next ▶** on the phone. The sanctuary screen moves on.
 
 Save the phone's page as a bookmark or to the home screen for next week. The address stays the same unless the computer's network address changes. **Save QR code picture…** saves the code as a picture to print or keep.
@@ -217,7 +219,43 @@ If the phone says *Can't reach the church computer*:
 
 Turn the remote control off when it isn't needed.
 
-## 13. Set up your order of service template
+## 13. Auto fill from the church's bulletin sheet
+
+This is optional. If the church keeps its bulletin in a Google Sheet, RemnantScreens can fill each week's schedule from it: the opening and closing hymns, the Bible reading, the sermon title and speaker, and the announcements.
+
+**The sheet.** Its first tab has one row for each bulletin item and one column for each week. Column A names each row, such as *Opening Song #* or *Announcement #1*, and column B can hold help for whoever fills it in. Row 1 has each week's date, in the columns after that (a column can be left empty between them, and a new column on the right is added for each week). Rows that are only headings, such as *DIVINE SERVICE*, with nothing beside them, are skipped. A week's column can be half filled; empty cells are left alone.
+
+If the church has no such sheet yet, start from the [blank bulletin template](bulletin-template.xlsx) (an Excel file with no names in it). In the app, **Settings → Auto-compile → Get the bulletin template** downloads it.
+
+1. Download the template and open [Google Sheets](https://sheets.google.com).
+2. Click **Blank spreadsheet**, then **File → Import → Upload**, and choose the template.
+3. Choose **Replace spreadsheet**, then **Import data**. Name the sheet, for example *Church bulletin*.
+4. Change the dates in row 1 to your coming Sabbaths, and fill in each week's column. The song title rows are for the bulletin only; Auto fill takes each hymn from its number. Keep the **Enter Bulletin Info** tab first.
+
+**Share it so the app can read it.** In Google Sheets click **Share**, set **General access** to **Anyone with the link**, as **Viewer**, then click **Copy link**. Anyone with the link can see the sheet, so keep personal details such as phone numbers out of it.
+
+**Set it up in RemnantScreens.**
+
+1. Open **Settings → Auto-compile**.
+2. Paste the link in **Sheet's link**. Leave **Tab** empty to read the first tab. To read another tab, open it and copy the address from the browser's address bar instead (it ends in *#gid=* and a number), or type the tab's name.
+3. Click **Read the sheet's rows**. Each row of the sheet is listed with what it fills, suggested from its name.
+4. Check each row. **Fills** says what the row holds, and **Schedule part** names the part of the order of service it goes in, by the part's name. With the template, these are suggested:
+
+   | Row in the sheet | Fills | Schedule part |
+   | --- | --- | --- |
+   | Opening Song # | A hymn number | Opening hymn |
+   | Scripture Reading | A Bible reading | Scripture reading |
+   | Sermon Title | The sermon title | Sermon |
+   | Sermon Speaker | The sermon speaker | Sermon |
+   | Closing Song # | A hymn number | Closing hymn |
+   | Announcement #1 to #9 | An announcement | |
+   | Every other row | Not used | |
+
+5. Tick **Show Auto fill on each week's schedule**.
+
+The settings are kept in the library, so every computer that shares it uses the same. Each week, the volunteer guide's [SOP 2](VOLUNTEER-GUIDE.md#sop-2-prepare-the-schedule) uses **Auto fill**.
+
+## 14. Set up your order of service template
 
 A new library starts with one template, **Sabbath**, with these parts: Welcome (the default slide), Announcements, Opening hymn, Scripture reading, Prayer, Hymn, Children's story, Sermon, Closing hymn and Closing (the default slide). Change it to match your church's order of service:
 
@@ -234,7 +272,7 @@ Templates can also be renamed and copied from the list: **Rename** and **Copy** 
 
 Keep a part named *Announcements* in your templates: that is where the slides from the Announcements tab show.
 
-## 14. Make your first backup
+## 15. Make your first backup
 
 1. Click **Settings → Library**, then **Back up library…** under **Back up**.
 2. Save the zip file somewhere other than the library folder, such as a USB drive. The name already has today's date.
@@ -242,7 +280,7 @@ Keep a part named *Announcements* in your templates: that is where the slides fr
 
 Back up again after big changes, and at least once a month. See [SOP 8](VOLUNTEER-GUIDE.md#sop-8-backing-up-the-library) for how to bring a backup back.
 
-## 15. A second computer
+## 16. A second computer
 
 To use the same library on a second computer (for example the operator's home computer):
 
@@ -254,7 +292,7 @@ The church name, CCLI number, hymns, songs, schedules, templates, look of the sl
 
 If a computer only needs to run one service now and then, it doesn't need the library at all: see the next step.
 
-## 16. A computer that only runs packs
+## 17. A computer that only runs packs
 
 A pack is one file with one service in it: the order of service and every hymn, song, picture and video it uses, with the look of the slides. It is made with **Pack…** on a computer that has the library ([SOP 9](VOLUNTEER-GUIDE.md#sop-9-pack-a-service)). A guest speaker's laptop, a spare computer, or the church computer on a day the cloud folder hasn't synced can run the service from the pack alone.
 
@@ -267,7 +305,7 @@ To set up such a computer:
 
 Nothing from the pack is copied into a library, and a library on that computer isn't changed. YouTube videos in a pack still need the internet. A pack holds no passwords, PINs or computer settings, so set up the remote control on that computer if it is needed (step 12).
 
-## 17. Updating to a new version
+## 18. Updating to a new version
 
 A little after RemnantScreens opens, it checks whether a newer version is out. If there is one, a box at the bottom right offers **Update now** or **Later**. It never updates by itself. **Settings → Help and updates → Check for updates** checks at any time.
 
@@ -278,7 +316,7 @@ A little after RemnantScreens opens, it checks whether a newer version is out. I
 
 The library and settings stay as they are.
 
-## 18. Checklist
+## 19. Checklist
 
 Before the first service, check that:
 
@@ -290,6 +328,7 @@ Before the first service, check that:
 - [ ] The default slide has the photo, logo and wording you want.
 - [ ] The template matches your order of service.
 - [ ] The remote control works from the phone that will be used (if you use one).
+- [ ] Auto fill fills a test week's schedule from the bulletin sheet (if you use one).
 - [ ] A backup is saved outside the library folder.
 - [ ] If a computer will run packs, a test pack opens on it and shows on its sanctuary screen.
 - [ ] A volunteer has practiced a whole service with the [volunteer guide](VOLUNTEER-GUIDE.md).

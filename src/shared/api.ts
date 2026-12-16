@@ -360,7 +360,8 @@ export type ItemRef =
   | { kind: "media"; path: string }
   | { kind: "deck"; path: string }
   | { kind: "freeform"; file: string }
-  | { kind: "writing"; file: string };
+  | { kind: "writing"; file: string }
+  | { kind: "sermon"; title: string; speaker: string };
 
 /** A string that is the same for two ItemRefs that name the same item. */
 export function itemKey(item: ItemRef): string {
@@ -378,6 +379,8 @@ export function itemKey(item: ItemRef): string {
     case "media":
     case "deck":
       return `${item.kind}:${item.path}`;
+    case "sermon":
+      return `sermon:${item.title}\n${item.speaker}`;
     case "defaultSlide":
     case "announcements":
       return item.kind;
@@ -515,7 +518,111 @@ export interface ScheduleList {
   open: ScheduleView | null;
 }
 
-export type ContentKind = "defaultSlide" | "announcements" | "songs" | "bible" | "media" | "writings";
+export type ContentKind = "defaultSlide" | "announcements" | "songs" | "bible" | "media" | "writings" | "sermon";
+
+/** The announcements template (Settings → Slide template formats → Announcements). */
+export interface AnnouncementLook {
+  /** "list": typed announcements laid out by the app; "pages": freeform pages. */
+  style: "list" | "pages";
+  /** Where the announcements are laid out on the stage. */
+  area: BoxPlace;
+  font: FontChoice;
+  /** #rrggbb */
+  color: string;
+  align: Align;
+  vertical: Vertical;
+  shadow: boolean;
+  /** In px. A picture or QR code takes half the area's width. */
+  textSize: number;
+  /** Space between announcements, in px. */
+  gap: number;
+}
+
+/** The sermon template (Settings → Slide template formats → Sermon). */
+export interface SermonLook {
+  style: "standard" | "freeform";
+  title: TextPlace;
+  speaker: TextPlace;
+  showLogo: boolean;
+  /** Show the default slide's heading where it puts it. Missing is off. */
+  showHeading?: boolean;
+  /** Show the default slide's wording where it puts it. Missing is off. */
+  showWording?: boolean;
+  /** Missing: the default slide's font. */
+  font?: FontChoice;
+  /** #rrggbb; empty or missing is the default slide's color. */
+  color?: string;
+  /** #rrggbb; empty or missing is the same as the title. */
+  speakerColor?: string;
+  titleBold: boolean;
+  titleItalic: boolean;
+  speakerBold: boolean;
+  speakerItalic: boolean;
+  /** Missing: follows the default slide. */
+  shadow?: boolean;
+  /** Missing: the season's photo. */
+  background?: string;
+}
+
+/** One new-style announcement. */
+export interface Announcement {
+  id: string;
+  /** Only in lists saved by the first 0.7.0 test build; the app moves it
+   * into the text, in bold, when it reads the list. */
+  title?: string;
+  /** Rich text, usually starting with the announcement's name in bold. */
+  text: string;
+  /** A picture or QR code, relative to the library. */
+  picture?: string;
+}
+
+export interface AnnouncementList {
+  format?: string;
+  formatVersion?: number;
+  announcements: Announcement[];
+}
+
+/** What a row of the bulletin sheet fills (settings/auto-fill.json). */
+export type FillKind = "nothing" | "announcement" | "hymn" | "passage" | "sermonTitle" | "sermonSpeaker";
+
+export interface RowMapping {
+  /** The row's name in the sheet's first column. */
+  row: string;
+  fill: FillKind;
+  /** The schedule part it fills ("Opening hymn"); not for announcements. */
+  part?: string;
+}
+
+/** Settings → Auto-compile, kept in the library: settings/auto-fill.json. */
+export interface AutoFillSettings {
+  on: boolean;
+  /** The bulletin sheet's link. */
+  sheet: string;
+  /** A tab's name; empty for the tab the link opens on. */
+  tab?: string;
+  mappings: RowMapping[];
+}
+
+export interface SheetRows {
+  rows: RowMapping[];
+  /** The weeks found in the sheet's first row, YYYY-MM-DD. */
+  dates: string[];
+}
+
+export interface PartChange {
+  entry: string;
+  label: string;
+  current?: ItemRef;
+  /** Missing empties the part (a hymn number not in the hymnal). */
+  item?: ItemRef;
+}
+
+export interface FillPlan {
+  parts: PartChange[];
+  /** The week's announcements from the sheet; missing leaves them as they are. */
+  announcements?: Announcement[];
+  notes: string[];
+}
 
 /** How slides look: settings/look.json in the library. Paths are relative to the library. */
 export interface Look {
@@ -547,6 +654,9 @@ export interface Look {
   writingReference: Spot;
   /** Missing until changed: off, in #ff5c5c. */
   redLetters?: RedLetters;
+  /** Filled in by the app when the look is read. */
+  announcementLook: AnnouncementLook;
+  sermonLook: SermonLook;
 }
 
 /** An added song in the library's songs folder. */
@@ -663,7 +773,19 @@ export type MediaControl =
   | { action: "play" }
   | { action: "pause" }
   | { action: "restart" }
-  | { action: "volume"; percent: number };
+  | { action: "volume"; percent: number }
+  /** A YouTube video's captions. */
+  | { action: "captions"; on: boolean }
+  /** Go to this many seconds into the video. */
+  | { action: "seek"; seconds: number };
+
+/** How far a YouTube video on the sanctuary screen has got (from its player). */
+export interface YoutubeState {
+  time: number;
+  duration: number;
+  playing: boolean;
+  ended: boolean;
+}
 
 /** Sent to both windows when the operator uses the video controls. */
 export interface MediaEvent {
@@ -708,6 +830,7 @@ export const api = {
   saveAsTemplate: (title: string) => invoke<ScheduleSummary>("save_as_template", { title }),
   duplicateTemplate: (file: string, title: string) => invoke<ScheduleSummary>("duplicate_template", { file, title }),
   renameTemplate: (file: string, title: string) => invoke<ScheduleSummary>("rename_template", { file, title }),
+  renameSchedule: (file: string, title: string) => invoke<ScheduleSummary>("rename_schedule", { file, title }),
   deleteTemplate: (file: string) => invoke<void>("delete_template", { file }),
   deleteSchedule: (file: string) => invoke<void>("delete_schedule", { file }),
   /** The schedules and templates that use an item, by name. */
@@ -734,6 +857,8 @@ export const api = {
   backupLibrary: (path: string) => invoke<BackupReport>("backup_library", { path }),
   openProblemPage: () => invoke<void>("open_problem_page"),
   openGuidesPage: () => invoke<void>("open_guides_page"),
+  openBulletinTemplate: () => invoke<void>("open_bulletin_template"),
+  noteStudioProblem: (part: string, problem: string) => invoke<void>("note_studio_problem", { part, problem }),
   /** `reload` reads the songs folder again first (when the Songs tab opens). */
   searchSongs: (query: string, reload = false) => invoke<SongSummary[]>("search_songs", { query, reload }),
   getSongText: (file: string) => invoke<string>("get_song_text", { file }),
@@ -742,6 +867,20 @@ export const api = {
   /** The announcement pages: a freeform set kept in the announcements folder. */
   getAnnouncements: () => invoke<FreeformSet>("get_announcements"),
   saveAnnouncements: (pages: FreeformSet) => invoke<void>("save_announcements", { pages }),
+  /** The new-style announcements (they start from the pages when none are saved yet). */
+  getAnnouncementList: () => invoke<AnnouncementList>("get_announcement_list"),
+  saveAnnouncementList: (list: AnnouncementList) => invoke<void>("save_announcement_list", { list }),
+  getAutoFill: () => invoke<AutoFillSettings>("get_auto_fill"),
+  saveAutoFill: (settings: AutoFillSettings) => invoke<void>("save_auto_fill", { settings }),
+  readAutoFillSheet: (settings: AutoFillSettings) => invoke<SheetRows>("read_auto_fill_sheet", { settings }),
+  autoFillPlan: (schedule: Schedule) => invoke<FillPlan>("auto_fill_plan", { schedule }),
+  /** The freeform sermon template, or one to start from. */
+  getSermonTemplate: () => invoke<FreeformSet>("get_sermon_template"),
+  saveSermonTemplate: (set: FreeformSet) => invoke<void>("save_sermon_template", { set }),
+  /** The sermon slide as `look` would make it, ready to draw. */
+  sermonPreview: (look: Look, title: string, speaker: string) => invoke<OutputContent>("sermon_preview", { look, title, speaker }),
+  /** The first typed-announcement slide as `look` would lay it out (made-up announcements while there are none). */
+  announcementPreview: (look: Look) => invoke<OutputContent>("announcement_preview", { look }),
   listMedia: () => invoke<MediaEntry[]>("list_media"),
   /** Deletes a picture, video, YouTube link or slides, and takes it out of schedules and templates. */
   deleteMedia: (path: string) => invoke<void>("delete_media", { path }),

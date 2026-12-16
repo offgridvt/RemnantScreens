@@ -14,6 +14,7 @@
 //! - `crash`: opt-in crash reports through Sentry.
 
 mod appearance;
+mod auto_fill;
 mod commands;
 mod content;
 mod crash;
@@ -29,6 +30,7 @@ mod schedules;
 mod state;
 mod sync;
 mod updates;
+mod window_size;
 mod writings;
 mod youtube;
 
@@ -72,6 +74,9 @@ pub fn run() {
                 crash::set_enabled(inner.computer.crash_reports == Some(true));
             }
             app.manage(state);
+            if let Some(studio) = app.get_webview_window(STUDIO) {
+                window_size::restore(app.handle(), &studio);
+            }
             packs::clear_at_start(app.handle());
             #[cfg(target_os = "macos")]
             if let Some(studio) = app.get_webview_window(STUDIO) {
@@ -85,7 +90,13 @@ pub fn run() {
         .on_window_event(|window, event| {
             // Closing the studio window quits the app, output window included.
             if window.label() == STUDIO {
+                if let WindowEvent::Resized(_) = event {
+                    window_size::resized(window.app_handle());
+                }
                 if let WindowEvent::CloseRequested { api, .. } = event {
+                    // Keep the window's size for the next start (this
+                    // computer only), before it goes.
+                    window_size::remember(window.app_handle());
                     // An open pack with changes not saved asks first.
                     if packs::quit_needs_asking(window.app_handle()) {
                         api.prevent_close();
@@ -136,17 +147,28 @@ pub fn run() {
             schedules::save_as_template,
             schedules::duplicate_template,
             schedules::rename_template,
+            schedules::rename_schedule,
             schedules::delete_template,
             schedules::delete_schedule,
             schedules::item_uses,
             schedules::close_schedule,
             schedules::get_schedule,
+            auto_fill::get_auto_fill,
+            auto_fill::save_auto_fill,
+            auto_fill::read_auto_fill_sheet,
+            auto_fill::auto_fill_plan,
             content::search_songs,
             content::get_song_text,
             content::save_song,
             content::add_song_files,
             content::get_announcements,
             content::save_announcements,
+            content::get_announcement_list,
+            content::save_announcement_list,
+            content::get_sermon_template,
+            content::save_sermon_template,
+            content::sermon_preview,
+            content::announcement_preview,
             freeform::list_freeform,
             freeform::get_freeform,
             freeform::save_freeform,
@@ -181,6 +203,8 @@ pub fn run() {
             reports::save_problem_report,
             reports::open_problem_page,
             reports::open_guides_page,
+            reports::open_bulletin_template,
+            auto_fill::note_studio_problem,
             sync::download_files,
             packs::pack_schedule,
             packs::open_pack,
@@ -202,6 +226,11 @@ pub fn run() {
                     packs::ask_before_quit(app);
                     return;
                 }
+            }
+            // However the app quits, keep the studio window's size for the
+            // next start (on this computer only).
+            if let RunEvent::ExitRequested { .. } = &event {
+                window_size::remember(app);
             }
             // However the app quits, take this computer's "open" marker
             // away from the schedule.

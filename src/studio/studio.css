@@ -60,6 +60,7 @@ body,
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -326,6 +327,34 @@ body,
 .remote-badge strong {
   color: var(--text);
 }
+/* The remote's address: click it to pop up the QR code. */
+.remote-badge .remote-address {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.remote-badge .remote-address:hover {
+  color: var(--accent);
+}
+.modal.remote-qr-pop {
+  width: min(420px, calc(100vw - 32px));
+  text-align: center;
+}
+.modal.remote-qr-pop img {
+  display: block;
+  width: 280px;
+  height: 280px;
+  margin: 4px auto 14px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+  image-rendering: pixelated;
+}
 .remote-badge.error {
   color: var(--error);
 }
@@ -352,7 +381,8 @@ body,
   flex: 1;
 }
 .row .search {
-  flex: 1;
+  flex: 1 1 8em;
+  min-width: 8em;
 }
 .column {
   display: flex;
@@ -361,6 +391,7 @@ body,
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -679,6 +710,16 @@ input.rename {
   padding: 2px 6px;
   width: 100%;
 }
+/* A saved schedule being renamed: its date, then the name box. */
+.template-row .rename-date {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.template-row .rename-date + input.rename {
+  flex: 1 1 8em;
+  width: auto;
+  min-width: 0;
+}
 
 /* Settings: look of the slides */
 .settings {
@@ -859,7 +900,15 @@ textarea.song-text {
   color: var(--muted, #666);
 }
 
+.media-bar {
+  row-gap: 4px;
+}
+
+/* The volume takes the rest of the line, or a line of its own when the
+   Live column is narrow; its slider shrinks rather than running off. */
 .media-bar .volume {
+  flex: 1 1 150px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -867,7 +916,24 @@ textarea.song-text {
 }
 
 .media-bar .volume input {
-  width: 90px;
+  flex: 1 1 60px;
+  width: auto;
+  min-width: 50px;
+  max-width: 140px;
+}
+
+/* The spot in the video: a slider across the whole width of the Live
+   column, on a line of its own above the buttons, so it fits any window. */
+.media-bar .media-seek {
+  flex: 1 1 100%;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.media-bar .media-seek[hidden] {
+  display: none;
 }
 
 /* Look panel of one schedule entry */
@@ -1571,7 +1637,7 @@ input.narrow-text { width: 10em; }
   box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
 }
 
-/* Settings → Look of the slides: one group per slide style, with its
+/* Settings → Slide template formats: one group per slide style, with its
    background, text formatting and other settings together. */
 details.slide-style {
   border-top: 1px solid var(--line);
@@ -1595,3 +1661,175 @@ details.slide-style .style-part h4 {
   font-size: 12px;
 }
 
+
+/* Typed announcements (Announcements tab, 0.7.0): a wider list of cards on
+   the left, each with its title, words and picture, and the slides on the
+   right. */
+.pane.announcement-list {
+  width: min(480px, 45%);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.card.announcement {
+  cursor: default;
+  user-select: text;
+}
+.card.announcement .card-head {
+  gap: 6px;
+}
+.announcement-number {
+  flex: 1;
+}
+.announcement-picture {
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.announcement-picture .thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 4px;
+}
+.announcement-picture .muted {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings → Slide template formats: the announcement and sermon templates. */
+.announcement-template .layout-preview,
+.sermon-template .layout-preview {
+  margin: 6px 0;
+}
+.inline-group {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A sermon part's title and speaker, under the part in the order of service. */
+.sermon-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  cursor: default;
+}
+.sermon-fields .sermon-field {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sermon-fields .sermon-field input {
+  flex: 1;
+  min-width: 0;
+}
+.sermon-fields .hint {
+  margin: 0;
+}
+
+/* Settings → Auto-compile: what each row of the bulletin sheet fills. */
+.auto-fill-map {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 720px;
+}
+.auto-fill-map th,
+.auto-fill-map td {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.25));
+  vertical-align: middle;
+}
+.auto-fill-map tr.unused td:first-child {
+  color: var(--muted, inherit);
+  opacity: 0.7;
+}
+.auto-fill-map select,
+.auto-fill-map input {
+  width: 100%;
+}
+.setup input.wide {
+  width: 100%;
+  max-width: 560px;
+}
+
+/* A small studio window (it can be as small as 820 by 560): every panel
+   fits its column, wrapping or stacking instead of scrolling sideways. */
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+.status-bar {
+  flex-wrap: wrap;
+}
+.message {
+  min-width: 10em;
+}
+.schedule-head,
+.entry-head,
+.card-head,
+.template-row,
+.file-setting {
+  flex-wrap: wrap;
+}
+.font-sample {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.schedule-head strong,
+.template-row .grow {
+  flex: 1 1 6em;
+}
+.freeform-canvas {
+  flex: 2 1 280px;
+  min-width: 0;
+}
+.freeform-editor .freeform-title {
+  min-width: 0;
+  flex: 1 1 12em;
+}
+/* The library's list beside its item: one above the other when the middle
+   column is narrow. */
+@media (max-width: 1000px) {
+  .split:not(.editing) {
+    flex-direction: column;
+  }
+  .split > .pane,
+  .pane.announcement-list {
+    width: auto;
+    flex: 0 1 auto;
+    min-height: 120px;
+    max-height: 45%;
+  }
+  .split > .pane.announcement-list {
+    max-height: 60%;
+  }
+}
+/* Settings: its menu goes across the top instead of down the left. */
+@media (max-width: 1100px) {
+  .settings {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .settings-menu {
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0 0 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .settings-menu .version {
+    margin: 0 0 0 auto;
+    align-self: center;
+  }
+  .settings-page {
+    min-height: 0;
+  }
+}

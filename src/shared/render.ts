@@ -297,10 +297,11 @@ function pageBackgroundKey(bg: PageBackground): string {
 
 /**
  * The layers of a freeform page, each placed on the stage, first at the
- * back. A YouTube layer plays only on the sanctuary screen; previews show a
- * plain box in its place so the studio never plays it twice.
+ * back. A YouTube layer plays on the sanctuary screen and, muted, in the
+ * studio's Live preview (`playVideos`, so the operator sees it and its
+ * clock); other previews show a plain box in its place.
  */
-function freeformLayer(page: FreeformPage, preview: boolean): HTMLElement {
+function freeformLayer(page: FreeformPage, preview: boolean, playVideos = !preview): HTMLElement {
   const layer = el("div", "slide-layer slide-foreground freeform");
   // A page built on the default slide shows its parts first, behind the layers.
   if (page.base?.shown) {
@@ -308,11 +309,14 @@ function freeformLayer(page: FreeformPage, preview: boolean): HTMLElement {
     drawDefaultSlide(base, page.base.shown, page.base);
     layer.append(base);
   }
-  for (const l of page.layers) layer.append(freeformItem(l, preview));
+  for (const l of page.layers) layer.append(freeformItem(l, preview, playVideos));
   return layer;
 }
 
-export function freeformItem(l: Layer, preview: boolean): HTMLElement {
+/** The app's own YouTube player page on this computer (see youtube.rs). */
+const LOCAL_PLAYER = /^http:\/\/127\.0\.0\.1:\d+\/youtube\?/;
+
+export function freeformItem(l: Layer, preview: boolean, playVideos = !preview): HTMLElement {
   const box = el("div", `free-layer free-${l.kind}`);
   Object.assign(box.style, {
     left: `${l.x}px`,
@@ -360,7 +364,10 @@ export function freeformItem(l: Layer, preview: boolean): HTMLElement {
       break;
     }
     case "youtube": {
-      if (preview || !l.videoId) {
+      // A preview plays it only as the Live preview, muted, from the
+      // app's player page.
+      const mutedCopy = preview && playVideos && LOCAL_PLAYER.test(l.player ?? "");
+      if ((preview && !mutedCopy) || !l.videoId) {
         box.append(el("div", "free-youtube-placeholder", l.videoId ? "YouTube video" : l.url ? "Not a YouTube link" : "Paste a YouTube link"));
       } else {
         const frame = el("iframe", "free-youtube-frame");
@@ -368,12 +375,17 @@ export function freeformItem(l: Layer, preview: boolean): HTMLElement {
         if (l.start) params.set("start", String(l.start));
         // The app's own player page gives YouTube the Referer it needs (a
         // page from tauri:// sends none, and YouTube then shows Error 153).
-        frame.src = /^http:\/\/127\.0\.0\.1:\d+\/youtube\?/.test(l.player ?? "")
-          ? l.player!
-          : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(l.videoId)}?${params}`;
+        frame.src = mutedCopy
+          ? `${l.player}&mute=1`
+          : LOCAL_PLAYER.test(l.player ?? "")
+            ? l.player!
+            : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(l.videoId)}?${params}`;
         frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
         frame.referrerPolicy = "strict-origin-when-cross-origin";
         frame.title = "YouTube video";
+        // The studio's volume and captions reach the video once it loads
+        // (see Stage.mediaControl and the player page's script).
+        frame.addEventListener("load", () => frame.dispatchEvent(new CustomEvent("remnant-youtube-loaded", { bubbles: true })));
         box.append(frame);
       }
       break;
@@ -553,6 +565,14 @@ export class Stage {
   private generation = 0;
   /** Video volume, 0 to 1. */
   private volume = 1;
+  /** Captions for a YouTube video, on or off; off until the operator turns
+   * them on, as the studio's Captions button starts. */
+  private captions = false;
+  /** Whether the operator paused the YouTube video on the stage, so a
+   * player that loads again (or late) stays paused. */
+  private youtubePaused = false;
+  /** The YouTube page on the stage, to keep it playing when sent again. */
+  private youtubeKey: string | null = null;
 
   /**
    * `preview` stages (the studio's Live and Next) change instantly and keep
@@ -570,6 +590,13 @@ export class Stage {
     this.stage.style.width = `${STAGE_WIDTH}px`;
     this.stage.style.height = `${STAGE_HEIGHT}px`;
     host.append(this.stage);
+    this.stage.addEventListener("remnant-youtube-loaded", (e) => {
+      const frame = e.target as HTMLIFrameElement;
+      // The Live preview's copy stays muted.
+      if (!this.preview) this.youtubeControl(frame, { action: "volume", percent: Math.round(this.volume * 100) });
+      this.youtubeControl(frame, { action: "captions", on: this.captions });
+      if (this.youtubePaused) this.youtubeControl(frame, { action: "pause" });
+    });
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(host);
     this.fit();
@@ -599,9 +626,38 @@ export class Stage {
     return this.bgLayer?.querySelector<HTMLVideoElement>("video.slide-media") ?? null;
   }
 
-  /** Play, pause, restart or set the volume of the video on the stage. */
+  /** The YouTube player on the stage, if a YouTube video is showing (the
+   * newest one, during a transition). */
+  youtubeFrame(): HTMLIFrameElement | null {
+    const frames = this.stage.querySelectorAll<HTMLIFrameElement>("iframe.free-youtube-frame");
+    return frames[frames.length - 1] ?? null;
+  }
+
+  /** Passes a control to the YouTube player page, which hands it to YouTube. */
+  private youtubeControl(frame: HTMLIFrameElement, control: MediaEvent["control"]) {
+    let origin: string;
+    try {
+      origin = new URL(frame.src).origin;
+    } catch {
+      return;
+    }
+    // Only the app's own player page on this computer takes controls.
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) return;
+    frame.contentWindow?.postMessage({ remnant: "youtube-control", ...control }, origin);
+  }
+
+  /** Play, pause, restart, move or set the volume of the video on the
+   * stage, or turn a YouTube video's captions on or off. */
   mediaControl(event: MediaEvent) {
     this.volume = Math.min(1, Math.max(0, event.volume / 100));
+    const action = event.control.action;
+    if (event.control.action === "captions") this.captions = event.control.on;
+    if (action === "pause") this.youtubePaused = true;
+    if (action === "play" || action === "restart") this.youtubePaused = false;
+    const frame = this.playVideos ? this.youtubeFrame() : null;
+    // Each control goes to the player on its own: the volume only when it
+    // changes (and never to the Live preview's muted copy).
+    if (frame && (action !== "volume" || !this.preview)) this.youtubeControl(frame, event.control);
     const video = this.video();
     if (!video) return;
     video.volume = this.volume;
@@ -617,9 +673,24 @@ export class Stage {
         video.currentTime = 0;
         video.play().catch(() => {});
         break;
+      case "seek":
+        if (Number.isFinite(event.control.seconds)) {
+          const end = Number.isFinite(video.duration) ? video.duration : Infinity;
+          video.currentTime = Math.min(Math.max(0, event.control.seconds), end);
+        }
+        break;
       case "volume":
+      case "captions":
         break;
     }
+  }
+
+  /** Sends a control to this stage's own YouTube player only, without
+   * changing what the stage remembers: the studio uses it to bring the
+   * Live preview's muted copy back in step with the sanctuary screen. */
+  youtubeOnly(control: MediaEvent["control"]) {
+    const frame = this.playVideos ? this.youtubeFrame() : null;
+    if (frame && control.action !== "volume") this.youtubeControl(frame, control);
   }
 
   /** Sets the volume for this and later videos (percent). */
@@ -628,6 +699,12 @@ export class Stage {
   }
 
   show(content: OutputContent) {
+    // A YouTube page sent again unchanged (the studio draws the Live view
+    // again after other changes) keeps playing where it is.
+    const key = content.kind === "freeform" && content.page.layers.some((l) => l.kind === "youtube") ? JSON.stringify(content) : null;
+    if (key !== null && key === this.youtubeKey && this.fgLayer) return;
+    if (key !== this.youtubeKey) this.youtubePaused = false;
+    this.youtubeKey = key;
     const generation = ++this.generation;
     const style = styleOf(content);
     const transition = this.preview ? NO_TRANSITION : (style?.transition ?? { kind: "fade", millis: 500 });
@@ -666,7 +743,7 @@ export class Stage {
         // The same background on the next page keeps playing.
         newBgKey = pageBackgroundKey(content.page.background);
         makeBg = () => pageBackground(content.page.background, this.preview);
-        fg = freeformLayer(content.page, this.preview);
+        fg = freeformLayer(content.page, this.preview, this.playVideos);
         break;
       case "media":
         // The same video sent again keeps playing where it is.

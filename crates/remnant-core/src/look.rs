@@ -22,6 +22,8 @@ pub enum ContentKind {
     Media,
     /// Readings, passages pasted from books (the Readings tab).
     Writings,
+    /// The sermon title and speaker, on its own slide.
+    Sermon,
 }
 
 /// The default slide: shown whenever nothing else is on screen.
@@ -315,6 +317,7 @@ pub struct Transitions {
     pub bible: Transition,
     pub media: Transition,
     pub writings: Transition,
+    pub sermon: Transition,
 }
 
 impl Default for Transitions {
@@ -332,6 +335,7 @@ impl Default for Transitions {
             bible: fade(500),
             media: fade(500),
             writings: fade(500),
+            sermon: fade(500),
         }
     }
 }
@@ -345,6 +349,7 @@ impl Transitions {
             ContentKind::Bible => self.bible,
             ContentKind::Media => self.media,
             ContentKind::Writings => self.writings,
+            ContentKind::Sermon => self.sermon,
         }
     }
 }
@@ -649,6 +654,10 @@ pub struct Look {
     /// Show the words of Jesus in red.
     #[serde(skip_serializing_if = "RedLetters::is_default")]
     pub red_letters: RedLetters,
+    /// How announcements are made and laid out.
+    pub announcement_look: AnnouncementLook,
+    /// Where the sermon title and speaker go, and how they look.
+    pub sermon_look: SermonLook,
 }
 
 impl Default for Look {
@@ -664,6 +673,8 @@ impl Default for Look {
             bible_reference: Spot::default(),
             writing_reference: Spot::default(),
             red_letters: RedLetters::default(),
+            announcement_look: AnnouncementLook::default(),
+            sermon_look: SermonLook::default(),
         }
     }
 }
@@ -689,6 +700,12 @@ impl Look {
             ContentKind::Bible => self.backgrounds.bible.as_deref(),
             ContentKind::Media => None,
             ContentKind::Writings => self.backgrounds.writings.as_deref(),
+            // The sermon slide has its own background, or the season's photo.
+            ContentKind::Sermon => self
+                .sermon_look
+                .background
+                .as_deref()
+                .or(self.default_slide.background.as_deref()),
         }
     }
 
@@ -699,6 +716,163 @@ impl Look {
 
     pub fn save(&self, path: &Path) -> Result<(), LibraryError> {
         write_json(path, self)
+    }
+}
+
+/// How announcements are made.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnnouncementStyle {
+    /// Each announcement typed in a text box, with a bold title and maybe a
+    /// picture; the app lays them out on the announcements template, as many
+    /// on each slide as fit (see [`crate::announcements::list_slides`]).
+    #[default]
+    List,
+    /// Each announcement is a freeform page the operator lays out by hand.
+    Pages,
+}
+
+/// The announcements template: where the announcements go and how their
+/// words look. Settings → Slide template formats → Announcements.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AnnouncementLook {
+    pub style: AnnouncementStyle,
+    /// The part of the screen the announcements are laid out in.
+    pub area: BoxPlace,
+    pub font: FontChoice,
+    /// Color of the words, `#rrggbb`. Each announcement's own bold,
+    /// italic and underline are kept.
+    pub color: String,
+    pub align: Align,
+    /// Where the announcements sit when they don't fill the area.
+    pub vertical: Vertical,
+    pub shadow: bool,
+    /// Size of the words in px (30 pt and up; the operator may choose less,
+    /// down to 12 pt, with a warning). A picture or QR code beside them
+    /// takes half the area's width.
+    pub text_size: u32,
+    /// Space between one announcement and the next, in px.
+    pub gap: u32,
+}
+
+impl Default for AnnouncementLook {
+    fn default() -> Self {
+        AnnouncementLook {
+            style: AnnouncementStyle::List,
+            area: BoxPlace {
+                x: 120,
+                y: 90,
+                width: 1680,
+                height: 900,
+            },
+            font: FontChoice::Standard,
+            color: "#ffffff".to_string(),
+            align: Align::Left,
+            vertical: Vertical::Top,
+            shadow: true,
+            text_size: 52,
+            gap: 50,
+        }
+    }
+}
+
+impl AnnouncementLook {
+    /// The same template with the area at least 400 × 200 px and on the
+    /// stage and the size between 12 pt and the largest allowed.
+    pub fn checked(&self) -> AnnouncementLook {
+        let area = BoxPlace {
+            width: self.area.width.max(400),
+            height: self.area.height.max(200),
+            ..self.area
+        }
+        .checked();
+        AnnouncementLook {
+            area,
+            color: safe_color(&self.color),
+            text_size: self.text_size.clamp(MIN_CHOSEN_SIZE, MAX_TEXT_SIZE),
+            gap: self.gap.min(400),
+            ..self.clone()
+        }
+    }
+}
+
+/// How the sermon slide is made.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SermonStyle {
+    /// The default slide with the sermon title and speaker placed as
+    /// [`SermonLook`] says.
+    #[default]
+    Standard,
+    /// A freeform page the operator made (`settings/sermon.rsfree`), with
+    /// `[Sermon title]` and `[Speaker]` where the words go.
+    Freeform,
+}
+
+/// The sermon template: the sermon title and speaker on the default
+/// slide. Settings → Slide template formats → Sermon. Anything left empty
+/// follows the default slide.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SermonLook {
+    pub style: SermonStyle,
+    /// Where the title goes, its size and lining up.
+    pub title: TextPlace,
+    /// Where the speaker's name goes.
+    pub speaker: TextPlace,
+    /// Show the default slide's logo where the default slide puts it.
+    pub show_logo: bool,
+    /// Show the default slide's heading (the church name or Settings'
+    /// heading) where the default slide puts it.
+    pub show_heading: bool,
+    /// Show the default slide's wording lines where the default slide puts
+    /// them.
+    pub show_wording: bool,
+    /// The font; `None` is the default slide's font.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<FontChoice>,
+    /// Color of the title, `#rrggbb`; empty is the default slide's color.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub color: String,
+    /// Color of the speaker's name; empty is the same as the title.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub speaker_color: String,
+    pub title_bold: bool,
+    pub title_italic: bool,
+    pub speaker_bold: bool,
+    pub speaker_italic: bool,
+    /// A shadow behind the words; `None` follows the default slide (a
+    /// shadow unless it has none).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<bool>,
+    /// Its own background, relative to the library; `None` is the season's
+    /// photo, faded as the default slide's is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+}
+
+impl Default for SermonLook {
+    /// Where the default slide's own layout starts its heading and wording.
+    fn default() -> Self {
+        let l = DefaultLayout::default();
+        SermonLook {
+            style: SermonStyle::Standard,
+            title: l.heading,
+            speaker: l.wording,
+            show_logo: true,
+            show_heading: false,
+            show_wording: false,
+            font: None,
+            color: String::new(),
+            speaker_color: String::new(),
+            title_bold: true,
+            title_italic: false,
+            speaker_bold: false,
+            speaker_italic: false,
+            shadow: None,
+            background: None,
+        }
     }
 }
 
@@ -1008,5 +1182,30 @@ mod tests {
         assert_eq!(base.color, "#ffffff");
         d.heading = "Easter".into();
         assert_eq!(d.base("Example Church").heading, "Easter");
+    }
+
+    #[test]
+    fn an_older_look_gets_typed_announcements_and_the_standard_sermon() {
+        let old: Look = serde_json::from_str(r#"{"hymnNumber":"topLeft"}"#).unwrap();
+        assert_eq!(old.announcement_look.style, AnnouncementStyle::List);
+        assert_eq!(old.sermon_look.style, SermonStyle::Standard);
+        assert_eq!(
+            old.transitions.for_kind(ContentKind::Sermon).kind,
+            TransitionKind::Fade
+        );
+        // Both are always written, so the studio window always has them.
+        let text = serde_json::to_string(&old).unwrap();
+        assert!(text.contains("\"announcementLook\""));
+        assert!(text.contains("\"sermonLook\""));
+        let pages: Look = serde_json::from_str(
+            r#"{"announcementLook":{"style":"pages"},"sermonLook":{"style":"freeform"}}"#,
+        )
+        .unwrap();
+        assert_eq!(pages.announcement_look.style, AnnouncementStyle::Pages);
+        assert_eq!(
+            pages.announcement_look.text_size,
+            AnnouncementLook::default().text_size
+        );
+        assert_eq!(pages.sermon_look.style, SermonStyle::Freeform);
     }
 }

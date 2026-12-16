@@ -16,7 +16,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     } else if (key === "class") {
       node.className = String(value);
     } else if (key in node) {
-      (node as unknown as Record<string, unknown>)[key] = value;
+      // Some properties can only be read (an input's "list", say); those
+      // are set as attributes instead.
+      try {
+        (node as unknown as Record<string, unknown>)[key] = value;
+      } catch {
+        node.setAttribute(key, String(value));
+      }
     } else {
       node.setAttribute(key, String(value));
     }

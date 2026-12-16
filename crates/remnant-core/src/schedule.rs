@@ -453,18 +453,39 @@ pub fn rename_template(
     Ok(summary(&path, &template))
 }
 
-/// Deletes template `file` from `dir`. Schedules made from it are kept.
-pub fn delete_template(dir: &Path, file: &str) -> Result<(), ScheduleError> {
-    let path = template_path(dir, file)?;
-    fs::remove_file(&path).map_err(|source| ScheduleError::Io {
-        file: file.to_string(),
-        source,
-    })
+/// Gives schedule `file` in `dir` (the schedules folder) a new name, and a
+/// file name to match. Its date, parts and looks stay as they are. The
+/// caller deals with an open marker (see the app's `rename_schedule`).
+pub fn rename_schedule(
+    dir: &Path,
+    file: &str,
+    title: &str,
+) -> Result<ScheduleSummary, ScheduleError> {
+    let title = clean_title(title)?;
+    let old = schedule_path(dir, file)?;
+    let mut schedule = Schedule::load(&old)?;
+    schedule.title = title.to_string();
+    let wanted = schedule.file_name(false);
+    // Keep the same file when the name doesn't change it (or only its
+    // capitals change, which some file systems treat as the same name).
+    let path = if wanted.eq_ignore_ascii_case(file) {
+        old.clone()
+    } else {
+        unused_path(dir, &wanted)
+    };
+    schedule.save(&path)?;
+    if path != old {
+        fs::remove_file(&old).map_err(|source| ScheduleError::Io {
+            file: file.to_string(),
+            source,
+        })?;
+    }
+    Ok(summary(&path, &schedule))
 }
 
-/// Deletes the schedule `file` in `dir` (the schedules folder) and the
-/// open marker beside it, if any.
-pub fn delete_schedule(dir: &Path, file: &str) -> Result<(), ScheduleError> {
+/// Checks that `file` is a plain schedule file name (no folders, not
+/// hidden) and returns its full path inside `dir`.
+fn schedule_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
     let plain = !file.contains(['/', '\\'])
         && !file.starts_with('.')
         && Path::new(file)
@@ -477,6 +498,22 @@ pub fn delete_schedule(dir: &Path, file: &str) -> Result<(), ScheduleError> {
     if !path.exists() {
         return Err(ScheduleError::Missing(file.to_string()));
     }
+    Ok(path)
+}
+
+/// Deletes template `file` from `dir`. Schedules made from it are kept.
+pub fn delete_template(dir: &Path, file: &str) -> Result<(), ScheduleError> {
+    let path = template_path(dir, file)?;
+    fs::remove_file(&path).map_err(|source| ScheduleError::Io {
+        file: file.to_string(),
+        source,
+    })
+}
+
+/// Deletes the schedule `file` in `dir` (the schedules folder) and the
+/// open marker beside it, if any.
+pub fn delete_schedule(dir: &Path, file: &str) -> Result<(), ScheduleError> {
+    let path = schedule_path(dir, file)?;
     fs::remove_file(&path).map_err(|source| ScheduleError::Io {
         file: file.to_string(),
         source,
@@ -690,6 +727,52 @@ mod tests {
         let clash = rename_template(tmp.path(), &same.file, "Sabbath").unwrap();
         assert_eq!(clash.file, "Sabbath 2.rstemplate");
         assert_eq!(list(tmp.path(), true).len(), 2);
+    }
+
+    #[test]
+    fn renaming_a_schedule_keeps_its_date_and_parts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let s = sample();
+        let file = s.file_name(false);
+        assert_eq!(file, "2026-12-19 Sabbath.rsched");
+        s.save(&tmp.path().join(&file)).unwrap();
+
+        let renamed = rename_schedule(tmp.path(), &file, "  Communion Sabbath ").unwrap();
+        assert_eq!(renamed.file, "2026-12-19 Communion Sabbath.rsched");
+        assert_eq!(renamed.title, "Communion Sabbath");
+        assert_eq!(renamed.date, "2026-12-19");
+        assert!(!tmp.path().join(&file).exists());
+        let after = Schedule::load(&tmp.path().join(&renamed.file)).unwrap();
+        assert_eq!(after.title, "Communion Sabbath");
+        assert_eq!(after.date, s.date);
+        assert_eq!(after.entries, s.entries);
+
+        // Changing only the capitals keeps the same file.
+        let same = rename_schedule(tmp.path(), &renamed.file, "communion sabbath").unwrap();
+        assert_eq!(same.file, renamed.file);
+        assert_eq!(same.title, "communion sabbath");
+
+        // A name another schedule that day already uses gets a number.
+        sample().save(&tmp.path().join(&file)).unwrap();
+        let clash = rename_schedule(tmp.path(), &same.file, "Sabbath").unwrap();
+        assert_eq!(clash.file, "2026-12-19 Sabbath 2.rsched");
+        assert!(tmp.path().join(&file).exists());
+
+        // No empty names, no folders, nothing that isn't a schedule.
+        assert!(matches!(
+            rename_schedule(tmp.path(), &clash.file, "   "),
+            Err(ScheduleError::NoName)
+        ));
+        for bad in ["../x.rsched", ".hidden.rsched", "Sabbath.rstemplate"] {
+            assert!(matches!(
+                rename_schedule(tmp.path(), bad, "New"),
+                Err(ScheduleError::NotAScheduleFile(_))
+            ));
+        }
+        assert!(matches!(
+            rename_schedule(tmp.path(), "Gone.rsched", "New"),
+            Err(ScheduleError::Missing(_))
+        ));
     }
 
     #[test]

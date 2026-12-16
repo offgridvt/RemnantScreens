@@ -1,17 +1,37 @@
 :root {
-  --bg: #111318;
-  --panel: #1c1f26;
-  --text: #f5f5f7;
-  --muted: #a1a1a6;
-  --line: #30343d;
-  --accent: #2563eb;
-  --live: #16a34a;
-  --warn: #f59e0b;
+  /* The studio window's colors (src/studio/studio.css): night blue and dawn
+     gold, light or dark as the phone is set. Keep the two in step. */
+  color-scheme: light dark;
+  --bg: #f1f3f7;
+  --panel: #ffffff;
+  --text: #182033;
+  --muted: #5d6679;
+  --line: #d5dae4;
+  --accent: #b9831c;
+  --on-accent: #1c1405;
+  --live: #b9831c;
+  --warn: #d97706;
+  --error: #b91c1c;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   color: var(--text);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1627;
+    --panel: #0f1a2e;
+    --text: #eef2f8;
+    --muted: #9aa7bf;
+    --line: #26375a;
+    --accent: #e9b44c;
+    --on-accent: #1c1405;
+    --live: #e9b44c;
+    --warn: #f59e0b;
+    --error: #f87171;
+  }
 }
 
 * {
@@ -51,7 +71,7 @@ h2 {
 }
 
 .message {
-  color: #fca5a5;
+  color: var(--error);
   min-height: 1.2em;
   margin: 8px 0 0;
 }
@@ -83,7 +103,8 @@ h2 {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+  font-weight: 600;
 }
 
 .btn.big {
@@ -144,6 +165,7 @@ h2 {
 
 .preview.live {
   border-color: var(--live);
+  box-shadow: 0 0 14px rgb(233 180 76 / 35%);
 }
 
 .preview.next {

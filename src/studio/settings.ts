@@ -1,10 +1,12 @@
-// The Settings tab, in five pages with a menu down the left:
+// The Settings tab, in seven pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
 //   Sanctuary screen: which display, and the test picture
-//   Look of the slides: the default slide, a group per slide style (its
-//     background, text formatting, credits, transition) and fonts (look.ts)
-//   During the service: the Readings look-up page, the remote control and
-//     the CCLI usage report
+//   Slide template formats: the default slide, a group per slide style (its
+//     background, text formatting, credits, transition), the announcement
+//     and sermon templates, and fonts (look.ts)
+//   During the service: the Readings look-up page and the CCLI usage report
+//   Auto-compile: Auto fill from the church's bulletin sheet (auto-fill-settings.ts)
+//   Remote control: the phone remote, its address, QR code and PIN
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -15,17 +17,21 @@ import { searchHymns } from "./hymns";
 import { ccliSection } from "./ccli";
 import { lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
+import { autoFillSection } from "./auto-fill-settings";
 import { checkForUpdates } from "./updates";
+import { noteProblem, problemText } from "./problems";
 
 let lastImport: ImportReport | null = null;
 
 /** The pages of Settings, in the order of the menu on the left. */
-type SettingsPage = "library" | "screen" | "look" | "service" | "help";
+type SettingsPage = "library" | "screen" | "look" | "service" | "autofill" | "remote" | "help";
 const PAGES: [SettingsPage, string][] = [
   ["library", "Library"],
   ["screen", "Sanctuary screen"],
-  ["look", "Look of the slides"],
+  ["look", "Slide template formats"],
   ["service", "During the service"],
+  ["autofill", "Auto-compile"],
+  ["remote", "Remote control"],
   ["help", "Help and updates"],
 ];
 /** The page that is open; kept while the app runs, so Settings reopens on it. */
@@ -303,8 +309,9 @@ export function settingsTab(): HTMLElement {
           h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
         ),
       lib && ccliSection(),
-      remoteSection(),
     ],
+    autofill: () => (lib ? [autoFillSection()] : [needLibrary]),
+    remote: () => [remoteSection()],
     help: () => [
       h(
         "section",
@@ -412,7 +419,23 @@ export function settingsTab(): HTMLElement {
       ),
       h("p", { class: "hint version" }, `RemnantScreens ${ctx.overview?.appVersion ?? ""}`),
     );
-    content.replaceChildren(h("h2", { class: "settings-title" }, PAGES.find(([id]) => id === page)?.[1] ?? ""), ...pages[page]().filter((x): x is HTMLElement => !!x));
+    const title = PAGES.find(([id]) => id === page)?.[1] ?? "";
+    // A page that can't be drawn says so, and the rest of Settings still
+    // opens; the problem goes in the log for problem reports.
+    let parts: HTMLElement[];
+    try {
+      parts = pages[page]().filter((x): x is HTMLElement => !!x);
+    } catch (e) {
+      noteProblem(`Settings, ${title}`, e);
+      parts = [
+        h(
+          "p",
+          { class: "hint warn-note" },
+          `This page couldn't be shown (${problemText(e)}). The other pages still work. Save a problem report from Help and updates and attach it on the report page.`,
+        ),
+      ];
+    }
+    content.replaceChildren(h("h2", { class: "settings-title" }, title), ...parts);
     content.scrollTop = 0;
   };
   show(page);

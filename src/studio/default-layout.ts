@@ -1,6 +1,6 @@
 // The default slide's own layout (size and place of the logo,
 // and size, lining up and place of the heading and the wording). Shown in
-// Settings → Look of the slides → Default slide when Layout is "My own".
+// Settings → Slide template formats → Default slide when Layout is "My own".
 //
 // A preview of the default slide with a dashed box over the logo, the
 // heading and the wording. Drag a box to move it; drag its corner to make it

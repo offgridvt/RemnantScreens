@@ -69,20 +69,32 @@ fn answer(mut stream: TcpStream, origin: &str) {
     }
     let request = String::from_utf8_lossy(&request);
     let response = match respond(&request, origin) {
-        Some(page) => http(
+        Some(Answer::Page(page)) => http(
             "200 OK",
+            "text/html",
             &page,
-            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.youtube-nocookie.com\r\n",
+            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; frame-src https://www.youtube-nocookie.com\r\n",
         ),
-        None => http("404 Not Found", "Not found\n", ""),
+        Some(Answer::Script) => http("200 OK", "text/javascript", PLAYER_SCRIPT, ""),
+        None => http("404 Not Found", "text/html", "Not found\n", ""),
     };
     let _ = stream.write_all(response.as_bytes());
 }
 
-/// The page for a request, if it is a GET for a valid video addressed to
-/// this server by its own address (a page on another name, such as a
-/// rebound DNS name, gets nothing).
-fn respond(request: &str, origin: &str) -> Option<String> {
+/// The player page's script: passes the studio's video controls to YouTube
+/// and sends back how far the video has got.
+const PLAYER_SCRIPT: &str = include_str!("youtube-player.js");
+
+#[derive(Debug, PartialEq, Eq)]
+enum Answer {
+    Page(String),
+    Script,
+}
+
+/// The answer to a request, if it is a GET for a valid video's page or for
+/// the page's script, addressed to this server by its own address (a page
+/// on another name, such as a rebound DNS name, gets nothing).
+fn respond(request: &str, origin: &str) -> Option<Answer> {
     let mut lines = request.split("\r\n");
     let mut first = lines.next()?.split(' ');
     if first.next()? != "GET" {
@@ -97,13 +109,19 @@ fn respond(request: &str, origin: &str) -> Option<String> {
     if !host_ok {
         return None;
     }
+    if target == "/youtube.js" {
+        return Some(Answer::Script);
+    }
     let (id, start) = freeform::parse_player_path(target)?;
-    Some(freeform::player_page(&id, start, origin))
+    let muted = freeform::player_muted(target);
+    Some(Answer::Page(freeform::player_page(
+        &id, start, origin, muted,
+    )))
 }
 
-fn http(status: &str, body: &str, extra: &str) -> String {
+fn http(status: &str, kind: &str, body: &str, extra: &str) -> String {
     format!(
-        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}; charset=utf-8\r\nContent-Length: {}\r\n\
          Referrer-Policy: strict-origin-when-cross-origin\r\nCache-Control: no-store\r\n\
          X-Content-Type-Options: nosniff\r\n{extra}Connection: close\r\n\r\n{body}",
         body.len()
@@ -118,8 +136,13 @@ mod tests {
     fn only_a_get_for_a_video_on_its_own_address_is_answered() {
         let origin = "http://127.0.0.1:52100";
         let ok = "GET /youtube?v=dQw4w9WgXcQ&start=30 HTTP/1.1\r\nHost: 127.0.0.1:52100\r\n\r\n";
-        let page = respond(ok, origin).expect("a page");
+        let Some(Answer::Page(page)) = respond(ok, origin) else {
+            panic!("a page");
+        };
         assert!(page.contains("embed/dQw4w9WgXcQ?"));
+        assert!(page.contains("enablejsapi=1"));
+        let script = "GET /youtube.js HTTP/1.1\r\nHost: 127.0.0.1:52100\r\n\r\n";
+        assert_eq!(respond(script, origin), Some(Answer::Script));
         for bad in [
             "POST /youtube?v=dQw4w9WgXcQ HTTP/1.1\r\nHost: 127.0.0.1:52100\r\n\r\n",
             "GET /youtube?v=dQw4w9WgXcQ HTTP/1.1\r\nHost: evil.example:52100\r\n\r\n",

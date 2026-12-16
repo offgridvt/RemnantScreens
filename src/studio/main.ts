@@ -26,12 +26,13 @@ import { settingsTab, showSettingsPage } from "./settings";
 import { initSchedulePanel, loadSchedules, render as renderSchedule } from "./schedule";
 import { searchSongs, songsTab } from "./songs";
 import { installShortcuts } from "./shortcuts";
-import { freeformTab, reloadFreeform } from "./freeform";
+import { freeformTab, leaveSermonTemplate, reloadFreeform } from "./freeform";
 import { mediaTab, reloadMedia } from "./media";
 import { videoControls } from "./video-controls";
 import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
 import { remoteBadge, startRemoteBadge } from "./remote-settings";
+import { loadAutoFill } from "./auto-fill-settings";
 import { icon, type IconName } from "./icons";
 import "./studio.css";
 
@@ -273,6 +274,7 @@ const tabs: [Tab, string, IconName][] = [
 function setTab(id: Tab) {
   if (id === "announcements" && tab !== id) reloadAnnouncements();
   if (tab === "announcements" && id !== tab) leaveAnnouncementsTab();
+  if (tab === "settings" && id !== tab) void leaveSermonTemplate();
   if (id === "songs" && tab !== id) void searchSongs(undefined, true);
   if (id === "media" && tab !== id) void reloadMedia();
   if (id === "freeform" && tab !== id) void reloadFreeform();
@@ -356,7 +358,15 @@ void ctx.refresh().then(async () => {
 });
 checkSoon();
 startRemoteBadge();
-// The freeform editor's "Change the default slide…" opens Settings → Look of the slides.
+// Auto-compile is kept in the library: read it again when another library opens.
+let autoFillLibrary: string | null = null;
+ctx.onChange(() => {
+  const root = ctx.overview?.library?.path ?? null;
+  if (root === autoFillLibrary) return;
+  autoFillLibrary = root;
+  if (root) void loadAutoFill().then(() => ctx.changed());
+});
+// The freeform editor's "Change the default slide…" opens Settings → Slide template formats.
 window.addEventListener("remnant-open-settings", (e) => {
   showSettingsPage(String((e as CustomEvent).detail ?? "look"));
   setTab("settings");

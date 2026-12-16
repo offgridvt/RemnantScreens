@@ -130,14 +130,20 @@ pub fn check(inner: &Inner) -> SyncCheck {
         now_open.or_else(|| open.also_open.clone())
     };
     let freeform_dir = library.freeform_dir();
-    let announcements = library
-        .announcements_dir()
-        .join(remnant_core::announcements::PAGES_FILE);
+    let announcements = library.announcements_dir();
     let look = inner.schedule_src().look;
     let needed = needed_files_with(&open.schedule, look, &|item| {
         let path = match item {
             ItemRef::Freeform { file } => remnant_core::freeform::set_path(&freeform_dir, file),
-            ItemRef::Announcements => Ok(announcements.clone()),
+            ItemRef::Announcements => {
+                return remnant_core::announcement_list::needed_files(&announcements, look)
+            }
+            ItemRef::Sermon { .. } => {
+                let template = remnant_core::sermon::load_template(library.root())
+                    .ok()
+                    .flatten();
+                return remnant_core::sermon::needed_files(look, template.as_ref());
+            }
             _ => return Vec::new(),
         };
         path.and_then(|p| remnant_core::freeform::FreeformSet::load(&p))

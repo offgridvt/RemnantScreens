@@ -45,14 +45,17 @@ pub async fn save_look(
         &look.backgrounds.songs,
         &look.backgrounds.bible,
         &look.backgrounds.announcements,
+        &look.sermon_look.background,
     ];
     let fonts = [
-        &look.text_styles.songs,
-        &look.text_styles.bible,
-        &look.text_styles.announcements,
+        Some(&look.text_styles.songs.font),
+        Some(&look.text_styles.bible.font),
+        Some(&look.text_styles.announcements.font),
+        Some(&look.announcement_look.font),
+        look.sermon_look.font.as_ref(),
     ]
-    .map(|s| match &s.font {
-        FontChoice::File { path } => Some(path.clone()),
+    .map(|f| match f {
+        Some(FontChoice::File { path }) => Some(path.clone()),
         _ => None,
     });
     if paths

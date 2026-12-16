@@ -139,6 +139,19 @@ pub async fn open_guides_page() -> Result<(), String> {
         .map_err(|e| format!("The web browser did not open ({e}). The guides are at {GUIDES_PAGE}"))
 }
 
+/// The blank bulletin sheet that Auto fill reads (Settings → Auto-compile),
+/// downloaded from the repository.
+const BULLETIN_TEMPLATE: &str =
+    "https://github.com/offgridvt/RemnantScreens/raw/main/docs/bulletin-template.xlsx";
+
+/// Downloads the blank bulletin sheet in the web browser.
+#[tauri::command]
+pub async fn open_bulletin_template() -> Result<(), String> {
+    open_in_browser(BULLETIN_TEMPLATE).map_err(|e| {
+        format!("The web browser did not open ({e}). The template is at {BULLETIN_TEMPLATE}")
+    })
+}
+
 /// Opens a web address in the computer's web browser. Only for addresses
 /// the app made or the church typed in Settings, checked first.
 pub fn open_in_browser(url: &str) -> std::io::Result<()> {

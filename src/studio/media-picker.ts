@@ -38,6 +38,18 @@ function thumbnail(e: MediaEntry): HTMLElement {
  * Shows the Media tab's entries of the given kinds in a grid with a search
  * box. Resolves with the one clicked, or null when closed.
  */
+/** What to say when the Media tab has nothing of these kinds, naming the
+ * Media tab's own Add button for them. */
+function emptyHint(kinds: MediaKind[]): string {
+  const buttons: string[] = [];
+  if (kinds.includes("picture") || kinds.includes("video")) buttons.push("Add pictures, videos…");
+  if (kinds.includes("deck")) buttons.push("Add PDF slides…");
+  if (kinds.includes("youtube")) buttons.push("Add YouTube link…");
+  const named = buttons.length === 0 ? "its Add buttons" : buttons.join(" or ");
+  const fromComputer = kinds.some((k) => k !== "youtube") ? ", or choose a file from this computer" : "";
+  return `Nothing of this kind in the Media tab yet. Add it there with ${named}${fromComputer}.`;
+}
+
 export async function pickFromMedia(kinds: MediaKind[], title: string): Promise<MediaEntry | null> {
   let entries: MediaEntry[];
   try {
@@ -80,7 +92,7 @@ export async function pickFromMedia(kinds: MediaKind[], title: string): Promise<
           h(
             "p",
             { class: "muted" },
-            none ? "Nothing of this kind in the Media tab yet. Add it there with + Add, or choose a file from this computer." : "Nothing matches that name.",
+            none ? emptyHint(kinds) : "Nothing matches that name.",
           ),
         );
       }

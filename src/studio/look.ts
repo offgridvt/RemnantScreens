@@ -1,9 +1,11 @@
-// The "Look of the slides" part of Settings: the default slide (season's
-// photo, logo, wording, font, transition), then one group for each slide
-// style (Hymns and songs, Bible passages, Announcements, Readings, Pictures
-// and videos) holding everything for that style in one place: its
-// background, text formatting, where the number or reference goes, red
-// letters, the credit line and its transition. The church's fonts, used by
+// The "Slide template formats" part of Settings (called "Look of the
+// slides" before 0.7.0): the default slide (season's photo, logo, wording,
+// font, transition), then one group for each slide style (Hymns and songs,
+// Bible passages, Announcements, Sermon, Readings, Pictures and videos)
+// holding everything for that style in one place: its background, text
+// formatting, where the number or reference goes, red letters, the credit
+// line, the announcement and sermon templates (template-settings.ts) and
+// its transition. The church's fonts, used by
 // every style, come last. Saved in the library
 // (settings/look.json) after every change, so both computers match.
 // Changing the look never changes the sanctuary screen by itself; it shows
@@ -28,8 +30,10 @@ import { fileUrl, isVideoPath } from "../shared/render";
 import { ctx } from "./context";
 import { h } from "./dom";
 import { fontSelect, fontsSection } from "./fonts";
-import { describeStyle, textStyleEditor } from "./text-style";
+import { describeStyle, pxToPt, textStyleEditor } from "./text-style";
 import { defaultLayoutEditor, STARTING_LAYOUT } from "./default-layout";
+import { announcementTemplate, sermonStyleSelect, sermonTemplate } from "./template-settings";
+import { openSermonTemplate, sermonTemplateEditor } from "./freeform";
 
 let look: Look | null = null;
 let loadedFor: string | null = null;
@@ -236,11 +240,12 @@ const SPOT_NAMES: [Spot, string][] = [
 ];
 
 /** The slide styles, each a group with all of its settings. */
-type StyleKind = "songs" | "bible" | "announcements" | "writings" | "media";
+type StyleKind = "songs" | "bible" | "announcements" | "sermon" | "writings" | "media";
 const STYLE_GROUPS: [StyleKind, string][] = [
   ["songs", "Hymns and songs"],
   ["bible", "Bible passages"],
   ["announcements", "Announcements"],
+  ["sermon", "Sermon"],
   ["writings", "Readings"],
   ["media", "Pictures and videos"],
 ];
@@ -265,7 +270,9 @@ function placeSelect<T extends string>(label: string, names: [T, string][], curr
 function styleSummary(kind: StyleKind): string {
   const l = look!;
   if (kind === "songs" || kind === "bible" || kind === "writings") return describeStyle(l.textStyles[kind]);
-  if (kind === "announcements") return "background and transition; each page sets its own words";
+  if (kind === "announcements")
+    return l.announcementLook.style === "pages" ? "freeform pages, each sets its own words" : `typed, laid out for you, words ${pxToPt(l.announcementLook.textSize)} pt`;
+  if (kind === "sermon") return l.sermonLook.style === "freeform" ? "title and speaker on your own page" : "title and speaker on the default slide";
   return "transition";
 }
 
@@ -313,8 +320,59 @@ function styleBody(kind: StyleKind): (HTMLElement | false)[] {
     case "announcements":
       return [
         background("announcements"),
-        h("p", { class: "hint" }, "The words on announcement pages are set on each page, in the Announcements tab."),
+        placeSelect(
+          "Announcements are",
+          [
+            ["list", "Typed in, laid out for you"],
+            ["pages", "Freeform pages, laid out by hand"],
+          ],
+          l.announcementLook.style,
+          (x, v) => (x.announcementLook.style = v),
+        ),
+        l.announcementLook.style === "pages"
+          ? h(
+              "p",
+              { class: "hint" },
+              "Each page in the Announcements tab is laid out by hand, with its own words, pictures and look, as before 0.7.0. Typed announcements are kept, and come back when you switch back.",
+            )
+          : announcementTemplate(l, save),
         transitionRow("announcements"),
+      ];
+    case "sermon":
+      return [
+        h(
+          "p",
+          { class: "hint" },
+          "The slide with the sermon title and the speaker. Add it to the order of service with the + Sermon button, and type each sermon title and speaker on its part.",
+        ),
+        sermonStyleSelect(l, save),
+        fileSetting("Background (none uses the season's photo)", "background", l.sermonLook.background, (x, v) => {
+          if (v) x.sermonLook.background = v;
+          else delete x.sermonLook.background;
+        }),
+        l.sermonLook.style === "freeform"
+          ? h(
+              "div",
+              { class: "style-part" },
+              h(
+                "p",
+                { class: "hint" },
+                "Your own page, built on the default slide. Type [Sermon title] and [Speaker] in its text boxes where each sermon's words go.",
+              ),
+              h(
+                "button",
+                {
+                  class: "btn primary",
+                  onclick: async () => {
+                    await openSermonTemplate(render);
+                    render();
+                  },
+                },
+                "Edit the sermon page…",
+              ),
+            )
+          : sermonTemplate(l, save),
+        transitionRow("sermon"),
       ];
     case "writings":
       return [
@@ -433,6 +491,12 @@ function transitionRow(kind: ContentKind): HTMLElement {
 function render() {
   if (!look) {
     host.replaceChildren(h("p", { class: "hint" }, "Loading…"));
+    return;
+  }
+  // The freeform sermon page takes the whole page while it is edited.
+  const sermonEditor = sermonTemplateEditor();
+  if (sermonEditor) {
+    host.replaceChildren(sermonEditor);
     return;
   }
   const d = look.defaultSlide;

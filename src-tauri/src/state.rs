@@ -30,6 +30,9 @@ pub struct ComputerSettings {
     pub crash_reports: Option<bool>,
     /// The remote control page for a phone or tablet (off until turned on).
     pub remote: crate::remote::RemoteSettings,
+    /// The studio window's size when the app last closed on this computer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub studio_size: Option<crate::window_size::WindowSize>,
 }
 
 impl ComputerSettings {
@@ -243,6 +246,10 @@ mod tests {
                 pin: "042917".into(),
                 port: 9000,
             },
+            studio_size: Some(crate::window_size::WindowSize {
+                width: 1280,
+                height: 800,
+            }),
         };
         s.save(&path).unwrap();
         assert_eq!(ComputerSettings::load(&path), s);

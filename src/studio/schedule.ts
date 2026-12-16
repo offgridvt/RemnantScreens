@@ -28,6 +28,7 @@ import { draggable, dropTarget, type DragPayload, type DropHalf } from "./drag";
 import { Stage } from "../shared/render";
 import { emptyState, icon } from "./icons";
 import { closePack, initPacks, openPack, packSchedule, savePack, savePackAs } from "./pack";
+import { autoFillOn } from "./auto-fill-settings";
 
 const DEFAULT_SLIDE: ItemRef = { kind: "defaultSlide" };
 
@@ -69,6 +70,8 @@ let lookOpenId: string | null = null;
 let alsoOpenDismissed: string | null = null;
 /** The template (file name) being renamed in the list. */
 let renamingTemplate: string | null = null;
+/** The saved schedule (file name) being renamed in the list. */
+let renamingSchedule: string | null = null;
 let newDate = nextSabbath();
 let newTemplate: string | null = null;
 
@@ -210,23 +213,79 @@ function chooser(): HTMLElement {
     h(
       "div",
       { class: "schedule-scroll" },
-      ...list.schedules.map((s) =>
-        h(
-          "div",
-          { class: "template-row" },
-          h(
-            "button",
-            { class: "list-item grow", onclick: () => void open(s.file, false) },
-            h("strong", {}, s.date ? showDate(s.date) : "No date"),
-            " ",
-            s.title,
-          ),
-          h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
-        ),
-      ),
+      ...list.schedules.map(scheduleRow),
     ),
     h("div", { class: "template-pin" }, h("h3", {}, "Templates"), ...list.templates.map(templateRow)),
   );
+}
+
+/** A name box in the list: Enter keeps the new name, Escape leaves it. */
+function renameBox(label: string, title: string, done: (value: string | null) => void): HTMLElement {
+  const input = h("input", {
+    class: "rename",
+    value: title,
+    "aria-label": label,
+    onkeydown: (e: KeyboardEvent) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        (e.target as HTMLInputElement).blur();
+      } else if (e.key === "Escape") {
+        done(null);
+      }
+    },
+    onblur: (e: FocusEvent) => {
+      const value = (e.target as HTMLInputElement).value.trim();
+      done(value && value !== title ? value : null);
+    },
+  }) as HTMLInputElement;
+  queueMicrotask(() => {
+    input.focus();
+    input.select();
+  });
+  return input;
+}
+
+/** One saved schedule in the list, with Rename and Delete. */
+function scheduleRow(s: ScheduleSummary): HTMLElement {
+  if (renamingSchedule === s.file) {
+    let finished = false;
+    const box = renameBox("Schedule name", s.title, (value) => {
+      // Escape redraws the list, which blurs the box; act only once.
+      if (finished) return;
+      finished = true;
+      renamingSchedule = null;
+      if (value) void renameSchedule(s, value);
+      else render();
+    });
+    return h("div", { class: "template-row" }, h("strong", { class: "rename-date" }, s.date ? showDate(s.date) : "No date"), box);
+  }
+  return h(
+    "div",
+    { class: "template-row" },
+    h(
+      "button",
+      { class: "list-item grow", onclick: () => void open(s.file, false) },
+      h("strong", {}, s.date ? showDate(s.date) : "No date"),
+      " ",
+      s.title,
+    ),
+    h(
+      "button",
+      { class: "btn small", title: "Give this schedule a new name", onclick: () => ((renamingSchedule = s.file), render()) },
+      "Rename",
+    ),
+    h("button", { class: "btn small", title: "Delete this schedule", onclick: () => void deleteSchedule(s) }, "Delete"),
+  );
+}
+
+async function renameSchedule(s: ScheduleSummary, title: string) {
+  try {
+    const renamed = await api.renameSchedule(s.file, title);
+    ctx.say(`Renamed "${s.title}" to "${renamed.title}".`);
+  } catch (e) {
+    ctx.fail(e);
+  }
+  await loadSchedules();
 }
 
 /** One template in the list, with Copy, Rename and Delete. */
@@ -578,11 +637,58 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         "✕",
       ),
     )),
+    focusedId === entry.id && entry.item?.kind === "sermon" && sermonFields(entry, index),
     focusedId === entry.id && lookOpenId === entry.id && entry.item && entryLookPanel(entry, index, edit),
   );
   if (focusedId === entry.id && toolsShown?.id !== entry.id) toolsShown = { id: entry.id, at: performance.now() };
   if (renamingId !== entry.id) draggable(row, () => ({ kind: "entry", index, label: entry.label }));
   return dropTarget(row, (payload, half) => void dropOnEntry(payload, half, index));
+}
+
+/** A sermon part's title and speaker boxes, kept between redraws while
+ * its words are unchanged, so typing in them is never lost. */
+const sermonBoxes = new Map<string, { key: string; host: HTMLElement }>();
+
+/** The title and speaker of a sermon part, typed on the part itself; the
+ * slide is made from Settings → Slide template formats → Sermon. */
+function sermonFields(entry: ScheduleEntry, index: number): HTMLElement {
+  const item = entry.item as Extract<ItemRef, { kind: "sermon" }>;
+  const key = `${index}\n${item.title}\n${item.speaker}`;
+  const kept = sermonBoxes.get(entry.id);
+  if (kept && kept.key === key) return kept.host;
+  const field = (label: string, value: string, placeholder: string, which: "title" | "speaker") =>
+    h(
+      "label",
+      { class: "inline sermon-field" },
+      `${label} `,
+      h("input", {
+        value,
+        placeholder,
+        onkeydown: (e: KeyboardEvent) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        },
+        onchange: (e: Event) => {
+          const v = (e.target as HTMLInputElement).value.trim();
+          void edit((s) => {
+            const part = s.entries[index];
+            if (part?.item?.kind === "sermon") part.item = { ...part.item, [which]: v };
+          });
+        },
+      }),
+    );
+  const host = h(
+    "div",
+    {
+      class: "sermon-fields",
+      onclick: (e: Event) => e.stopPropagation(),
+      ondblclick: (e: Event) => e.stopPropagation(),
+    },
+    field("Title", item.title, "The sermon title", "title"),
+    field("Speaker", item.speaker, "Who is speaking", "speaker"),
+    h("p", { class: "hint" }, "Its look is set in Settings → Slide template formats → Sermon."),
+  );
+  sermonBoxes.set(entry.id, { key, host });
+  return host;
 }
 
 function move(s: Schedule, index: number, by: number) {
@@ -595,6 +701,90 @@ function setEntry(s: Schedule, index: number, change: Partial<ScheduleEntry>) {
   if (!entry) return;
   Object.assign(entry, change);
   if (!entry.item) delete entry.item;
+}
+
+/** How an item reads in Auto fill's questions. */
+function describeItem(item: ItemRef | undefined, entryId?: string): string {
+  if (!item) return "nothing";
+  switch (item.kind) {
+    case "hymn":
+      return `hymn ${item.number}`;
+    case "passage":
+      return item.reference;
+    case "sermon":
+      return [item.title && `"${item.title}"`, item.speaker && `by ${item.speaker}`].filter(Boolean).join(" ") || "an empty sermon";
+    default:
+      return ctx.schedule?.entries.find((e) => e.id === entryId)?.description ?? "something else";
+  }
+}
+
+let autoFilling = false;
+
+/**
+ * Fills the open schedule from the bulletin sheet's column for its date
+ * (Settings → Auto-compile). A part that already holds something is
+ * replaced only if the operator says so, each time.
+ */
+async function autoFill(button: HTMLButtonElement) {
+  const view = ctx.schedule;
+  if (!view || autoFilling) return;
+  autoFilling = true;
+  button.disabled = true;
+  button.textContent = "Reading the sheet…";
+  try {
+    const plan = await api.autoFillPlan(view.schedule);
+    const take: typeof plan.parts = [];
+    for (const change of plan.parts) {
+      const empty =
+        !change.current || (change.current.kind === "sermon" && !change.current.title && !change.current.speaker);
+      if (
+        empty ||
+        (await ask(
+          `${change.label} has ${describeItem(change.current, change.entry)}. Replace it with ${describeItem(change.item)} from the sheet?`,
+          { title: "Auto fill", kind: "warning", okLabel: "Replace it", cancelLabel: "Keep it" },
+        ))
+      ) {
+        take.push(change);
+      }
+    }
+    let announcements = 0;
+    if (plan.announcements) {
+      const list = await api.getAnnouncementList();
+      const now = list.announcements.length;
+      const sheet = plan.announcements.length;
+      if (
+        now === 0 ||
+        (await ask(
+          `There ${now === 1 ? "is 1 announcement" : `are ${now} announcements`} already. Replace ${now === 1 ? "it" : "them"} with the ${sheet === 1 ? "1 announcement" : `${sheet} announcements`} from the sheet?`,
+          { title: "Auto fill", kind: "warning", okLabel: "Replace them", cancelLabel: "Keep them" },
+        ))
+      ) {
+        await api.saveAnnouncementList({ ...list, announcements: plan.announcements });
+        announcements = sheet;
+      }
+    }
+    if (take.length > 0 && ctx.schedule) {
+      await edit((s) => {
+        for (const change of take) {
+          const entry = s.entries.find((e) => e.id === change.entry);
+          if (entry) entry.item = change.item;
+        }
+      });
+    }
+    const done = [
+      take.length > 0 && `${take.length} ${take.length === 1 ? "part" : "parts"}`,
+      announcements > 0 && `${announcements} ${announcements === 1 ? "announcement" : "announcements"}`,
+    ].filter(Boolean);
+    const said = done.length > 0 ? `Auto fill filled ${done.join(" and ")} from the sheet.` : "Auto fill changed nothing.";
+    ctx.say([said, ...plan.notes].join(" "), plan.notes.length > 0 ? "error" : "ok");
+    if (announcements > 0) await ctx.refresh();
+  } catch (e) {
+    ctx.fail(e);
+  } finally {
+    autoFilling = false;
+    button.disabled = false;
+    button.textContent = "Auto fill";
+  }
 }
 
 function openSchedule(): HTMLElement {
@@ -621,6 +811,20 @@ function openSchedule(): HTMLElement {
             onclick: () => void packSchedule(),
           },
           "Pack…",
+        ),
+      !pack &&
+        !view.template &&
+        autoFillOn() &&
+        h(
+          "button",
+          {
+            class: "btn small",
+            title: s.date
+              ? `Fill this schedule from the bulletin sheet's column for ${showDate(s.date)}`
+              : "This schedule has no date, so Auto fill can't tell which week to use",
+            onclick: (e: Event) => void autoFill(e.currentTarget as HTMLButtonElement),
+          },
+          "Auto fill",
         ),
       pack
         ? h("button", { class: "btn small", title: "Back to your library's schedules", onclick: () => void closePack() }, "Close pack")
@@ -706,6 +910,24 @@ function openSchedule(): HTMLElement {
           onclick: () => void edit((x) => x.entries.push({ id: "", label: "Default slide", item: DEFAULT_SLIDE })),
         },
         "Add default slide",
+      ),
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Add a slide with the sermon title and the speaker, then type them on it",
+          onclick: async () => {
+            await edit((x) => x.entries.push({ id: "", label: "Sermon", item: { kind: "sermon", title: "", speaker: "" } }));
+            const entries = ctx.schedule?.schedule.entries ?? [];
+            const last = entries[entries.length - 1];
+            if (last) {
+              focusedId = last.id;
+              render();
+              queueMicrotask(() => sermonBoxes.get(last.id)?.host.querySelector("input")?.focus());
+            }
+          },
+        },
+        "Add sermon",
       ),
       h(
         "button",
@@ -859,7 +1081,7 @@ let drawnFor: unknown[] = [];
 /** Redraws the panel when what it shows has changed. */
 export function render() {
   // Keep a rename box from being thrown away while typing.
-  if ((renamingId || renamingTemplate) && host.querySelector("input.rename") === document.activeElement) return;
+  if ((renamingId || renamingTemplate || renamingSchedule) && host.querySelector("input.rename") === document.activeElement) return;
   const key = [
     ctx.schedule,
     ctx.live?.scheduleEntry,
@@ -870,6 +1092,7 @@ export function render() {
     focusedId,
     lookOpenId,
     renamingTemplate,
+    renamingSchedule,
   ];
   if (key.every((k, i) => k === drawnFor[i])) return;
   drawnFor = key;

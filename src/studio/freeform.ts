@@ -55,6 +55,10 @@ let selectedLayer: string | null = null;
 let saveTimer: number | undefined;
 /** True while the editor holds the announcement pages (Announcements tab). */
 let editingAnnouncements = false;
+/** True while the editor holds the freeform sermon template (Settings). */
+let editingSermon = false;
+/** Called when Done is pressed on the sermon template. */
+let sermonDone: (() => void) | null = null;
 /** The announcements background from Settings, for pages that use it. */
 let usualBackground: string | null = null;
 /** The default slide as a page (full paths), for pages built on it. */
@@ -132,6 +136,7 @@ async function saveNow() {
   if (!set) return;
   try {
     if (editingAnnouncements) await api.saveAnnouncements(set);
+    else if (editingSermon) await api.saveSermonTemplate(set);
     else if (editingFile) await api.saveFreeform(editingFile, set);
   } catch (e) {
     ctx.fail(e);
@@ -194,6 +199,7 @@ async function deleteSet(file: string) {
 
 async function openEditor(file: string) {
   await leaveAnnouncements();
+  await leaveSermonTemplate();
   try {
     set = await api.getFreeform(file);
     pictureState.clear();
@@ -264,7 +270,25 @@ function buildEditor() {
   }
   const add = (label: string, title: string, f: () => void | Promise<void>) =>
     h("button", { class: "btn small", title, onclick: () => void f() }, label);
-  const head = editingAnnouncements
+  const head = editingSermon
+    ? h(
+        "div",
+        { class: "card-head" },
+        h("strong", {}, "Sermon template"),
+        h(
+          "button",
+          {
+            class: "btn primary",
+            onclick: async () => {
+              const done = sermonDone;
+              await leaveSermonTemplate();
+              done?.();
+            },
+          },
+          "Done",
+        ),
+      )
+    : editingAnnouncements
     ? h(
         "div",
         { class: "card-head" },
@@ -315,7 +339,9 @@ function buildEditor() {
     h(
       "p",
       { class: "hint" },
-      "Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go.",
+      editingSermon
+        ? "Type [Sermon title] and [Speaker] in the text boxes where the sermon title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go."
+        : "Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go.",
     ),
   );
   drawAll();
@@ -338,6 +364,11 @@ function changed(redrawLayers = false) {
 
 function drawPages() {
   if (!set) return;
+  // The sermon template is one page.
+  if (editingSermon) {
+    pagesHost.replaceChildren();
+    return;
+  }
   const s = set;
   pagesHost.replaceChildren(
     h("strong", {}, "Pages"),
@@ -823,13 +854,13 @@ function baseRows(p: FreeformPage): HTMLElement[] {
   ];
 }
 
-/** Opens Settings → Look of the slides, where the default slide is set. */
+/** Opens Settings → Slide template formats, where the default slide is set. */
 function changeDefaultButton(): HTMLElement {
   return h(
     "button",
     {
       class: "btn tiny",
-      title: "Open Settings → Look of the slides, where the default slide is set",
+      title: "Open Settings → Slide template formats, where the default slide is set",
       onclick: async () => {
         await saveNow();
         window.dispatchEvent(new CustomEvent("remnant-open-settings", { detail: "look" }));
@@ -1405,10 +1436,10 @@ function backgroundFields(p: FreeformPage): HTMLElement[] {
   if (choosing) {
     fields.push(sources("Choose a picture or video:"));
   } else if (bg.kind === "usual") {
-    fields.push(h("p", { class: "hint" }, "The background chosen for announcements in Settings → Look of the slides, or the schedule part's own."));
+    fields.push(h("p", { class: "hint" }, "The background chosen for announcements in Settings → Slide template formats, or the schedule part's own."));
   } else if (bg.kind === "defaultSlide") {
     fields.push(
-      h("p", { class: "hint" }, "The season's photo from Settings → Look of the slides → Default slide, faded as it is set there. Black when there is none."),
+      h("p", { class: "hint" }, "The season's photo from Settings → Slide template formats → Default slide, faded as it is set there. Black when there is none."),
     );
   } else if (bg.kind === "color") {
     fields.push(colorField("Color", bg.color, (v) => (p.background = { kind: "color", color: v })));
@@ -1634,6 +1665,7 @@ function newAnnouncementPage(): FreeformPage {
  * the other computer may have changed them). */
 export async function openAnnouncements() {
   if (editingFile) await closeEditor();
+  await leaveSermonTemplate();
   try {
     const [pages, look] = await Promise.all([api.getAnnouncements(), api.getLook()]);
     usualBackground = look.backgrounds.announcements ?? null;
@@ -1666,6 +1698,52 @@ export async function leaveAnnouncements() {
 /** The editor, while it holds the announcement pages; null before then. */
 export function announcementsEditor(): HTMLElement | null {
   return editingAnnouncements && set ? editor : null;
+}
+
+// ---------- the sermon template ----------
+// Settings → Slide template formats → Sermon, when the template is a
+// freeform page: the same editor, with one page, where [Sermon title] and
+// [Speaker] mark where each sermon's own words go.
+
+/** Opens the freeform sermon template in the editor; `done` is called when
+ * the operator presses Done. */
+export async function openSermonTemplate(done: () => void) {
+  if (editingFile) await closeEditor();
+  await leaveAnnouncements();
+  try {
+    const template = await api.getSermonTemplate();
+    if (template.pages.length === 0) template.pages.push({ id: newId(), background: { kind: "defaultSlide" }, layers: [] });
+    template.pages.length = 1;
+    pictureState.clear();
+    await refreshDefaultSlide();
+    set = template;
+    editingSermon = true;
+    sermonDone = done;
+    pageIndex = 0;
+    selectedLayer = null;
+    buildEditor();
+    // A template made just now from the standard one is saved straight away.
+    await api.saveSermonTemplate(template);
+  } catch (e) {
+    ctx.fail(e);
+  }
+  ctx.changed();
+}
+
+/** Saves the sermon template and lets the editor go. */
+export async function leaveSermonTemplate() {
+  if (!editingSermon) return;
+  await saveNow();
+  editingSermon = false;
+  sermonDone = null;
+  set = null;
+  pageIndex = 0;
+  selectedLayer = null;
+}
+
+/** The editor, while it holds the sermon template; null otherwise. */
+export function sermonTemplateEditor(): HTMLElement | null {
+  return editingSermon && set ? editor : null;
 }
 
 // ---------- the tab ----------

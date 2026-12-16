@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::announcement_list;
 use crate::announcements;
 use crate::freeform::{self, FreeformSet};
 use crate::hymnal::{self, Hymnal};
@@ -27,6 +28,7 @@ use crate::items::ItemRef;
 use crate::library::LIBRARY_FILE;
 use crate::look::Look;
 use crate::schedule::Schedule;
+use crate::sermon;
 use crate::sync::needed_files_with;
 
 /// The file extension of a pack.
@@ -106,7 +108,11 @@ pub fn pack_files(root: &Path, schedule_file: &str) -> Result<Vec<String>, Strin
         }
     }
     if items.iter().any(|i| matches!(i, ItemRef::Announcements)) {
-        for name in [announcements::PAGES_FILE, "announcements.json"] {
+        for name in [
+            announcement_list::LIST_FILE,
+            announcements::PAGES_FILE,
+            "announcements.json",
+        ] {
             let rel = format!("announcements/{name}");
             if root.join(&rel).is_file() {
                 files.insert(rel);
@@ -117,7 +123,11 @@ pub fn pack_files(root: &Path, schedule_file: &str) -> Result<Vec<String>, Strin
         let path = match item {
             ItemRef::Freeform { file } => freeform::set_path(&root.join(freeform::FOLDER), file),
             ItemRef::Announcements => {
-                Ok(root.join("announcements").join(announcements::PAGES_FILE))
+                return announcement_list::needed_files(&root.join("announcements"), &look)
+            }
+            ItemRef::Sermon { .. } => {
+                let template = sermon::load_template(root).ok().flatten();
+                return sermon::needed_files(&look, template.as_ref());
             }
             _ => return Vec::new(),
         };
@@ -365,13 +375,27 @@ pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<
             set_files_in(library, pack, &library.join(&rel))
         }
         ItemRef::Announcements => {
-            for name in [announcements::PAGES_FILE, "announcements.json"] {
+            for name in [
+                announcement_list::LIST_FILE,
+                announcements::PAGES_FILE,
+                "announcements.json",
+            ] {
                 copy_in(library, pack, &format!("announcements/{name}"))?;
             }
-            let pages = library
-                .join("announcements")
-                .join(announcements::PAGES_FILE);
-            set_files_in(library, pack, &pages)
+            let look = Look::load(&pack.join("settings/look.json")).unwrap_or_default();
+            for rel in announcement_list::needed_files(&library.join("announcements"), &look) {
+                copy_in(library, pack, &rel)?;
+            }
+            Ok(())
+        }
+        ItemRef::Sermon { .. } => {
+            copy_in(library, pack, sermon::TEMPLATE_FILE)?;
+            let look = Look::load(&pack.join("settings/look.json")).unwrap_or_default();
+            let template = sermon::load_template(library).ok().flatten();
+            for rel in sermon::needed_files(&look, template.as_ref()) {
+                copy_in(library, pack, &rel)?;
+            }
+            Ok(())
         }
         ItemRef::DefaultSlide | ItemRef::Passage { .. } => Ok(()),
     }

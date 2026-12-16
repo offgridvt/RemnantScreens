@@ -18,7 +18,9 @@
 //! - [`writings`]: readings, passages pasted from books.
 //! - [`backup`]: the whole library as one `.zip` file.
 
+pub mod announcement_list;
 pub mod announcements;
+pub mod auto_fill;
 pub mod backup;
 pub mod bible;
 pub mod ccli;
@@ -34,7 +36,9 @@ pub mod look;
 pub mod media;
 pub mod output;
 pub mod pack;
+pub mod picture_size;
 pub mod schedule;
+pub mod sermon;
 pub mod slides;
 pub mod song;
 pub mod songbook;

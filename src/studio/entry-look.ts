@@ -1,6 +1,6 @@
 // "Look" for one part of the service: a background, a transition and the
 // look of the words (font, color, lining up, size) for that schedule entry
-// only, instead of the usual ones from Settings → Look of the slides. Saved
+// only, instead of the usual ones from Settings → Slide template formats. Saved
 // in the schedule file as the entry's options.
 
 import { api, type EntryOptions, type ItemRef, type Schedule, type ScheduleEntry, type TransitionKind } from "../shared/api";
