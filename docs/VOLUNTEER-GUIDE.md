@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.7.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.7.1. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -41,6 +41,8 @@ _The studio window. The numbers match the list below._
 5. **Status bar** (bottom): the app's messages, and the remote control's address and PIN when it is on. Click the address to show the remote's QR code.
 
 **Gold means live.** The Live preview has a gold frame, and the part of the order of service that is on the sanctuary screen is framed in gold and marked **Live**. The window is night blue or light, following the computer's dark or light setting; the gold is the same in both.
+
+**Blue means picked.** Whatever you click to look at (a part of the order of service, a hymn in a list, a verse, a Settings page) is marked in blue. Blue is only what you picked; gold is what's on the sanctuary screen. A part that is picked and live shows both: blue inside a gold frame.
 
 **Words to know:**
 

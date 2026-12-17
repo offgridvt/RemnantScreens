@@ -1,6 +1,9 @@
-/* The look, from the app icon: night blue and dawn gold. The current part
-   of the service and the Live screen are framed in gold. Light mode keeps
-   light panels with the same gold. */
+/* The look, from the app icon: night blue and dawn gold. Gold means live:
+   the part of the service that is live and the Live screen are framed in
+   gold, and the main buttons are gold. Whatever the operator has picked (a
+   part, a verse, a list row, a tab, a box) is marked in a quiet blue
+   instead, so it is never mistaken for live (0.7.1). Light mode keeps light
+   panels with the same gold and blue. */
 :root {
   color-scheme: light dark;
   --bg: #f1f3f7;
@@ -16,6 +19,11 @@
   --accent-soft: #fbf0d9;
   /* Text on a gold button. */
   --on-accent: #1c1405;
+  /* What the operator has picked or is pointing at: never gold. */
+  --select: #2563eb;
+  --select-soft: #e1eafd;
+  /* Text on a solid blue box. */
+  --on-select: #ffffff;
   --live: #16a34a;
   --warn: #d97706;
   --error: #b91c1c;
@@ -37,6 +45,9 @@
     --accent: #e9b44c;
     --accent-soft: #3a2e15;
     --on-accent: #1c1405;
+    --select: #60a5fa;
+    --select-soft: #1b3561;
+    --on-select: #0c1627;
     --live: #34c06a;
     --error: #f87171;
   }
@@ -102,7 +113,7 @@ body,
   cursor: pointer;
 }
 .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--select);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -119,11 +130,18 @@ body,
 }
 .btn:focus-visible,
 .tab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--select);
   outline-offset: 1px;
 }
 .btn.small {
   padding: 2px 10px;
+}
+/* A button that shows which one is picked, such as the page being edited. */
+.btn.selected {
+  background: var(--select);
+  border-color: var(--select);
+  color: var(--on-select);
+  font-weight: 600;
 }
 
 /* The four areas: order of service | library | live and next. */
@@ -280,10 +298,10 @@ body,
   background: var(--panel);
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset 0 2px 0 var(--accent);
+  box-shadow: inset 0 2px 0 var(--select);
 }
 .tab.active .icon {
-  color: var(--accent);
+  color: var(--select);
 }
 /* Settings: a gear on its own. */
 .tab.icon-only {
@@ -339,7 +357,7 @@ body,
   cursor: pointer;
 }
 .remote-badge .remote-address:hover {
-  color: var(--accent);
+  color: var(--select);
 }
 .modal.remote-qr-pop {
   width: min(420px, calc(100vw - 32px));
@@ -425,7 +443,8 @@ input {
   border-bottom: none;
 }
 .list li.selected {
-  background: var(--accent-soft);
+  background: var(--select-soft);
+  box-shadow: inset 3px 0 0 var(--select);
 }
 .grow {
   flex: 1;
@@ -499,8 +518,8 @@ input {
   user-select: none;
 }
 .card.selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--select);
+  background: var(--select-soft);
 }
 .card.is-live {
   border-color: var(--accent);
@@ -593,7 +612,7 @@ select {
   cursor: pointer;
 }
 .list-item:hover {
-  border-color: var(--accent);
+  border-color: var(--select);
 }
 .template-row {
   display: flex;
@@ -673,10 +692,11 @@ select {
   border-style: dashed;
 }
 .entry.selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--select);
+  background: var(--select-soft);
 }
-/* The part that is live, framed in gold. */
+/* The part that is live, framed in gold. Picked as well, it keeps the gold
+   frame over the blue fill. */
 .entry.is-live {
   border-color: var(--accent);
   box-shadow: inset 4px 0 0 var(--accent), 0 0 0 1px var(--accent);
@@ -751,7 +771,8 @@ input.rename {
   background: var(--hover, rgba(127, 127, 127, 0.12));
 }
 .settings-link.selected {
-  background: var(--accent-soft);
+  background: var(--select-soft);
+  box-shadow: inset 3px 0 0 var(--select);
   font-weight: 600;
 }
 .settings-menu .version {
@@ -1258,7 +1279,7 @@ details > summary {
   border-color: rgba(251, 191, 36, 0.95);
 }
 .layout-box.free-box.base-box.selected {
-  border-color: #f59e0b;
+  border-color: #38bdf8;
   border-style: dashed;
 }
 /* A picture layer whose file is missing. */
@@ -1312,8 +1333,8 @@ details > summary {
   pointer-events: none;
   padding: 4px 10px;
   border-radius: 6px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--select);
+  color: var(--on-select);
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   max-width: 320px;
@@ -1322,13 +1343,13 @@ details > summary {
   text-overflow: ellipsis;
 }
 .drop-over.drop-top {
-  box-shadow: inset 0 3px 0 var(--accent);
+  box-shadow: inset 0 3px 0 var(--select);
 }
 .drop-over.drop-bottom {
-  box-shadow: inset 0 -3px 0 var(--accent);
+  box-shadow: inset 0 -3px 0 var(--select);
 }
 .entry.empty.drop-over {
-  background: var(--accent-soft);
+  background: var(--select-soft);
   box-shadow: none;
 }
 .schedule-end {
@@ -1340,8 +1361,8 @@ details > summary {
   text-align: center;
 }
 .schedule-end.drop-over {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--select);
+  background: var(--select-soft);
   box-shadow: none;
 }
 
@@ -1407,7 +1428,7 @@ details > summary {
   white-space: pre-wrap;
 }
 .rich-edit:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--select);
   outline-offset: -1px;
 }
 .rich-edit ul {
@@ -1562,16 +1583,16 @@ input.narrow-text { width: 10em; }
   cursor: pointer;
 }
 .number-grid button:hover {
-  border-color: var(--accent);
+  border-color: var(--select);
 }
 .number-grid button.selected {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--select);
+  border-color: var(--select);
+  color: var(--on-select);
 }
 .number-grid button.marked {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: var(--select-soft);
+  border-color: var(--select);
 }
 
 /* The picker for the Media tab's pictures, videos and YouTube links. */
@@ -1603,7 +1624,7 @@ input.narrow-text { width: 10em; }
 }
 .media-pick-item:hover,
 .media-pick-item:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--select);
 }
 .media-pick-thumb {
   width: 100%;
