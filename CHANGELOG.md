@@ -8,6 +8,14 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-17
+
+Gold now means only live: whatever you pick is marked in blue.
+
+### Changed
+
+- **Blue for what you picked, gold for what's live.** Whatever you click to look at was marked in the same gold as the part on the sanctuary screen, so a picked part could be mistaken for the live one. Picked things are now a quiet blue in light and dark mode: parts of the order of service, rows in the tab lists, a hymn's or song's slides, the Bible tab's book, chapter and verses, Settings' pages, the main tabs, the freeform editor's page number and boxes, and the drop marks while dragging. Keyboard focus rings and the frames that show under the pointer are blue too. The live part, the Live preview, the Live label and the main buttons (Go live, Next, Save and the like) stay gold. A part that is picked and live shows a blue fill inside its gold frame. The pack bar stays gold. The volunteer guide and the install and setup guide say so.
+
 ### Added
 
 - **Pictures in the volunteer guide.** Each step of the [volunteer guide](docs/VOLUNTEER-GUIDE.md) that has a button, message or screen to find now has a picture of it beside it, with a short caption, and SOP 1 opens with a labelled picture of the studio window naming its five main areas. The pictures are in `docs/images/volunteer-guide/`, taken from a sample library with no church's details in it, and show on the wiki too. The app itself is unchanged.

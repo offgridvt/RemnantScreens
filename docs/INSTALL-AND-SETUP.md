@@ -2,7 +2,7 @@
 
 This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
 
-It is written for version 0.7.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+It is written for version 0.7.1. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
 
 Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
 
@@ -105,7 +105,7 @@ The RemnantScreens window has:
 - the **Live** and **Next** previews on the right, with **◀ Previous** and **Next ▶**;
 - a **status bar** at the bottom with the app's messages.
 
-The window follows the computer's light or dark setting: night blue in dark mode, light in light mode, with gold buttons in both. Whatever is on the sanctuary screen is framed in gold, in the Live preview and in the order of service.
+The window follows the computer's light or dark setting: night blue in dark mode, light in light mode, with gold buttons in both. Whatever is on the sanctuary screen is framed in gold, in the Live preview and in the order of service. Whatever you have clicked to look at is marked in blue, so it is never mistaken for what's live.
 
 The first time it opens, the app may ask **Send crash reports?** If you choose **Send crash reports**, a report goes to the RemnantScreens developers when the app crashes: the app's version, the computer's system and where in the app it happened. No songs, schedules, announcements or names are sent. **Don't send** is fine too. You can change it later in **Settings → Help and updates**.
 

@@ -376,7 +376,7 @@ function drawPages() {
       h(
         "button",
         {
-          class: `btn small ${i === pageIndex ? "primary" : ""}`,
+          class: `btn small ${i === pageIndex ? "selected" : ""}`,
           onclick: () => {
             pageIndex = i;
             selectedLayer = null;
