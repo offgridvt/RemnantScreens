@@ -17,9 +17,7 @@ use remnant_core::media::{self, deck_slides, media_slides};
 use remnant_core::output::{OutputContent, SlideStyle};
 use remnant_core::schedule::{EntryOptions, ScheduleEntry};
 use remnant_core::sermon;
-use remnant_core::slides::{
-    default_slide_from, passage_slides, song_slides_titled, titled_default_slide, Presentation,
-};
+use remnant_core::slides::{default_slide_from, passage_slides, song_slides_titled, Presentation};
 use remnant_core::writings;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -170,13 +168,32 @@ fn build_slides(
             let base = src.look.default_slide.base(&church_name(src));
             Ok(default_slide_from(&base, &|p| full_path(src, Some(p))))
         }
-        // The default slide with its own words (0.8.0).
+        // On the default slide, laid out by its own format (0.8.0).
         ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => {
-            let base = src.look.default_slide.base(&church_name(src));
             let (heading, line) = item.titled_words().unwrap_or_default();
-            Ok(titled_default_slide(&base, heading, line, &|p| {
-                full_path(src, Some(p))
-            }))
+            let format = item
+                .titled_look(src.look)
+                .ok_or("This part has no slide format.")?;
+            let resolve = |relative: &str| {
+                src.library.as_ref().and_then(|library| {
+                    library
+                        .resolve(relative)
+                        .filter(|p| p.exists())
+                        .map(|p| p.to_string_lossy().into_owned())
+                })
+            };
+            // A part with its own background shows it in place of the format's.
+            let own = background
+                .filter(|b| Some(*b) != src.look.background_for(ContentKind::DefaultSlide));
+            Ok(sermon::titled_slides(
+                src.look,
+                format,
+                heading,
+                line,
+                own,
+                &default_slide_fill(src),
+                &resolve,
+            ))
         }
         ItemRef::Hymn { number } => {
             let song = src

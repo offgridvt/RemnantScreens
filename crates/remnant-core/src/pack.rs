@@ -397,10 +397,16 @@ pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<
             }
             Ok(())
         }
-        ItemRef::DefaultSlide
-        | ItemRef::Offering { .. }
-        | ItemRef::SpecialMusic { .. }
-        | ItemRef::Passage { .. } => Ok(()),
+        ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => {
+            let look = Look::load(&pack.join("settings/look.json")).unwrap_or_default();
+            if let Some(format) = item.titled_look(&look) {
+                for rel in sermon::titled_needed_files(&look, format) {
+                    copy_in(library, pack, &rel)?;
+                }
+            }
+            Ok(())
+        }
+        ItemRef::DefaultSlide | ItemRef::Passage { .. } => Ok(()),
     }
 }
 

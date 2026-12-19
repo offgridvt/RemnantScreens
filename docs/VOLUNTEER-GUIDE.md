@@ -109,8 +109,8 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    - **Add picked item** adds the item you picked to the end.
    - **Add default slide** adds the default slide to the end.
    - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
-   - **Add offering** adds an *Offering* part with a **For** box under it. Type what the offering is for, such as *Local Church Budget*, and press Enter. The slide is the default slide with **Offering** as its heading and those words under it; left empty, it shows **Offering** alone.
-   - **Add special music** adds a *Special music* part with a **Performer** box under it. Type who is singing or playing and press Enter. The slide is the default slide with **Special Music** as its heading and the name under it; left empty, it shows **Special Music** alone.
+   - **Add offering** adds an *Offering* part with a **For** box under it. Type what the offering is for, such as *Local Church Budget*, and press Enter. The slide shows **Offering** and those words on the default slide, placed as **Settings → Slide template formats → Slide styles → Offering** says; left empty, it shows **Offering** alone.
+   - **Add special music** adds a *Special music* part with a **Performer** box under it. Type who is singing or playing and press Enter. The slide shows **Special Music** and the name, placed as **Settings → Slide template formats → Slide styles → Special music** says; left empty, it shows **Special Music** alone.
    - **Add part** adds an empty part; type its name and press Enter.
    - Dragging an item onto the gap between two parts puts it there.
 

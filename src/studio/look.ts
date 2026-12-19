@@ -32,7 +32,7 @@ import { h } from "./dom";
 import { fontSelect, fontsSection } from "./fonts";
 import { describeStyle, pxToPt, textStyleEditor } from "./text-style";
 import { defaultLayoutEditor, STARTING_LAYOUT } from "./default-layout";
-import { announcementTemplate, sermonStyleSelect, sermonTemplate } from "./template-settings";
+import { announcementTemplate, offeringTemplate, sermonStyleSelect, sermonTemplate, specialMusicTemplate } from "./template-settings";
 import { openSermonTemplate, sermonTemplateEditor } from "./freeform";
 
 let look: Look | null = null;
@@ -240,12 +240,14 @@ const SPOT_NAMES: [Spot, string][] = [
 ];
 
 /** The slide styles, each a group with all of its settings. */
-type StyleKind = "songs" | "bible" | "announcements" | "sermon" | "writings" | "media";
+type StyleKind = "songs" | "bible" | "announcements" | "sermon" | "offering" | "specialMusic" | "writings" | "media";
 const STYLE_GROUPS: [StyleKind, string][] = [
   ["songs", "Hymns and songs"],
   ["bible", "Bible passages"],
   ["announcements", "Announcements"],
   ["sermon", "Sermon"],
+  ["offering", "Offering"],
+  ["specialMusic", "Special music"],
   ["writings", "Readings"],
   ["media", "Pictures and videos"],
 ];
@@ -273,6 +275,8 @@ function styleSummary(kind: StyleKind): string {
   if (kind === "announcements")
     return l.announcementLook.style === "pages" ? "freeform pages, each sets its own words" : `typed, laid out for you, words ${pxToPt(l.announcementLook.textSize)} pt`;
   if (kind === "sermon") return l.sermonLook.style === "freeform" ? "title and speaker on your own page" : "title and speaker on the default slide";
+  if (kind === "offering") return "Offering and what it's for, on the default slide";
+  if (kind === "specialMusic") return "Special Music and the performer, on the default slide";
   return "transition";
 }
 
@@ -374,6 +378,25 @@ function styleBody(kind: StyleKind): (HTMLElement | false)[] {
           : sermonTemplate(l, save),
         transitionRow("sermon"),
       ];
+    case "offering":
+    case "specialMusic": {
+      const key = kind === "offering" ? "offeringLook" : "specialMusicLook";
+      return [
+        h(
+          "p",
+          { class: "hint" },
+          kind === "offering"
+            ? "The slide with Offering and what the offering is for. Add it with the Add offering button, or let Auto fill add it from the bulletin sheet."
+            : "The slide with Special Music and who is singing or playing. Add it with the Add special music button, or let Auto fill add it from the bulletin sheet.",
+        ),
+        fileSetting("Background (none uses the season's photo)", "background", l[key].background, (x, v) => {
+          if (v) x[key].background = v;
+          else delete x[key].background;
+        }),
+        kind === "offering" ? offeringTemplate(l, save) : specialMusicTemplate(l, save),
+        h("p", { class: "hint" }, "It uses the default slide's transition."),
+      ];
+    }
     case "writings":
       return [
         background("writings"),
@@ -526,7 +549,7 @@ function render() {
       h(
         "p",
         { class: "hint" },
-        "Shown before and after the service and between items. Press D, or the Default slide button, to send it at any time. The Offering and Special Music slides use it too, with their own words in place of the heading and wording.",
+        "Shown before and after the service and between items. Press D, or the Default slide button, to send it at any time.",
       ),
       fileSetting("Season's photo", "background", d.background, (l, v) => (l.defaultSlide.background = v)),
       fadeSetting(d),

@@ -41,16 +41,17 @@ pub enum ItemRef {
         #[serde(default)]
         speaker: String,
     },
-    /// The offering (0.8.0): the default slide with "Offering" as its
-    /// heading and what the offering is for under it (see
-    /// [`ItemRef::titled_words`]). Typed into the schedule part, or filled
+    /// The offering (0.8.0): "Offering" and what the offering is for, on
+    /// the default slide as Settings → Slide template formats → Offering
+    /// places them (see [`ItemRef::titled_words`]). Typed into the schedule part, or filled
     /// from the bulletin sheet.
     Offering {
         #[serde(default)]
         designation: String,
     },
-    /// Special music (0.8.0): the default slide with "Special Music" as its
-    /// heading and who is singing or playing under it.
+    /// Special music (0.8.0): "Special Music" and who is singing or
+    /// playing, laid out as Settings → Slide template formats → Special
+    /// music says.
     SpecialMusic {
         #[serde(default)]
         performer: String,
@@ -79,6 +80,19 @@ impl ItemRef {
             // The default slide with other words: its photo, fade and
             // transition.
             ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => ContentKind::DefaultSlide,
+        }
+    }
+
+    /// The format an offering or special music slide is laid out with, from
+    /// Settings → Slide template formats.
+    pub fn titled_look<'a>(
+        &self,
+        look: &'a crate::look::Look,
+    ) -> Option<&'a crate::look::SermonLook> {
+        match self {
+            ItemRef::Offering { .. } => Some(&look.offering_look),
+            ItemRef::SpecialMusic { .. } => Some(&look.special_music_look),
+            _ => None,
         }
     }
 

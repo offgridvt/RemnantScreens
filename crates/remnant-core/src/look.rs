@@ -658,6 +658,12 @@ pub struct Look {
     pub announcement_look: AnnouncementLook,
     /// Where the sermon title and speaker go, and how they look.
     pub sermon_look: SermonLook,
+    /// The offering slide (0.8.0): "Offering" in `title`'s place and what
+    /// the offering is for in `speaker`'s. Its `style` is not used.
+    pub offering_look: SermonLook,
+    /// The special music slide (0.8.0): "Special Music" in `title`'s place
+    /// and the performer in `speaker`'s. Its `style` is not used.
+    pub special_music_look: SermonLook,
 }
 
 impl Default for Look {
@@ -675,6 +681,8 @@ impl Default for Look {
             red_letters: RedLetters::default(),
             announcement_look: AnnouncementLook::default(),
             sermon_look: SermonLook::default(),
+            offering_look: SermonLook::default(),
+            special_music_look: SermonLook::default(),
         }
     }
 }
@@ -1189,6 +1197,8 @@ mod tests {
         let old: Look = serde_json::from_str(r#"{"hymnNumber":"topLeft"}"#).unwrap();
         assert_eq!(old.announcement_look.style, AnnouncementStyle::List);
         assert_eq!(old.sermon_look.style, SermonStyle::Standard);
+        assert_eq!(old.offering_look, SermonLook::default());
+        assert_eq!(old.special_music_look, SermonLook::default());
         assert_eq!(
             old.transitions.for_kind(ContentKind::Sermon).kind,
             TransitionKind::Fade

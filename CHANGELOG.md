@@ -14,8 +14,9 @@ Offering and special music slides, filled from the bulletin sheet.
 
 ### Added
 
-- **An offering slide.** **Add offering** adds an *Offering* part with a **For** box: type what the offering is for, such as Local Church Budget. Its slide is the default slide with **Offering** as the heading and those words under it, or **Offering** alone when the box is empty.
-- **A special music slide.** **Add special music** adds a *Special music* part with a **Performer** box. Its slide is the default slide with **Special Music** as the heading and the name under it, or the heading alone.
+- **An offering slide.** **Add offering** adds an *Offering* part with a **For** box: type what the offering is for, such as Local Church Budget. Its slide shows **Offering** and those words on the default slide, or **Offering** alone when the box is empty.
+- **A special music slide.** **Add special music** adds a *Special music* part with a **Performer** box. Its slide shows **Special Music** and the name, or the heading alone.
+- **Their own formats in Settings.** Settings → Slide template formats → Slide styles has **Offering** and **Special music**, laid out like the sermon's standard template: drag the heading and its line where you want them, set their size, font, colors and shadow, give the slide its own background, and choose which of the default slide's logo, heading and wording to keep.
 - **Auto fill fills them from the bulletin sheet.** Settings → Auto-compile has two new kinds of row, **What the offering is for** and **Special music performer**, suggested for the template's *Offering designation* and *Special Music* rows, and any row can be set to them. If the schedule has no Offering part, Auto fill adds one after *Response to Prayer* (or *Prayer*); in a week with special music it adds a Special music part just before the *Scripture reading* if there is none. A library set up with 0.7 gets the two rows set for it, unless they are changed back to Not used.
 
 ### Changed

@@ -148,31 +148,6 @@ pub fn default_slide_from(
     )
 }
 
-/// The default slide with other words: `title` in place of its heading and
-/// `line` (if any) in place of its wording, with the same logo, font, color,
-/// layout and shadow. The offering and special music slides (0.8.0) are
-/// made this way, so they always look like the church's default slide.
-pub fn titled_default_slide(
-    base: &crate::freeform::DefaultSlideBase,
-    title: &str,
-    line: &str,
-    resolve: &dyn Fn(&str) -> Option<String>,
-) -> Presentation {
-    let mut base = base.clone();
-    base.heading = title.trim().to_string();
-    base.wording = Some(line.trim())
-        .filter(|l| !l.is_empty())
-        .map(|l| l.to_string())
-        .into_iter()
-        .collect();
-    let mut p = default_slide_from(&base, resolve);
-    p.title = base.heading.clone();
-    for slide in &mut p.slides {
-        slide.label = base.heading.clone();
-    }
-    p
-}
-
 /// The default slide with a color for its words and, optionally, the
 /// church's own layout (kept on the stage and at least 30 pt).
 pub fn default_slide_laid_out(
@@ -388,61 +363,6 @@ mod tests {
 
     // Made-up words, written for these tests.
     const SONG: &str = "Morning Light\n\nVerse 1\nMorning light is breaking,\nAll the hills awaking.\n\nRefrain\nSing, O sing!\nPraise the King!\nSing, O sing!\nPraise the King of all the earth and sky and sea!\n\nVerse 2\nEvening shadows falling,\nStill His voice is calling.\n";
-
-    #[test]
-    fn a_titled_default_slide_keeps_the_default_slides_look() {
-        let base = crate::freeform::DefaultSlideBase {
-            heading: "Example Church".into(),
-            wording: vec!["Welcome".into(), "Happy Sabbath".into()],
-            logo: Some("settings/logo.png".into()),
-            font: Some("settings/fonts/Church.otf".into()),
-            color: "#ffeedd".into(),
-            layout: Some(crate::look::DefaultLayout::default()),
-            shadow: Default::default(),
-        };
-        let resolve = |p: &str| Some(format!("/library/{p}"));
-        let p = titled_default_slide(&base, " Offering ", " Local Church Budget ", &resolve);
-        assert_eq!(p.title, "Offering");
-        assert_eq!(p.slides.len(), 1);
-        assert_eq!(p.slides[0].label, "Offering");
-        let plain = default_slide_from(&base, &resolve);
-        let OutputContent::DefaultSlide {
-            heading,
-            wording,
-            logo,
-            font,
-            color,
-            layout,
-            ..
-        } = &p.slides[0].content
-        else {
-            panic!("not a default slide")
-        };
-        assert_eq!(heading, "Offering");
-        assert_eq!(wording, &["Local Church Budget"]);
-        let OutputContent::DefaultSlide {
-            logo: l2,
-            font: f2,
-            color: c2,
-            layout: lay2,
-            ..
-        } = &plain.slides[0].content
-        else {
-            panic!("not a default slide")
-        };
-        assert_eq!((logo, font, color, layout), (l2, f2, c2, lay2));
-        assert_eq!(logo.as_deref(), Some("/library/settings/logo.png"));
-        // With nothing to say under it, the title stands alone.
-        let p = titled_default_slide(&base, "Special Music", "  ", &resolve);
-        let OutputContent::DefaultSlide {
-            heading, wording, ..
-        } = &p.slides[0].content
-        else {
-            panic!("not a default slide")
-        };
-        assert_eq!(heading, "Special Music");
-        assert!(wording.is_empty());
-    }
 
     #[test]
     fn default_slide_drops_empty_lines_and_takes_a_style() {

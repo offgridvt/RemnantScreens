@@ -735,7 +735,7 @@ function lineField(entry: ScheduleEntry, index: number): HTMLElement {
     h(
       "p",
       { class: "hint" },
-      `The slide is the default slide with "${offering ? "Offering" : "Special Music"}" as its heading${offering ? " and this under it" : " and this name under it"}. Leave it empty to show the heading alone.`,
+      `Left empty, the slide shows "${offering ? "Offering" : "Special Music"}" alone. Its look is set in Settings → Slide template formats → ${offering ? "Offering" : "Special music"}.`,
     ),
   );
   lineBoxes.set(entry.id, { key, host });

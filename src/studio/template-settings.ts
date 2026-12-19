@@ -12,6 +12,10 @@
 // colors, bold and italic. Freeform opens the freeform editor on one page
 // built on the default slide, where [Sermon title] and [Speaker] mark where
 // each sermon's words go.
+//
+// Offering and Special music (0.8.0): laid out like the standard sermon
+// template, with their fixed heading in the title's place and the line typed
+// on the part (or filled by Auto fill) in the speaker's.
 
 import type { Align, AnnouncementLook, BoxPlace, Look, SermonLook, TextPlace, Vertical } from "../shared/api";
 import { api } from "../shared/api";
@@ -286,10 +290,48 @@ export function announcementTemplate(look: Look, save: Save): HTMLElement {
 // ---------- sermon ----------
 
 const previewSermon = latest((arg: { look: Look; title: string; speaker: string }) => api.sermonPreview(arg.look, arg.title, arg.speaker));
+const previewOffering = latest((arg: { look: Look; line: string }) => api.titledPreview(arg.look, { kind: "offering", designation: arg.line }));
+const previewSpecialMusic = latest((arg: { look: Look; line: string }) =>
+  api.titledPreview(arg.look, { kind: "specialMusic", performer: arg.line }),
+);
+
+/** The slides laid out like the sermon: its title and speaker, or (0.8.0)
+ * the offering's or special music's fixed heading and its line. */
+type TitledKind = "sermon" | "offering" | "specialMusic";
+const TITLED: Record<
+  TitledKind,
+  { key: "sermonLook" | "offeringLook" | "specialMusicLook"; title: string; line: string; lineColor: string; hint: string }
+> = {
+  sermon: {
+    key: "sermonLook",
+    title: "Sermon title",
+    line: "Speaker",
+    lineColor: "Speaker color",
+    hint: "Drag a box to move the title or the speaker, or its corner to make it wider. A long title gets smaller to fit on three lines. Each sermon's own title and speaker are typed on its part in the order of service.",
+  },
+  offering: {
+    key: "offeringLook",
+    title: "Offering",
+    line: "What it's for",
+    lineColor: "Line color",
+    hint: "Drag a box to move the Offering heading or what the offering is for, or its corner to make it wider. What it's for is typed on the Offering part, or filled by Auto fill from the bulletin sheet.",
+  },
+  specialMusic: {
+    key: "specialMusicLook",
+    title: "Special Music",
+    line: "Performer",
+    lineColor: "Line color",
+    hint: "Drag a box to move the Special Music heading or the performer's name, or its corner to make it wider. The name is typed on the Special music part, or filled by Auto fill from the bulletin sheet.",
+  },
+};
 
 /** Words for the preview only, kept while the app runs. */
 let sampleTitle = "The Sermon's Title";
-let sampleSpeaker = "Pastor's Name";
+const sampleLines: Record<TitledKind, string> = {
+  sermon: "Pastor's Name",
+  offering: "Local Church Budget",
+  specialMusic: "The Example Trio",
+};
 
 /** How tall a block of text is, roughly, for its dashed box. */
 const textHeight = (t: TextPlace, lines: number) => Math.round(t.size * 1.2 * lines);
@@ -308,9 +350,24 @@ function keepText(t: TextPlace): TextPlace {
 /** The standard sermon template: dashed boxes for the title and speaker,
  * and how their words look. */
 export function sermonTemplate(look: Look, save: Save): HTMLElement {
-  const s = look.sermonLook;
+  return titledTemplate(look, save, "sermon");
+}
+
+/** The offering slide's format (0.8.0), laid out like the sermon's. */
+export function offeringTemplate(look: Look, save: Save): HTMLElement {
+  return titledTemplate(look, save, "offering");
+}
+
+/** The special music slide's format (0.8.0). */
+export function specialMusicTemplate(look: Look, save: Save): HTMLElement {
+  return titledTemplate(look, save, "specialMusic");
+}
+
+function titledTemplate(look: Look, save: Save, kind: TitledKind): HTMLElement {
+  const names = TITLED[kind];
+  const s = look[names.key];
   const places = { title: { ...s.title }, speaker: { ...s.speaker } };
-  const set = (change: (x: SermonLook) => void) => void save((l) => change(l.sermonLook));
+  const set = (change: (x: SermonLook) => void) => void save((l) => change(l[names.key]));
   const box = (part: "title" | "speaker", name: string): DragBox => ({
     name,
     place: () => ({ x: places[part].x, y: places[part].y, width: places[part].width, height: textHeight(places[part], 1) }),
@@ -321,9 +378,12 @@ export function sermonTemplate(look: Look, save: Save): HTMLElement {
     },
     done: () => set((x) => (x[part] = places[part])),
   });
-  const preview = boxPreview([box("title", "Sermon title"), box("speaker", "Speaker")], (stage) =>
-    previewSermon(stage, { look: { ...look, sermonLook: { ...s, title: places.title, speaker: places.speaker } }, title: sampleTitle, speaker: sampleSpeaker }),
-  );
+  const preview = boxPreview([box("title", names.title), box("speaker", names.line)], (stage) => {
+    const moved = { ...look, [names.key]: { ...s, title: places.title, speaker: places.speaker } };
+    if (kind === "sermon") previewSermon(stage, { look: moved, title: sampleTitle, speaker: sampleLines.sermon });
+    else if (kind === "offering") previewOffering(stage, { look: moved, line: sampleLines.offering });
+    else previewSpecialMusic(stage, { look: moved, line: sampleLines.specialMusic });
+  });
   const sample = (value: string, pick: (v: string) => void, label: string) =>
     h(
       "label",
@@ -376,16 +436,12 @@ export function sermonTemplate(look: Look, save: Save): HTMLElement {
       "div",
       { class: "row wrap" },
       h("span", { class: "hint" }, "Preview with "),
-      sample(sampleTitle, (v) => (sampleTitle = v), "Title"),
-      sample(sampleSpeaker, (v) => (sampleSpeaker = v), "Speaker"),
+      kind === "sermon" && sample(sampleTitle, (v) => (sampleTitle = v), "Title"),
+      sample(sampleLines[kind], (v) => (sampleLines[kind] = v), names.line),
     ),
-    h(
-      "p",
-      { class: "hint" },
-      "Drag a box to move the title or the speaker, or its corner to make it wider. A long title gets smaller to fit on three lines. Each sermon's own title and speaker are typed on its part in the order of service.",
-    ),
-    textRow("title", "Sermon title"),
-    textRow("speaker", "Speaker"),
+    h("p", { class: "hint" }, names.hint),
+    textRow("title", names.title),
+    textRow("speaker", names.line),
     h(
       "label",
       {},
@@ -397,11 +453,16 @@ export function sermonTemplate(look: Look, save: Save): HTMLElement {
     h(
       "div",
       { class: "row wrap text-style-row" },
-      h("label", { class: "inline" }, "Title color ", colorInput(isColor(s.color) ? s.color : defaultColor, (c) => set((x) => (x.color = c)))),
       h(
         "label",
         { class: "inline" },
-        "Speaker color ",
+        kind === "sermon" ? "Title color " : "Heading color ",
+        colorInput(isColor(s.color) ? s.color : defaultColor, (c) => set((x) => (x.color = c))),
+      ),
+      h(
+        "label",
+        { class: "inline" },
+        `${names.lineColor} `,
         colorInput(isColor(s.speakerColor) ? s.speakerColor : isColor(s.color) ? s.color : defaultColor, (c) => set((x) => (x.speakerColor = c))),
       ),
       h(
@@ -447,7 +508,9 @@ export function sermonTemplate(look: Look, save: Save): HTMLElement {
     h(
       "p",
       { class: "hint" },
-      "Ticked parts show where the default slide puts them, and change when it changes. Move the title and speaker so they don't sit on top of them.",
+      kind === "sermon"
+        ? "Ticked parts show where the default slide puts them, and change when it changes. Move the title and speaker so they don't sit on top of them."
+        : "Ticked parts show where the default slide puts them, and change when it changes. Move the heading and its line so they don't sit on top of them.",
     ),
   );
 }

@@ -138,7 +138,14 @@ pub fn needed_files_with(
                     add(Some(&path), label);
                 }
             }
-            ItemRef::DefaultSlide | ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => {
+            ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => {
+                if let Some(format) = item.titled_look(look) {
+                    for path in crate::sermon::titled_needed_files(look, format) {
+                        add(Some(&path), label);
+                    }
+                }
+            }
+            ItemRef::DefaultSlide => {
                 add(look.default_slide.logo.as_deref(), label);
                 add(look.default_slide.font.as_deref(), label);
             }
@@ -371,6 +378,14 @@ mod tests {
         ] {
             assert_eq!(needed[path], ["Offering", "Special music"], "{path}");
         }
+        // Each format's own background and font.
+        look.offering_look.background = Some("backgrounds/offering.jpg".into());
+        look.special_music_look.font = Some(crate::look::FontChoice::File {
+            path: "settings/fonts/Music.otf".into(),
+        });
+        let needed = needed_files(&s, &look);
+        assert_eq!(needed["backgrounds/offering.jpg"], ["Offering"]);
+        assert_eq!(needed["settings/fonts/Music.otf"], ["Special music"]);
     }
 
     #[test]
