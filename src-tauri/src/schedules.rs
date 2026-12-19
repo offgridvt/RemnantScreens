@@ -94,6 +94,10 @@ fn describe(inner: &Inner, item: &ItemRef, options: &EntryOptions) -> Described 
             None,
             p.ok().as_ref().and_then(first),
         ),
+        // "Offering: Local Church Budget", not just the slide's heading.
+        (ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. }, Ok(p)) => {
+            (Some(item.describe()), None, first(&p))
+        }
         (_, Ok(p)) if p.slides.is_empty() => {
             (Some(format!("{} (nothing typed yet)", p.title)), None, None)
         }

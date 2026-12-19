@@ -397,7 +397,10 @@ pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<
             }
             Ok(())
         }
-        ItemRef::DefaultSlide | ItemRef::Passage { .. } => Ok(()),
+        ItemRef::DefaultSlide
+        | ItemRef::Offering { .. }
+        | ItemRef::SpecialMusic { .. }
+        | ItemRef::Passage { .. } => Ok(()),
     }
 }
 

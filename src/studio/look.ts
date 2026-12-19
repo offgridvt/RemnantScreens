@@ -526,7 +526,7 @@ function render() {
       h(
         "p",
         { class: "hint" },
-        "Shown before and after the service and between items. Press D, or the Default slide button, to send it at any time.",
+        "Shown before and after the service and between items. Press D, or the Default slide button, to send it at any time. The Offering and Special Music slides use it too, with their own words in place of the heading and wording.",
       ),
       fileSetting("Season's photo", "background", d.background, (l, v) => (l.defaultSlide.background = v)),
       fadeSetting(d),

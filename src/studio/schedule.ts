@@ -638,6 +638,7 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
       ),
     )),
     focusedId === entry.id && entry.item?.kind === "sermon" && sermonFields(entry, index),
+    focusedId === entry.id && (entry.item?.kind === "offering" || entry.item?.kind === "specialMusic") && lineField(entry, index),
     focusedId === entry.id && lookOpenId === entry.id && entry.item && entryLookPanel(entry, index, edit),
   );
   if (focusedId === entry.id && toolsShown?.id !== entry.id) toolsShown = { id: entry.id, at: performance.now() };
@@ -691,6 +692,68 @@ function sermonFields(entry: ScheduleEntry, index: number): HTMLElement {
   return host;
 }
 
+/** The one line typed on an offering or special music part, kept between
+ * redraws like the sermon's boxes. */
+const lineBoxes = new Map<string, { key: string; host: HTMLElement }>();
+
+/** What the offering is for, or who sings or plays the special music, typed
+ * on the part itself; the slide is the default slide with these words. */
+function lineField(entry: ScheduleEntry, index: number): HTMLElement {
+  const item = entry.item as Extract<ItemRef, { kind: "offering" | "specialMusic" }>;
+  const offering = item.kind === "offering";
+  const value = offering ? item.designation : item.performer;
+  const key = `${index}\n${item.kind}\n${value}`;
+  const kept = lineBoxes.get(entry.id);
+  if (kept && kept.key === key) return kept.host;
+  const host = h(
+    "div",
+    {
+      class: "sermon-fields",
+      onclick: (e: Event) => e.stopPropagation(),
+      ondblclick: (e: Event) => e.stopPropagation(),
+    },
+    h(
+      "label",
+      { class: "inline sermon-field" },
+      offering ? "For " : "Performer ",
+      h("input", {
+        value,
+        placeholder: offering ? "What it is for, such as Local Church Budget" : "Who is singing or playing",
+        onkeydown: (e: KeyboardEvent) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        },
+        onchange: (e: Event) => {
+          const v = (e.target as HTMLInputElement).value.trim();
+          void edit((s) => {
+            const part = s.entries[index];
+            if (part?.item?.kind === "offering") part.item = { kind: "offering", designation: v };
+            else if (part?.item?.kind === "specialMusic") part.item = { kind: "specialMusic", performer: v };
+          });
+        },
+      }),
+    ),
+    h(
+      "p",
+      { class: "hint" },
+      `The slide is the default slide with "${offering ? "Offering" : "Special Music"}" as its heading${offering ? " and this under it" : " and this name under it"}. Leave it empty to show the heading alone.`,
+    ),
+  );
+  lineBoxes.set(entry.id, { key, host });
+  return host;
+}
+
+/** Adds an offering or special music part at the end and opens its box. */
+async function addLinePart(label: string, item: ItemRef) {
+  await edit((x) => x.entries.push({ id: "", label, item }));
+  const entries = ctx.schedule?.schedule.entries ?? [];
+  const last = entries[entries.length - 1];
+  if (last) {
+    focusedId = last.id;
+    render();
+    queueMicrotask(() => lineBoxes.get(last.id)?.host.querySelector("input")?.focus());
+  }
+}
+
 function move(s: Schedule, index: number, by: number) {
   const [entry] = s.entries.splice(index, 1);
   if (entry) s.entries.splice(index + by, 0, entry);
@@ -713,6 +776,10 @@ function describeItem(item: ItemRef | undefined, entryId?: string): string {
       return item.reference;
     case "sermon":
       return [item.title && `"${item.title}"`, item.speaker && `by ${item.speaker}`].filter(Boolean).join(" ") || "an empty sermon";
+    case "offering":
+      return item.designation ? `the offering for ${item.designation}` : "the offering with nothing under its heading";
+    case "specialMusic":
+      return item.performer ? `special music by ${item.performer}` : "special music with no name under its heading";
     default:
       return ctx.schedule?.entries.find((e) => e.id === entryId)?.description ?? "something else";
   }
@@ -735,8 +802,12 @@ async function autoFill(button: HTMLButtonElement) {
     const plan = await api.autoFillPlan(view.schedule);
     const take: typeof plan.parts = [];
     for (const change of plan.parts) {
+      const c = change.current;
       const empty =
-        !change.current || (change.current.kind === "sermon" && !change.current.title && !change.current.speaker);
+        !c ||
+        (c.kind === "sermon" && !c.title && !c.speaker) ||
+        (c.kind === "offering" && !c.designation) ||
+        (c.kind === "specialMusic" && !c.performer);
       if (
         empty ||
         (await ask(
@@ -763,20 +834,37 @@ async function autoFill(button: HTMLButtonElement) {
         announcements = sheet;
       }
     }
+    const filled = take.filter((c) => c.insertAt === undefined);
+    // Parts the schedule didn't have (an offering or special music), added
+    // in order so each lands at its place.
+    const added = take.filter((c) => c.insertAt !== undefined).sort((a, b) => (a.insertAt ?? 0) - (b.insertAt ?? 0));
     if (take.length > 0 && ctx.schedule) {
       await edit((s) => {
-        for (const change of take) {
+        for (const change of filled) {
           const entry = s.entries.find((e) => e.id === change.entry);
           if (entry) entry.item = change.item;
+        }
+        for (const change of added) {
+          const at = Math.min(change.insertAt ?? s.entries.length, s.entries.length);
+          s.entries.splice(at, 0, { id: "", label: change.label, ...(change.item ? { item: change.item } : {}) });
         }
       });
     }
     const done = [
-      take.length > 0 && `${take.length} ${take.length === 1 ? "part" : "parts"}`,
+      filled.length > 0 && `${filled.length} ${filled.length === 1 ? "part" : "parts"}`,
       announcements > 0 && `${announcements} ${announcements === 1 ? "announcement" : "announcements"}`,
     ].filter(Boolean);
-    const said = done.length > 0 ? `Auto fill filled ${done.join(" and ")} from the sheet.` : "Auto fill changed nothing.";
-    ctx.say([said, ...plan.notes].join(" "), plan.notes.length > 0 ? "error" : "ok");
+    const said =
+      done.length > 0
+        ? `Auto fill filled ${done.join(" and ")} from the sheet.`
+        : added.length > 0
+          ? ""
+          : "Auto fill changed nothing.";
+    // "It added a part called Special music, filled from the sheet."
+    const addedSaid =
+      added.length > 0 &&
+      `${said ? "It" : "Auto fill"} added ${added.map((c) => `a part called ${c.label}`).join(" and ")}, filled from the sheet.`;
+    ctx.say([said, addedSaid, ...plan.notes].filter(Boolean).join(" "), plan.notes.length > 0 ? "error" : "ok");
     if (announcements > 0) await ctx.refresh();
   } catch (e) {
     ctx.fail(e);
@@ -928,6 +1016,24 @@ function openSchedule(): HTMLElement {
           },
         },
         "Add sermon",
+      ),
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Add the offering slide: the default slide with Offering and what the offering is for",
+          onclick: () => void addLinePart("Offering", { kind: "offering", designation: "" }),
+        },
+        "Add offering",
+      ),
+      h(
+        "button",
+        {
+          class: "btn",
+          title: "Add the special music slide: the default slide with Special Music and who is singing or playing",
+          onclick: () => void addLinePart("Special music", { kind: "specialMusic", performer: "" }),
+        },
+        "Add special music",
       ),
       h(
         "button",

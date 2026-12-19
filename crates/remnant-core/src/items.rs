@@ -41,7 +41,26 @@ pub enum ItemRef {
         #[serde(default)]
         speaker: String,
     },
+    /// The offering (0.8.0): the default slide with "Offering" as its
+    /// heading and what the offering is for under it (see
+    /// [`ItemRef::titled_words`]). Typed into the schedule part, or filled
+    /// from the bulletin sheet.
+    Offering {
+        #[serde(default)]
+        designation: String,
+    },
+    /// Special music (0.8.0): the default slide with "Special Music" as its
+    /// heading and who is singing or playing under it.
+    SpecialMusic {
+        #[serde(default)]
+        performer: String,
+    },
 }
+
+/// The heading on an offering's slide.
+pub const OFFERING_TITLE: &str = "Offering";
+/// The heading on a special music slide.
+pub const SPECIAL_MUSIC_TITLE: &str = "Special Music";
 
 impl ItemRef {
     /// Which background and transition the item uses.
@@ -57,6 +76,19 @@ impl ItemRef {
             }
             ItemRef::Writing { .. } => ContentKind::Writings,
             ItemRef::Sermon { .. } => ContentKind::Sermon,
+            // The default slide with other words: its photo, fade and
+            // transition.
+            ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => ContentKind::DefaultSlide,
+        }
+    }
+
+    /// For an item shown as the default slide with its own words, the
+    /// heading and the line under it (empty when there is none yet).
+    pub fn titled_words(&self) -> Option<(&'static str, &str)> {
+        match self {
+            ItemRef::Offering { designation } => Some((OFFERING_TITLE, designation.trim())),
+            ItemRef::SpecialMusic { performer } => Some((SPECIAL_MUSIC_TITLE, performer.trim())),
+            _ => None,
         }
     }
 
@@ -90,6 +122,14 @@ impl ItemRef {
                     title.trim().to_string()
                 }
             }
+            ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => {
+                let (title, line) = self.titled_words().unwrap_or_default();
+                if line.is_empty() {
+                    title.to_string()
+                } else {
+                    format!("{title}: {line}")
+                }
+            }
         }
     }
 }
@@ -114,6 +154,44 @@ mod tests {
         let empty: ItemRef = serde_json::from_str(r#"{"kind":"sermon"}"#).unwrap();
         assert_eq!(empty.describe(), "Sermon");
         assert_eq!(empty.content_kind(), ContentKind::Sermon);
+    }
+
+    #[test]
+    fn offering_and_special_music_are_saved_with_their_line() {
+        let offering = ItemRef::Offering {
+            designation: "Local Church Budget".into(),
+        };
+        let json = serde_json::to_string(&offering).unwrap();
+        assert_eq!(
+            json,
+            r#"{"kind":"offering","designation":"Local Church Budget"}"#
+        );
+        assert_eq!(serde_json::from_str::<ItemRef>(&json).unwrap(), offering);
+        assert_eq!(offering.describe(), "Offering: Local Church Budget");
+        assert_eq!(
+            offering.titled_words(),
+            Some(("Offering", "Local Church Budget"))
+        );
+        assert_eq!(offering.content_kind(), ContentKind::DefaultSlide);
+
+        let music = ItemRef::SpecialMusic {
+            performer: " The Example Trio ".into(),
+        };
+        let json = serde_json::to_string(&music).unwrap();
+        assert_eq!(
+            json,
+            r#"{"kind":"specialMusic","performer":" The Example Trio "}"#
+        );
+        assert_eq!(music.describe(), "Special Music: The Example Trio");
+        assert_eq!(music.content_kind(), ContentKind::DefaultSlide);
+
+        // Empty ones, as an older or hand-edited file may have them.
+        let empty: ItemRef = serde_json::from_str(r#"{"kind":"offering"}"#).unwrap();
+        assert_eq!(empty.describe(), "Offering");
+        assert_eq!(empty.titled_words(), Some(("Offering", "")));
+        let empty: ItemRef = serde_json::from_str(r#"{"kind":"specialMusic"}"#).unwrap();
+        assert_eq!(empty.describe(), "Special Music");
+        assert_eq!(ItemRef::DefaultSlide.titled_words(), None);
     }
 
     #[test]
