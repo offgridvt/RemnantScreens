@@ -66,8 +66,8 @@ _Left: the default slide. Right: Background only, the same photo with no words o
 | Previous slide | Left arrow, Up arrow, Page Up |
 | Next / previous part of the service | Shift+Right / Shift+Left |
 | Go live with what you picked | Enter |
-| Default slide | D |
-| Background only | Esc |
+| Default slide | Esc or D |
+| Background only | B |
 | Clear text on or off | C |
 | Jump to verse 1 to 9 of the hymn on screen | 1 to 9 |
 | Find a hymn | Ctrl+F (⌘F on a Mac) |
@@ -75,7 +75,7 @@ _Left: the default slide. Right: Background only, the same photo with no words o
 
 **With the mouse:** click a part, a hymn or a slide to look at it. Double-click it to send it to the sanctuary screen. Each part of the order of service also has its own **Go live** button, which does the same with one click.
 
-There is no black screen button. Use **Background only** (Esc) instead.
+There is no black screen button. Use **Background only** (B) instead.
 
 ---
 
@@ -182,9 +182,9 @@ _**Rename** and **Delete** are next to each schedule in the list._
 
    _**Live** is what the sanctuary screen shows now, and **Next** is what comes after it._
 4. Use these when needed:
-   - **Esc** (Background only) for prayer, or whenever the words should go away.
+   - **B** (Background only) for prayer, or whenever the words should go away.
    - **C** (Clear text) to take the words off but keep the background; press C again to bring them back.
-   - **D** (Default slide) between parts, or whenever you are unsure.
+   - **Esc** or **D** (Default slide) between parts, or whenever you are unsure. Esc works even while you are typing in a search box.
    - **1** to **9** to jump to a verse when the song leader skips or repeats one.
    - **Shift+Right** / **Shift+Left** to jump to the next or previous part.
 5. **If the order changes** (a different hymn, an extra reading): find the item (Ctrl+F for a hymn, Ctrl+L for a Bible passage), click it, then press **Enter** or double-click it to put it straight on the screen. You don't have to change the schedule first.

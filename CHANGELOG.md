@@ -20,6 +20,7 @@ Offering and special music slides, filled from the bulletin sheet.
 
 ### Changed
 
+- **Esc goes back to the default slide, and B shows Background only.** Esc is the quickest key to reach, so it now does what D does (D still works), even while typing in a search box. Background only, which was on Esc, moved to B. C still clears the text. The volunteer guide and the shortcuts page say so.
 - **The remote's order of service is on the left on a tablet on its side**, as in the studio window, with the slides and buttons on the right. A tablet or phone held upright shows one column as before.
 - **Volunteer guide pictures show picked items in blue.** The 26 pictures that showed a picked part, row, card, tab or Settings page in the old gold now show it in 0.7.1's blue, as the app does. Live parts and the gold main buttons stay gold. The app itself is unchanged.
 

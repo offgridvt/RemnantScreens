@@ -13,7 +13,7 @@ RemnantScreens is a [Tauri 2](https://tauri.app) app: a Rust backend with two we
 |    v                                      |                                |
 |  src-tauri (the app crate)  ---------------+                               |
 |    commands.rs      library, hymnal, Bible and display commands            |
-|    live.rs          Go live, Next, Previous, Clear, Esc; publish()       |
+|    live.rs          Go live, Next, Previous, Clear, Background; publish()  |
 |    schedules.rs     the open schedule and templates                        |
 |    packs.rs         Pack…, Open a pack…, saving and closing a pack         |
 |    appearance.rs    look.json, picked files, the asset protocol scope      |
