@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.7.1. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.8.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -94,7 +94,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    ![The top of the Order of service panel with the date, the template and the Make schedule button](images/volunteer-guide/sop2-new-schedule.png)
 
    _Pick the date and the template, then click **Make schedule**._
-3. If **Auto fill** shows at the top of the Order of service panel (beside **Pack…** and **Close**), click it to fill the schedule from the church's bulletin sheet, using the sheet's column for the schedule's date. It fills the hymns, the Bible reading, the sermon title and speaker and the announcements. If a part already holds something, it asks each time whether to replace it. The message at the bottom of the window says what it filled and anything it couldn't, such as a hymn number that isn't in the hymnal (that part is left empty) or a row still empty in the sheet. Fill the rest as in the next step. Auto fill is set up in **Settings → Auto-compile** (see the install and setup guide).
+3. If **Auto fill** shows at the top of the Order of service panel (beside **Pack…** and **Close**), click it to fill the schedule from the church's bulletin sheet, using the sheet's column for the schedule's date. It fills the hymns, the Bible reading, the sermon title and speaker, the offering, the special music and the announcements. If the schedule has no *Offering* part, Auto fill adds one (after *Response to Prayer*), and in a week with special music it adds a *Special music* part (just before the *Scripture reading*) if there is none. If a part already holds something, it asks each time whether to replace it. The message at the bottom of the window says what it filled and anything it couldn't, such as a hymn number that isn't in the hymnal (that part is left empty) or a row still empty in the sheet. Fill the rest as in the next step. Auto fill is set up in **Settings → Auto-compile** (see the install and setup guide).
 
    ![The studio window after Auto fill, with filled parts and a message at the bottom](images/volunteer-guide/sop2-auto-fill.png)
 
@@ -109,6 +109,8 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    - **Add picked item** adds the item you picked to the end.
    - **Add default slide** adds the default slide to the end.
    - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
+   - **Add offering** adds an *Offering* part with a **For** box under it. Type what the offering is for, such as *Local Church Budget*, and press Enter. The slide is the default slide with **Offering** as its heading and those words under it; left empty, it shows **Offering** alone.
+   - **Add special music** adds a *Special music* part with a **Performer** box under it. Type who is singing or playing and press Enter. The slide is the default slide with **Special Music** as its heading and the name under it; left empty, it shows **Special Music** alone.
    - **Add part** adds an empty part; type its name and press Enter.
    - Dragging an item onto the gap between two parts puts it there.
 

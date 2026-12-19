@@ -8,6 +8,16 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-19
+
+Offering and special music slides, filled from the bulletin sheet.
+
+### Added
+
+- **An offering slide.** **Add offering** adds an *Offering* part with a **For** box: type what the offering is for, such as Local Church Budget. Its slide is the default slide with **Offering** as the heading and those words under it, or **Offering** alone when the box is empty.
+- **A special music slide.** **Add special music** adds a *Special music* part with a **Performer** box. Its slide is the default slide with **Special Music** as the heading and the name under it, or the heading alone.
+- **Auto fill fills them from the bulletin sheet.** Settings → Auto-compile has two new kinds of row, **What the offering is for** and **Special music performer**, suggested for the template's *Offering designation* and *Special Music* rows, and any row can be set to them. If the schedule has no Offering part, Auto fill adds one after *Response to Prayer* (or *Prayer*); in a week with special music it adds a Special music part just before the *Scripture reading* if there is none. A library set up with 0.7 gets the two rows set for it, unless they are changed back to Not used.
+
 ### Changed
 
 - **Volunteer guide pictures show picked items in blue.** The 26 pictures that showed a picked part, row, card, tab or Settings page in the old gold now show it in 0.7.1's blue, as the app does. Live parts and the gold main buttons stay gold. The app itself is unchanged.
