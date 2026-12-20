@@ -33,6 +33,7 @@ import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
 import { remoteBadge, startRemoteBadge } from "./remote-settings";
 import { loadAutoFill } from "./auto-fill-settings";
+import { forgetLookUndo } from "./look";
 import { icon, type IconName } from "./icons";
 import "./studio.css";
 
@@ -274,7 +275,10 @@ const tabs: [Tab, string, IconName][] = [
 function setTab(id: Tab) {
   if (id === "announcements" && tab !== id) reloadAnnouncements();
   if (tab === "announcements" && id !== tab) leaveAnnouncementsTab();
-  if (tab === "settings" && id !== tab) void leaveSermonTemplate();
+  if (tab === "settings" && id !== tab) {
+    void leaveSermonTemplate();
+    forgetLookUndo();
+  }
   if (id === "songs" && tab !== id) void searchSongs(undefined, true);
   if (id === "media" && tab !== id) void reloadMedia();
   if (id === "freeform" && tab !== id) void reloadFreeform();

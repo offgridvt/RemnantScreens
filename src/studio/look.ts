@@ -34,6 +34,7 @@ import { describeStyle, pxToPt, textStyleEditor } from "./text-style";
 import { defaultLayoutEditor, STARTING_LAYOUT } from "./default-layout";
 import { announcementTemplate, offeringTemplate, sermonStyleSelect, sermonTemplate, specialMusicTemplate } from "./template-settings";
 import { openSermonTemplate, sermonTemplateEditor } from "./freeform";
+import { onUndoKey, UNDO_KEYS, UNDO_STEPS, UndoHistory, undoTitle } from "./undo";
 
 let look: Look | null = null;
 let loadedFor: string | null = null;
@@ -64,16 +65,72 @@ export function fullPath(relative: string): string | null {
 
 async function save(change: (l: Look) => void) {
   if (!look) return;
+  const before = look;
   const next = structuredClone(look);
   change(next);
   try {
     look = await api.saveLook(next);
+    if (JSON.stringify(look) !== JSON.stringify(before)) undoSteps.push(before);
     ctx.say("Saved. It shows from the next slide you send.");
   } catch (e) {
     ctx.fail(e);
   }
   render();
 }
+
+// ---------- undo (0.9.0) ----------
+// How the formats were before each of the last few changes made on this
+// page (UNDO_STEPS), so a logo or text box moved by accident can be put
+// back. Leaving the page, or Settings, empties the list.
+
+const undoSteps = new UndoHistory<Look>();
+let undoing = false;
+
+/** Forgets the changes Undo could put back; called when the page is left. */
+export function forgetLookUndo() {
+  undoSteps.clear();
+}
+
+/** Puts the formats back as they were before the last change, and saves them. */
+async function undoLook() {
+  if (undoing) return;
+  const before = undoSteps.pop();
+  if (!before) return;
+  undoing = true;
+  try {
+    look = await api.saveLook(before);
+    ctx.say(
+      undoSteps.size > 0
+        ? `Undid the last change. ${undoSteps.size} more can be undone. It shows from the next slide you send.`
+        : "Undid the last change. It shows from the next slide you send.",
+    );
+  } catch (e) {
+    // Not saved: it can be tried again.
+    undoSteps.push(before);
+    ctx.fail(e);
+  }
+  undoing = false;
+  render();
+}
+
+/** The Undo button, kept in view at the top of the page while it scrolls. */
+function undoBar(): HTMLElement {
+  return h(
+    "div",
+    { class: "undo-bar" },
+    h(
+      "button",
+      { class: "btn small undo", disabled: undoSteps.size === 0, title: undoTitle(undoSteps.size), onclick: () => void undoLook() },
+      "↶ Undo",
+    ),
+    h("span", { class: "hint" }, `Puts back the last ${UNDO_STEPS} changes on this page (${UNDO_KEYS}).`),
+  );
+}
+
+onUndoKey(
+  () => !!look && host.isConnected && !sermonTemplateEditor(),
+  () => void undoLook(),
+);
 
 export async function pickFile(purpose: FilePurpose): Promise<string | null> {
   const path = await open({ title: "Choose a file", filters: FILTERS[purpose] });
@@ -542,6 +599,7 @@ function render() {
       ),
   });
   host.replaceChildren(
+    undoBar(),
     h(
       "section",
       {},
@@ -640,6 +698,7 @@ export function lookSection(): HTMLElement {
   if (lib !== loadedFor) {
     loadedFor = lib;
     look = null;
+    forgetLookUndo();
     if (lib) {
       void api
         .getLook()

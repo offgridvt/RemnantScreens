@@ -2,7 +2,7 @@
 
 This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
 
-It is written for version 0.8.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+It is written for version 0.9.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
 
 Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
 
@@ -213,7 +213,7 @@ If the toolbar says *Sanctuary display not connected*, check the cable and that 
 
 ## 10. The look of the slides
 
-Click **Settings → Slide template formats** (called *Look of the slides* before 0.7.0). Each change is saved in the library straight away, so both computers use it.
+Click **Settings → Slide template formats** (called *Look of the slides* before 0.7.0). Each change is saved in the library straight away, so both computers use it. If something changes by accident, **↶ Undo** at the top of the page puts back the last change, up to the last 5; **Ctrl+Z** (⌘Z on a Mac) does the same when no text box is clicked. Leaving the page empties the list.
 
 1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
    - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
@@ -389,6 +389,6 @@ Before the first service, check that:
 - [ ] If a computer will run packs, a test pack opens on it and shows on its sanctuary screen.
 - [ ] A volunteer has practiced a whole service with the [volunteer guide](VOLUNTEER-GUIDE.md).
 
-To read this guide, the volunteer guide or the shortcuts from the app: **Settings → Help and updates → User guides** opens them on the wiki in your web browser.
+To read this guide, the volunteer guide or the shortcuts from the app: **Settings → Help and updates → User guides** opens them on the wiki in your web browser. **Licenses and credits** on the same page shows RemnantScreens' license and the notices of the software it is built with.
 
 Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached.
