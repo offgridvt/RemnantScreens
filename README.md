@@ -131,6 +131,22 @@ The same guides are on the [RemnantScreens wiki](https://github.com/offgridvt/Re
 
 RemnantScreens never ships hymn texts. Each church imports the hymnal it is entitled to use. The three sample hymns in `samples/hymnal/` are in the public domain. The built-in KJV comes from the CrossWire Bible Society; see [content/kjv/SOURCE.md](content/kjv/SOURCE.md).
 
+## About RemnantScreens
+
+RemnantScreens was made by Ben, who helps the media team at a Seventh-day Adventist church in northern Vermont.
+
+For Sabbath services, the team used Apple Keynote, and it came with compromises. It was hard to change a presentation partway through the service, or to add a hymn or a Bible passage on the fly. The team looked at other options, including EasyWorship, but it had compromises too, and they weren't worth its cost.
+
+So Ben built RemnantScreens, writing the code with the help of AI. A few others on the media team tried it on their own computers and gave feedback, and each version was shaped by what they found.
+
+RemnantScreens ran its first live Sabbath service in December 2026. Bible passages went up as they were called for, the schedule changed and slides were added during the service, and no backup Keynote presentation was needed.
+
+It is free and open source so that any church can run its screens the same way, with a service that can change as it goes.
+
+**Thank you** to everyone who has tried RemnantScreens and shared feedback. It has been very valuable.
+
+**Questions, problems or ideas?** [Open an issue on GitHub](https://github.com/offgridvt/RemnantScreens/issues) and pick **Report a problem** or **Suggest an idea**. Opening an issue needs a free GitHub account.
+
 ## Free and open source
 
 RemnantScreens is released under the [MIT License](LICENSE). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem or ask a question](https://github.com/offgridvt/RemnantScreens/issues), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)). The built-in KJV text is in the public domain.
