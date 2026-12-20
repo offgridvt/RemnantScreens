@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/offgridvt/RemnantScreens/discussions/categories/q-a
+    about: Not sure how to do something in RemnantScreens? Ask in Discussions, where other churches can see the answer too.

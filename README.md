@@ -149,17 +149,23 @@ It is free and open source so that any church can run its screens the same way, 
 
 **Thank you** to everyone who has tried RemnantScreens and shared feedback. It has been very valuable.
 
-**Questions, problems or ideas?** [Open an issue on GitHub](https://github.com/offgridvt/RemnantScreens/issues) and pick **Report a problem** or **Suggest an idea**. Opening an issue needs a free GitHub account.
+**Questions?** [Ask in Discussions](https://github.com/offgridvt/RemnantScreens/discussions/categories/q-a), where other churches can see the answer too. **Problems or ideas?** [Open an issue on GitHub](https://github.com/offgridvt/RemnantScreens/issues) and pick **Report a problem** or **Suggest an idea**. Both need a free GitHub account.
 
 ## Free and open source
 
-RemnantScreens is released under the [GNU General Public License, version 3](LICENSE) (GPL v3). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem or ask a question](https://github.com/offgridvt/RemnantScreens/issues), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+RemnantScreens is released under the [GNU General Public License, version 3](LICENSE) (GPL v3). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem](https://github.com/offgridvt/RemnantScreens/issues), [ask a question](https://github.com/offgridvt/RemnantScreens/discussions/categories/q-a), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 The GPL v3 keeps it free: anyone who shares or sells a changed version must share its full source code under the same license, so nobody can turn it into a closed, paid product. A church can still change its own copy without sharing it. Versions up to 0.8.0 were released under the MIT license, and copies of them keep that license.
 
 Copyright © 2026 RemnantScreens contributors. RemnantScreens comes with no warranty; see the license for details. The built-in KJV text is in the public domain.
 
 RemnantScreens is an independent project and is not affiliated with or endorsed by any church or church organization. Church names, logos and hymnals belong to their owners, and none ship with the app.
+
+## Credits
+
+RemnantScreens is built with [Tauri](https://tauri.app), [pdf.js](https://mozilla.github.io/pdf.js/), [rustls](https://github.com/rustls/rustls), the [Sentry](https://sentry.io) Rust SDK and about 300 other open-source libraries, mostly under the MIT license or the Apache License 2.0. Its Bible is the King James Version from the [CrossWire Bible Society](https://gitlab.com/crosswire-bible-society/kjv). Thank you to everyone who made them.
+
+[NOTICE.md](NOTICE.md) lists the main parts and their licenses, and [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) has the full license text of every library. The app shows both in **Settings → Help and updates → Licenses and credits**.
 
 ## For developers
 

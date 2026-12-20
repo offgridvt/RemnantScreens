@@ -361,6 +361,16 @@ Choices made while building: the maintainer asked for an Offering part after Res
 
 **Why:** the maintainer didn't want the MIT license's freedom for anyone to make a closed, paid product from the app. Under the GPL v3, anyone who shares or sells a changed version must share its source under the same terms. The libraries the app uses are under permissive licenses (mostly MIT or Apache 2.0, a few BSD, ISC, Zlib, Unicode or MPL 2.0), all of which can be used in a GPL v3 app.
 
+## 2026-12-20: License notices ship inside the app
+
+The maintainer compared the project with another open-source church presentation app that lists the software it uses, and asked whether RemnantScreens credits its libraries properly. Every library's license is compatible with the GPL v3, but the installers carried no license texts, while the MIT, BSD and Apache licenses ask for their notices to go with copies of the program and the GPL asks for its own text to go with it too. The maintainer chose all four fixes:
+
+- `THIRD-PARTY-NOTICES.txt` at the top of the repository holds the license text of every outside library, made by `tools/licenses/make-notices.mjs` with cargo-about (Rust libraries in `Cargo.lock`, for all three systems) and from `node_modules` (the web libraries bundled into the pages). It is committed rather than made during each build, so a local build has it and changes to it show in pull requests; CI fails if it no longer matches `Cargo.lock`.
+- The app shows `LICENSE` and the notices in Settings → Help and updates → Licenses and credits, loaded only when opened, and `bundle.resources` installs both files beside the app.
+- The README has a Credits section, and `NOTICE.md` gives the copyright, the license and a table of the main parts.
+
+`tools/licenses/about.toml` lists the licenses accepted, all compatible with the GPL v3; a library under any other license stops the script until someone checks it.
+
 ## 2026-12-20: Cleanups from a review for stacked fixes
 
 **Decision:** after a review of the code for fixes layered on fixes and wasted work (the maintainer asked for it and chose every suggested cleanup), these were changed:

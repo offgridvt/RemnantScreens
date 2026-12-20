@@ -116,7 +116,8 @@ def home(repo: str) -> str:
 
 ## Help
 
-- [Report a problem or ask a question](https://github.com/{repo}/issues)
+- [Ask a question](https://github.com/{repo}/discussions/categories/q-a)
+- [Report a problem or suggest an idea](https://github.com/{repo}/issues)
 - [What changed in each version](https://github.com/{repo}/blob/main/CHANGELOG.md)
 - [The code and the rest of the documentation](https://github.com/{repo})
 

@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Add
 
 Version numbers are **major.minor.fix**: the last number goes up for a release that only fixes bugs or glitches, makes the code faster or leaner, or makes a very small change (such as a link in Settings), the middle number for a release that adds or changes features, and the first for a major new version. Numbers don't roll over at 9 (0.11.2 is fine). 0.x versions are the beta, 1.0.0 is the first out of beta, and 1.x.y builds on version 1 until version 2. See [CONTRIBUTING.md](CONTRIBUTING.md#version-numbers).
 
+## Unreleased
+
 ## 0.8.2 - not released yet
 
 A cleanup of the code after a review for fixes layered on fixes and wasted work, most of it in the YouTube controls. Nothing new to learn: the one change you see is the box in the Live preview for a YouTube video.
@@ -18,7 +20,9 @@ A cleanup of the code after a review for fixes layered on fixes and wasted work,
 - **Next waits on fewer files.** The church settings, announcements, sermon template, freeform slides and readings are kept in memory once read, and read again only when the file has changed (an edit on the other computer is still seen), so a press of Next, Previous or Go live only checks each file's size and time. Noting a song in the CCLI usage log happens on its own thread, so Next never waits for the log.
 - **Smaller tidy-ups from the same review.** Dragging the studio window's corner uses one waiting thread instead of one per step; the remote control's server waits for phones without checking ten times a second (turning the remote off wakes it); the four slide editors (default slide layout, slide template formats, and the freeform editor's layers and default slide parts) share one piece of code for dragging, resizing and snapping to the middle; a few engine functions nothing used were taken out; and the app's security settings no longer allow YouTube frames in its own pages, since only the player page holds one.
 
-## Unreleased
+## 0.8.1 - 2026-12-20
+
+Not released on its own: these changes go out with 0.8.2.
 
 ### Changed
 
@@ -30,9 +34,11 @@ A cleanup of the code after a review for fixes layered on fixes and wasted work,
 
 ### Added
 
+- **Licenses and credits in the app.** **Settings → Help and updates** has a new **Licenses and credits** part that shows RemnantScreens' own license (the GNU GPL v3) and the license notices of the outside software it is built from: Tauri, pdf.js and about 300 other libraries, and the KJV from the CrossWire Bible Society. The two files are also installed beside the app (in the Mac app's Resources folder, and beside the program on Windows and Linux). The notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), made from the project's library list by [tools/licenses](tools/licenses/README.md); CI checks that it is up to date.
+- **Credits on the README and a NOTICE file.** The README has a Credits section, and [NOTICE.md](NOTICE.md) gives the copyright, the license and a table of the main libraries and built-in content with their licenses.
 - **How to make hymn files.** The install and setup guide has a new section, [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files), with the file name, the title, credit lines, verse and refrain headings, saving as plain text and fixing files listed under Files to check. The README links to it under "Your hymnal and songs".
 - **A "Start here" line on the README.** Near the top of the front page: what a computer needs to run RemnantScreens and a link to the install and setup guide.
-- **An "Ask a question" issue form**, beside "Report a problem" and "Suggest an idea", with links to the guides.
+- **Questions go to Discussions.** The repository's Discussions are on, and choosing **Ask a question** on the new issue page, the README and the wiki's Home page now open its Q&A category. Problems and ideas are still issues.
 - **Making hymn files in the install guide's contents.** The list at the top of the guide now links the section.
 - **A Features page and the quick start guide on the wiki.** The wiki now has a Features page, copied from the README's features part each time it changes, and its Home page and sidebar link the Features page and the printable quick start guide.
 
