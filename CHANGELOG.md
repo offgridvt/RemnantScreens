@@ -8,6 +8,10 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+### Added
+
+- **A printable volunteer quick start guide.** [docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) is 4 pages to print and keep beside the studio computer: the screens, colors and keys, preparing the schedule, running the service, hymns, Bible passages, readings, announcements and media, what to do when something goes wrong, and the occasional SOPs, with QR codes that open the matching sections of the volunteer guide on the wiki. The volunteer guide (and so its wiki page) links to it. The app itself is unchanged.
+
 ## 0.8.0 - 2026-12-19
 
 Offering and special music slides, filled from the bulletin sheet and each with its own format in Settings. Esc now goes back to the default slide, and on a tablet on its side the remote shows the order of service on the left.

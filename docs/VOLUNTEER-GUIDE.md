@@ -4,6 +4,8 @@ Step-by-step procedures (SOPs) for the people who prepare and run the slides eac
 
 It is written for version 0.8.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
+**To print:** the [volunteer quick start guide](quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) (a PDF of 4 pages) sums up each SOP, to print and keep beside the studio computer. Its QR codes open the matching sections of this guide on a phone.
+
 | SOP | When |
 | --- | --- |
 | [1. Find your way around](#sop-1-find-your-way-around) | Read once, before anything else |
