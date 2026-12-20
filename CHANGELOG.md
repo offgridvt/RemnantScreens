@@ -8,6 +8,10 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-20
+
+Not released on its own: these changes go out with 0.8.2.
+
 ### Changed
 
 - **RemnantScreens is now under the GNU GPL v3.** From the next version, the license is the [GNU General Public License, version 3](LICENSE) in place of MIT. It is still free for any church to use, copy, share and change, and anyone who shares or sells a changed version must share its source code under the same license. Versions up to 0.8.0 were released under the MIT license, and copies of them keep it. The license in the app's package details changed to match.
@@ -18,9 +22,11 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ### Added
 
+- **Licenses and credits in the app.** **Settings → Help and updates** has a new **Licenses and credits** part that shows RemnantScreens' own license (the GNU GPL v3) and the license notices of the outside software it is built from: Tauri, pdf.js and about 300 other libraries, and the KJV from the CrossWire Bible Society. The two files are also installed beside the app (in the Mac app's Resources folder, and beside the program on Windows and Linux). The notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), made from the project's library list by [tools/licenses](tools/licenses/README.md); CI checks that it is up to date.
+- **Credits on the README and a NOTICE file.** The README has a Credits section, and [NOTICE.md](NOTICE.md) gives the copyright, the license and a table of the main libraries and built-in content with their licenses.
 - **How to make hymn files.** The install and setup guide has a new section, [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files), with the file name, the title, credit lines, verse and refrain headings, saving as plain text and fixing files listed under Files to check. The README links to it under "Your hymnal and songs".
 - **A "Start here" line on the README.** Near the top of the front page: what a computer needs to run RemnantScreens and a link to the install and setup guide.
-- **An "Ask a question" issue form**, beside "Report a problem" and "Suggest an idea", with links to the guides.
+- **Questions go to Discussions.** The repository's Discussions are on, and choosing **Ask a question** on the new issue page, the README and the wiki's Home page now open its Q&A category. Problems and ideas are still issues.
 - **Making hymn files in the install guide's contents.** The list at the top of the guide now links the section.
 - **A Features page and the quick start guide on the wiki.** The wiki now has a Features page, copied from the README's features part each time it changes, and its Home page and sidebar link the Features page and the printable quick start guide.
 

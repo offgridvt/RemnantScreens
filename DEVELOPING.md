@@ -31,6 +31,7 @@ npm run tauri build        # build an installable app
 | [AGENTS.md](AGENTS.md) | Rules and instructions for AI coding agents and contributors |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to report problems and propose changes |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+| [NOTICE.md](NOTICE.md) and [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) | The license, the main libraries and built-in content, and the license text of every library. Remake the notices file with [tools/licenses](tools/licenses/README.md) whenever `Cargo.lock` or the web libraries change. |
 
 ## Where it stands
 

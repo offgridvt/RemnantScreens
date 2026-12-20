@@ -22,6 +22,7 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `src/shared/` | Code both pages use: typed command wrappers (`api.ts`) and the slide renderer (`render.ts`, `slide.css`). |
 | `content/kjv/` | The built-in KJV text (`kjv.tsv`), the red letter marks (`kjv-red.tsv`) and where they came from (`SOURCE.md`). |
 | `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |
+| `tools/licenses/` | The script that makes `THIRD-PARTY-NOTICES.txt`, the license texts of every outside library, which ships in the app. Run it whenever `Cargo.lock` or the web libraries change; CI checks it. |
 | `samples/hymnal/` | Three public-domain hymns for tests and trying the app. |
 | `docs/` | Plan, architecture, decisions, file formats, status, how to test on a Mac, and the guides for churches: installing and setting up, the volunteer guide, and its printable quick start guide (`docs/quick-start/`). |
 | `.github/` | CI, Release and Wiki workflows, the script that makes the wiki's pages, issue and pull request templates. |
