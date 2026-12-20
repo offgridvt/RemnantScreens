@@ -10,6 +10,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ### Added
 
+- **The README is a features page for churches.** The repository's front page now shows what RemnantScreens does, with pictures from the volunteer guide: running the service, the Bible, hymns and CCLI, Auto fill, announcements and video, the phone remote, preparing at home, and that it is free and open source. The download steps, the guides and the hymn and license notes are still there. Building from source, where the work stands and the next steps moved to the new [DEVELOPING.md](DEVELOPING.md), and the next steps no longer list the checks by hand, which the maintainer has done for every version up to 0.8.0. The app itself is unchanged.
 - **A printable volunteer quick start guide.** [docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) is 4 pages to print and keep beside the studio computer: the screens, colors and keys, preparing the schedule, running the service, hymns, Bible passages, readings, announcements and media, what to do when something goes wrong, and the occasional SOPs, with QR codes that open the matching sections of the volunteer guide on the wiki. The volunteer guide (and so its wiki page) links to it. The app itself is unchanged.
 
 ## 0.8.0 - 2026-12-19
@@ -77,7 +78,7 @@ Easier announcements, a sermon slide, filling a week's schedule from the church'
 - New `settings/auto-fill.json` in the library (Auto-compile: the sheet's link and the row mappings) and `studioSize` in this computer's `computer-settings.json`; the YouTube player page loads a small script, `/youtube.js`, served beside it on 127.0.0.1, that passes the video controls to YouTube's player.
 - New `announcements/list.json` (typed announcements) and `settings/sermon.rsfree` (the freeform sermon template) in the library, the `sermon` schedule item, and `announcementLook` and `sermonLook` in `settings/look.json`; see [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md). Packs and the "on this computer" check carry their files. 0.6.0 and older show the announcement pages and ignore the new settings, but can't open a schedule or pack that has a sermon part, so update both computers before adding one.
 
-What comes next is listed under [Next steps](README.md#next-steps) in the README.
+What comes next is listed under [Next steps](DEVELOPING.md#next-steps) in DEVELOPING.md.
 
 ## 0.6.0 - 2026-12-14
 
