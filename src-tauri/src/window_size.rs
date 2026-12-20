@@ -4,7 +4,7 @@
 //! not where the window was. It is saved a second after each resize and
 //! again when the window closes or the app quits.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -40,21 +40,38 @@ pub fn restore(app: &AppHandle, studio: &WebviewWindow) {
 
 /// Counts the studio window's resizes, so only the last of a drag is saved.
 static RESIZES: AtomicU64 = AtomicU64::new(0);
+/// Whether a thread is already waiting for the resizing to stop.
+static WAITING: AtomicBool = AtomicBool::new(false);
 
 /// Called each time the studio window is resized: saves the size once the
 /// resizing has stopped for a second, so it is kept however the app later
-/// closes.
+/// closes. One thread waits for a whole drag, however many resizes it has.
 pub fn resized(app: &AppHandle) {
-    let mine = RESIZES.fetch_add(1, Ordering::SeqCst) + 1;
+    RESIZES.fetch_add(1, Ordering::SeqCst);
+    if WAITING.swap(true, Ordering::SeqCst) {
+        return;
+    }
     let app = app.clone();
-    let _ = std::thread::Builder::new()
+    let spawned = std::thread::Builder::new()
         .name("window-size".into())
-        .spawn(move || {
+        .spawn(move || loop {
+            let seen = RESIZES.load(Ordering::SeqCst);
             std::thread::sleep(Duration::from_secs(1));
-            if RESIZES.load(Ordering::SeqCst) == mine {
-                remember(&app);
+            if RESIZES.load(Ordering::SeqCst) != seen {
+                continue;
             }
+            WAITING.store(false, Ordering::SeqCst);
+            // A resize that came just as this thread was finishing found it
+            // still waiting; keep waiting for it, unless a new thread has.
+            if RESIZES.load(Ordering::SeqCst) != seen && !WAITING.swap(true, Ordering::SeqCst) {
+                continue;
+            }
+            remember(&app);
+            break;
         });
+    if spawned.is_err() {
+        WAITING.store(false, Ordering::SeqCst);
+    }
 }
 
 /// Keeps the studio window's size on this computer, for the next start.

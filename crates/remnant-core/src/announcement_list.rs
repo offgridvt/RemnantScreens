@@ -113,7 +113,13 @@ impl Default for AnnouncementList {
 
 impl AnnouncementList {
     /// Reads the file; `None` when there is none yet.
+    /// Reads the list, or `None` if there is none yet. A list read before
+    /// and unchanged since comes from memory (see [`crate::file_cache`]).
     pub fn load(path: &Path) -> Result<Option<AnnouncementList>, FreeformError> {
+        crate::file_cache::read(path, "announcement list", || Self::read_file(path))
+    }
+
+    fn read_file(path: &Path) -> Result<Option<AnnouncementList>, FreeformError> {
         let list: Option<AnnouncementList> = read_json(path)?;
         Ok(list.map(|mut l| {
             l.fill_ids();

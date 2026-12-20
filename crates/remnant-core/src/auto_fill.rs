@@ -70,19 +70,6 @@ impl<'de> Deserialize<'de> for FillKind {
 }
 
 impl FillKind {
-    /// Whether this kind fills a named schedule part.
-    pub fn needs_part(self) -> bool {
-        matches!(
-            self,
-            FillKind::Hymn
-                | FillKind::Passage
-                | FillKind::SermonTitle
-                | FillKind::SermonSpeaker
-                | FillKind::Offering
-                | FillKind::SpecialMusic
-        )
-    }
-
     /// The part these rows fill when none is named, and the one Auto fill
     /// adds when a schedule has no such part.
     pub fn usual_part(self) -> &'static str {

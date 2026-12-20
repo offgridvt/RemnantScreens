@@ -8,6 +8,18 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.8.2 - not released (goes out with 0.9.0)
+
+A cleanup of the code after a review for fixes layered on fixes and wasted work, most of it in the YouTube controls. Nothing new to learn: the one change you see is the box in the Live preview for a YouTube video.
+
+### Changed
+
+- **The YouTube Live preview is a box.** The Live preview no longer plays its own muted copy of a YouTube video; it shows a box saying the video is playing on the sanctuary screen, with the slider, Play or Pause, Restart, the time, Captions and Volume under it as before, now fed only by the sanctuary screen's player. The church's internet downloads the video once instead of twice, and an ad on one player can no longer leave the two out of step (the maintainer's choice after a review of the code).
+- **YouTube's Play and Pause are kept in one place.** The player page on the sanctuary screen keeps to the last press until YouTube follows (while it loads, buffers or shows an ad) and tells the studio both what it was asked and what it is doing, so the studio's button shows the press at once without timers of its own. A jump with the slider is held the same way until the video gets there. Captions are put back as the button says when the player is ready and whenever the video starts playing, with one short retry instead of several, and the player tells the studio how far it has got only when something changes (at most about twice a second for the clock) instead of several times a second.
+- **No YouTube error page on the sanctuary screen.** If the app's small YouTube player page can't start on a computer, the sanctuary screen stays black where the video would be (it used to embed YouTube directly, which shows YouTube's Error 153 on a Mac), and the studio says YouTube can't play on this computer right now.
+- **Next waits on fewer files.** The church settings, announcements, sermon template, freeform slides and readings are kept in memory once read, and read again only when the file has changed (an edit on the other computer is still seen), so a press of Next, Previous or Go live only checks each file's size and time. Noting a song in the CCLI usage log happens on its own thread, so Next never waits for the log.
+- **Smaller tidy-ups from the same review.** Dragging the studio window's corner uses one waiting thread instead of one per step; the remote control's server waits for phones without checking ten times a second (turning the remote off wakes it); the four slide editors (default slide layout, slide template formats, and the freeform editor's layers and default slide parts) share one piece of code for dragging, resizing and snapping to the middle; a few engine functions nothing used were taken out; and the app's security settings no longer allow YouTube frames in its own pages, since only the player page holds one.
+
 ## 0.8.1 - 2026-12-20
 
 Not released on its own: these changes go out with 0.8.2.

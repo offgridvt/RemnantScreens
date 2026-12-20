@@ -22,7 +22,7 @@ import { api } from "../shared/api";
 import { Stage, STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
 import { h } from "./dom";
 import { fontSelect } from "./fonts";
-import { centered, snapToMiddle } from "./default-layout";
+import { centered, followPointer, snapBox } from "./box-drag";
 import { MAX_PT, MIN_CHOSEN_PT, ptToPx, pxToPt, smallSizeWarning } from "./text-style";
 
 type Save = (change: (l: Look) => void) => Promise<void> | void;
@@ -101,39 +101,22 @@ function boxPreview(boxes: DragBox[], draw: (stage: Stage) => void): { host: HTM
     const handle = h("div", { class: "layout-handle", title: "Drag to change the size" });
     const el = h("div", { class: "layout-box", title: `Drag to move the ${b.name.toLowerCase()}` }, h("span", {}, b.name), handle);
     overlay.append(el);
+    const guides = { x: guideX, y: guideY };
     const startDrag = (e: PointerEvent, resize: boolean) => {
-      e.preventDefault();
-      e.stopPropagation();
       const start = b.place();
-      const sx = e.clientX;
-      const sy = e.clientY;
-      const s = scale();
-      const target = e.currentTarget as HTMLElement;
-      target.setPointerCapture(e.pointerId);
-      const move = (m: PointerEvent) => {
-        b.moved(start, (m.clientX - sx) / s, (m.clientY - sy) / s, resize);
+      const move = (dx: number, dy: number) => {
+        b.moved(start, dx, dy, resize);
         if (!resize) {
           // A moved box snaps to the middle of the screen, with a line to show it.
           const now = b.place();
-          const across = snapToMiddle(now.x, now.width, STAGE_WIDTH);
-          const down = snapToMiddle(now.y, now.height, STAGE_HEIGHT);
-          b.moved(start, across.pos - start.x, down.pos - start.y, false);
-          guideX.hidden = !across.snapped;
-          guideY.hidden = !down.snapped;
+          const at = snapBox(guides, now.x, now.y, now.width, now.height, STAGE_WIDTH, STAGE_HEIGHT);
+          b.moved(start, at.x - start.x, at.y - start.y, false);
         }
         redrawSoon();
       };
-      const up = () => {
-        guideX.hidden = true;
-        guideY.hidden = true;
-        target.removeEventListener("pointermove", move);
-        target.removeEventListener("pointerup", up);
-        target.removeEventListener("pointercancel", up);
+      followPointer(e, scale(), guides, move, () => {
         if (JSON.stringify(b.place()) !== JSON.stringify(start)) b.done();
-      };
-      target.addEventListener("pointermove", move);
-      target.addEventListener("pointerup", up);
-      target.addEventListener("pointercancel", up);
+      });
     };
     el.addEventListener("pointerdown", (e) => startDrag(e, false));
     handle.addEventListener("pointerdown", (e) => startDrag(e, true));

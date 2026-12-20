@@ -165,15 +165,6 @@ fn pieces(lines: &[SlideLine], area: &TextBox) -> Vec<Vec<SlideLine>> {
     fit::split_to_fit(&long, area)
 }
 
-/// The slides for all the announcements, in the standard style. Each typed
-/// slide gets the largest size that fits (never below 30 pt); one that
-/// doesn't fit at 30 pt is split into parts. Empty slides are left out.
-pub fn announcement_slides(announcements: &Announcements, area: &TextBox) -> Presentation {
-    styled_announcement_slides(announcements, area, &TextStyle::default(), &|_| {
-        TextLook::default()
-    })
-}
-
 /// The slides for all the announcements. A slide with its own style uses
 /// it; the others use `style`. `look_of` turns a style into what the
 /// renderer needs (full paths for font files).
@@ -340,6 +331,16 @@ pub fn page_slides(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The slides for all the typed announcements, in the standard style.
+    /// Each typed slide gets the largest size that fits (never below 30 pt);
+    /// one that doesn't fit at 30 pt is split into parts. Empty slides are
+    /// left out.
+    fn announcement_slides(announcements: &Announcements, area: &TextBox) -> Presentation {
+        styled_announcement_slides(announcements, area, &TextStyle::default(), &|_| {
+            TextLook::default()
+        })
+    }
     use crate::fit::fits;
 
     fn typed(texts: &[&str]) -> Announcements {

@@ -3,7 +3,7 @@
 
 import { emitTo } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { api, type MediaEvent, type OutputContent, type YoutubeState } from "../shared/api";
+import { api, type MediaEvent, type OutputContent, youtubeStateOf } from "../shared/api";
 import { Stage } from "../shared/render";
 import "./output.css";
 
@@ -29,10 +29,8 @@ void getCurrentWebviewWindow().listen<MediaEvent>("media-control", (event) => {
 window.addEventListener("message", (event) => {
   const frame = stage.youtubeFrame();
   if (!frame || event.source !== frame.contentWindow) return;
-  const d = event.data as Partial<YoutubeState> & { remnant?: string };
-  if (d?.remnant !== "youtube-state") return;
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-  const state: YoutubeState = { time: num(d.time), duration: num(d.duration), playing: d.playing === true, ended: d.ended === true };
+  const state = youtubeStateOf(event.data);
+  if (!state) return;
   void emitTo("studio", "youtube-state", state).catch(() => {});
 });
 

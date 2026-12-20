@@ -25,6 +25,7 @@ pub mod backup;
 pub mod bible;
 pub mod ccli;
 pub mod displays;
+pub mod file_cache;
 pub mod fit;
 pub mod fonts;
 pub mod freeform;

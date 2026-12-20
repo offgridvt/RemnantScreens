@@ -297,9 +297,9 @@ function pageBackgroundKey(bg: PageBackground): string {
 
 /**
  * The layers of a freeform page, each placed on the stage, first at the
- * back. A YouTube layer plays on the sanctuary screen and, muted, in the
- * studio's Live preview (`playVideos`, so the operator sees it and its
- * clock); other previews show a plain box in its place.
+ * back. A YouTube layer plays on the sanctuary screen only; previews show
+ * a box in its place (the Live preview's, `playVideos`, says where it
+ * plays).
  */
 function freeformLayer(page: FreeformPage, preview: boolean, playVideos = !preview): HTMLElement {
   const layer = el("div", "slide-layer slide-foreground freeform");
@@ -312,6 +312,12 @@ function freeformLayer(page: FreeformPage, preview: boolean, playVideos = !previ
   for (const l of page.layers) layer.append(freeformItem(l, preview, playVideos));
   return layer;
 }
+
+/** What the stage sends a YouTube player page: a video control, or, once
+ * the page has loaded, everything set so far. */
+type YoutubeControl =
+  | MediaEvent["control"]
+  | { action: "start"; percent: number; captions: boolean; paused: boolean };
 
 /** The app's own YouTube player page on this computer (see youtube.rs). */
 const LOCAL_PLAYER = /^http:\/\/127\.0\.0\.1:\d+\/youtube\?/;
@@ -364,27 +370,31 @@ export function freeformItem(l: Layer, preview: boolean, playVideos = !preview):
       break;
     }
     case "youtube": {
-      // A preview plays it only as the Live preview, muted, from the
-      // app's player page.
-      const mutedCopy = preview && playVideos && LOCAL_PLAYER.test(l.player ?? "");
-      if ((preview && !mutedCopy) || !l.videoId) {
-        box.append(el("div", "free-youtube-placeholder", l.videoId ? "YouTube video" : l.url ? "Not a YouTube link" : "Paste a YouTube link"));
-      } else {
+      // Only the sanctuary screen plays it, from the app's own player page,
+      // which gives YouTube the Referer it needs (a page from tauri:// sends
+      // none, and YouTube then shows Error 153). Previews show a box; the
+      // Live preview's says where it plays, and its clock and controls are
+      // under it. With no player page (it couldn't start) the sanctuary
+      // screen shows nothing there, and the studio says why.
+      if (preview || !l.videoId) {
+        const words = !l.videoId
+          ? l.url
+            ? "Not a YouTube link"
+            : "Paste a YouTube link"
+          : playVideos
+            ? LOCAL_PLAYER.test(l.player ?? "")
+              ? "YouTube video · playing on the sanctuary screen"
+              : "YouTube can't play on this computer right now"
+            : "YouTube video";
+        box.append(el("div", "free-youtube-placeholder", words));
+      } else if (LOCAL_PLAYER.test(l.player ?? "")) {
         const frame = el("iframe", "free-youtube-frame");
-        const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", modestbranding: "1" });
-        if (l.start) params.set("start", String(l.start));
-        // The app's own player page gives YouTube the Referer it needs (a
-        // page from tauri:// sends none, and YouTube then shows Error 153).
-        frame.src = mutedCopy
-          ? `${l.player}&mute=1`
-          : LOCAL_PLAYER.test(l.player ?? "")
-            ? l.player!
-            : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(l.videoId)}?${params}`;
+        frame.src = l.player!;
         frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
         frame.referrerPolicy = "strict-origin-when-cross-origin";
         frame.title = "YouTube video";
-        // The studio's volume and captions reach the video once it loads
-        // (see Stage.mediaControl and the player page's script).
+        // The studio's volume, captions and play or pause reach the video
+        // once it loads (see Stage and the player page's script).
         frame.addEventListener("load", () => frame.dispatchEvent(new CustomEvent("remnant-youtube-loaded", { bubbles: true })));
         box.append(frame);
       }
@@ -591,11 +601,14 @@ export class Stage {
     this.stage.style.height = `${STAGE_HEIGHT}px`;
     host.append(this.stage);
     this.stage.addEventListener("remnant-youtube-loaded", (e) => {
-      const frame = e.target as HTMLIFrameElement;
-      // The Live preview's copy stays muted.
-      if (!this.preview) this.youtubeControl(frame, { action: "volume", percent: Math.round(this.volume * 100) });
-      this.youtubeControl(frame, { action: "captions", on: this.captions });
-      if (this.youtubePaused) this.youtubeControl(frame, { action: "pause" });
+      // Everything set so far, in one message, for a player that loads
+      // after the operator has already pressed something.
+      this.youtubeControl(e.target as HTMLIFrameElement, {
+        action: "start",
+        percent: Math.round(this.volume * 100),
+        captions: this.captions,
+        paused: this.youtubePaused,
+      });
     });
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(host);
@@ -634,7 +647,7 @@ export class Stage {
   }
 
   /** Passes a control to the YouTube player page, which hands it to YouTube. */
-  private youtubeControl(frame: HTMLIFrameElement, control: MediaEvent["control"]) {
+  private youtubeControl(frame: HTMLIFrameElement, control: YoutubeControl) {
     let origin: string;
     try {
       origin = new URL(frame.src).origin;
@@ -654,10 +667,10 @@ export class Stage {
     if (event.control.action === "captions") this.captions = event.control.on;
     if (action === "pause") this.youtubePaused = true;
     if (action === "play" || action === "restart") this.youtubePaused = false;
-    const frame = this.playVideos ? this.youtubeFrame() : null;
-    // Each control goes to the player on its own: the volume only when it
-    // changes (and never to the Live preview's muted copy).
-    if (frame && (action !== "volume" || !this.preview)) this.youtubeControl(frame, event.control);
+    // Each control goes to the player on its own (only the sanctuary
+    // screen has one).
+    const frame = this.youtubeFrame();
+    if (frame) this.youtubeControl(frame, event.control);
     const video = this.video();
     if (!video) return;
     video.volume = this.volume;
@@ -683,14 +696,6 @@ export class Stage {
       case "captions":
         break;
     }
-  }
-
-  /** Sends a control to this stage's own YouTube player only, without
-   * changing what the stage remembers: the studio uses it to bring the
-   * Live preview's muted copy back in step with the sanctuary screen. */
-  youtubeOnly(control: MediaEvent["control"]) {
-    const frame = this.playVideos ? this.youtubeFrame() : null;
-    if (frame && control.action !== "volume") this.youtubeControl(frame, control);
   }
 
   /** Sets the volume for this and later videos (percent). */

@@ -70,7 +70,8 @@ impl TextBox {
         max_size: 96,
     };
 
-    /// The same area with a different largest size.
+    /// The same area with a different largest size (for the tests).
+    #[cfg(test)]
     pub fn with_max(self, max_size: u32) -> TextBox {
         TextBox {
             max_size: max_size.max(self.min_size),

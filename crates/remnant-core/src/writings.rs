@@ -241,7 +241,13 @@ impl Writing {
         Ok(self)
     }
 
+    /// Reads a reading; one read before and unchanged since comes from
+    /// memory (see [`crate::file_cache`]).
     pub fn load(path: &Path) -> Result<Writing, WritingError> {
+        crate::file_cache::read(path, "reading", || Self::read_file(path))
+    }
+
+    fn read_file(path: &Path) -> Result<Writing, WritingError> {
         let file = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())

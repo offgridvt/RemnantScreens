@@ -324,8 +324,7 @@ img.default-slide-logo.placed {
   border: 0;
   display: block;
   /* The video takes no clicks: the studio's controls are the only way to
-     play, pause, move or caption it, so the sanctuary screen and the
-     studio's Live view can't drift apart. */
+     play, pause, move or caption it, so what they show stays true. */
   pointer-events: none;
 }
 .free-youtube-placeholder {
@@ -339,4 +338,6 @@ img.default-slide-logo.placed {
   font: 600 48px "Helvetica Neue", "Segoe UI", Arial, sans-serif;
   border: 4px dashed #c00;
   box-sizing: border-box;
+  padding: 0 48px;
+  text-align: center;
 }

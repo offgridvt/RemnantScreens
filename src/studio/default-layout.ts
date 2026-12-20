@@ -11,6 +11,7 @@
 
 import type { Align, DefaultLayout, Look, OutputContent, TextPlace } from "../shared/api";
 import { Stage, STAGE_HEIGHT, STAGE_WIDTH } from "../shared/render";
+import { centered, followPointer, snapBox } from "./box-drag";
 import { ctx } from "./context";
 import { h } from "./dom";
 import { ptToPx, pxToPt, smallSizeWarning, MAX_PT, MIN_CHOSEN_PT } from "./text-style";
@@ -73,18 +74,6 @@ function textHeight(t: TextPlace, lines: number, lineHeight: number): number {
   return Math.round(t.size * lineHeight * Math.max(1, lines));
 }
 
-/** How close (in screen dots) a dragged box comes to the middle before it snaps there. */
-export const SNAP = 16;
-
-/** Where a box starting at `start` and `size` long goes so its middle is the middle of `whole`. */
-export const centered = (size: number, whole: number) => Math.round((whole - size) / 2);
-
-/** `pos` moved to the middle when the box's middle is within SNAP of it. */
-export function snapToMiddle(pos: number, size: number, whole: number): { pos: number; snapped: boolean } {
-  const mid = centered(size, whole);
-  return Math.abs(pos - mid) <= SNAP ? { pos: mid, snapped: true } : { pos, snapped: false };
-}
-
 export function defaultLayoutEditor(
   look: Look,
   fullPath: (rel: string) => string | null,
@@ -145,18 +134,10 @@ export function defaultLayoutEditor(
     const box = h("div", { class: `layout-box ${part}`, title: `Drag to move the ${PART_NAMES[part].toLowerCase()}` }, h("span", {}, PART_NAMES[part]), handle);
     boxes.set(part, box);
     overlay.append(box);
+    const guides = { x: guideX, y: guideY };
     const startDrag = (e: PointerEvent, resize: boolean) => {
-      e.preventDefault();
-      e.stopPropagation();
       const start = structuredClone(layout);
-      const sx = e.clientX;
-      const sy = e.clientY;
-      const s = scale();
-      const target = e.currentTarget as HTMLElement;
-      target.setPointerCapture(e.pointerId);
-      const move = (m: PointerEvent) => {
-        const dx = (m.clientX - sx) / s;
-        const dy = (m.clientY - sy) / s;
+      const move = (dx: number, dy: number) => {
         const next = structuredClone(start);
         if (part === "logo") {
           if (resize) {
@@ -173,33 +154,18 @@ export function defaultLayoutEditor(
           next[part].y = start[part].y + dy;
         }
         // Moving a box snaps it to the middle of the screen, with a line to show it.
-        let across = false;
-        let down = false;
         if (!resize) {
           const w = part === "logo" ? next.logo.width : next[part].width;
-          const sx2 = snapToMiddle(next[part].x, w, STAGE_WIDTH);
-          const sy2 = snapToMiddle(next[part].y, partHeight(next, part), STAGE_HEIGHT);
-          next[part].x = sx2.pos;
-          next[part].y = sy2.pos;
-          across = sx2.snapped;
-          down = sy2.snapped;
+          const at = snapBox(guides, next[part].x, next[part].y, w, partHeight(next, part), STAGE_WIDTH, STAGE_HEIGHT);
+          next[part].x = at.x;
+          next[part].y = at.y;
         }
-        guideX.hidden = !across;
-        guideY.hidden = !down;
         layout = keepOnStage(next);
         redrawSoon();
       };
-      const up = () => {
-        guideX.hidden = true;
-        guideY.hidden = true;
-        target.removeEventListener("pointermove", move);
-        target.removeEventListener("pointerup", up);
-        target.removeEventListener("pointercancel", up);
+      followPointer(e, scale(), guides, move, () => {
         if (JSON.stringify(layout) !== JSON.stringify(start)) save(layout);
-      };
-      target.addEventListener("pointermove", move);
-      target.addEventListener("pointerup", up);
-      target.addEventListener("pointercancel", up);
+      });
     };
     box.addEventListener("pointerdown", (e) => startDrag(e, false));
     handle.addEventListener("pointerdown", (e) => startDrag(e, true));

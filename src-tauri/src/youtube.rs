@@ -113,10 +113,7 @@ fn respond(request: &str, origin: &str) -> Option<Answer> {
         return Some(Answer::Script);
     }
     let (id, start) = freeform::parse_player_path(target)?;
-    let muted = freeform::player_muted(target);
-    Some(Answer::Page(freeform::player_page(
-        &id, start, origin, muted,
-    )))
+    Some(Answer::Page(freeform::player_page(&id, start, origin)))
 }
 
 fn http(status: &str, kind: &str, body: &str, extra: &str) -> String {
