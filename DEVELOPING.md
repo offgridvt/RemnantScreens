@@ -1,0 +1,50 @@
+# Developing RemnantScreens
+
+This page is for people who build, test and change RemnantScreens. What the app does, how to download it and the guides for churches are in the [README](README.md).
+
+RemnantScreens is a Tauri 2 app: the engine is a Rust crate (`crates/remnant-core`), the app shell is in `src-tauri`, and the studio window, sanctuary screen and phone remote are a TypeScript web UI built with Vite. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it fits together.
+
+## Build from source
+
+You need Rust (stable) and Node.js 20 or newer, plus the platform tools listed in [AGENTS.md](AGENTS.md#setup-build-run-and-test).
+
+```sh
+npm ci
+npm run tauri dev          # run the app
+cargo test --workspace     # run the tests
+npm run tauri build        # build an installable app
+```
+
+## Documentation
+
+| | |
+| --- | --- |
+| [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) | Installing the app and setting it up the first time |
+| [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md) | Step-by-step procedures for volunteers: preparing and running a service |
+| [docs/SHORTCUTS.md](docs/SHORTCUTS.md) | Keyboard shortcuts |
+| [docs/PLAN.md](docs/PLAN.md) | What RemnantScreens will do, and the build phases |
+| [docs/STATUS.md](docs/STATUS.md) | Where the work stands and what's next |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code fits together |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions and why they were made |
+| [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md) | Hymn files, the library folder and settings files |
+| [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md) | The checks by hand on a Mac for each version |
+| [AGENTS.md](AGENTS.md) | Rules and instructions for AI coding agents and contributors |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report problems and propose changes |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+
+## Where it stands
+
+Version 0.8.0 (beta) is the newest release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest). Everything a normal Sabbath service needs is in place, and the first church ran its first Sabbath service with it on 2026-12-19. The maintainer has done the checks by hand for every version up to 0.8.0.
+
+Version 0.8.0 adds an offering slide and a special music slide, each with its own format in Settings and filled by Auto fill from the bulletin sheet; puts the remote control's order of service on the left on a tablet on its side; and makes Esc send the default slide, with Background only on B. Version 0.7.1 marks what the operator picks in blue, so gold means only live. Version 0.7.0 added typed announcements laid out by the app, a sermon slide, Auto fill of a week's schedule from the church's bulletin sheet, and YouTube controls under the Live screen. Version 0.6.0 let a freeform or announcement page be built on the default slide and added a fade for the season's photo; 0.5.x added the Bible browser and speed fixes, and 0.4.x added packs and the night blue and dawn gold look. Everything is in [CHANGELOG.md](CHANGELOG.md), and the details are in [docs/STATUS.md](docs/STATUS.md).
+
+## Next steps
+
+1. **Try the guides.** Follow [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) on a Mac and a Windows PC from the Releases page, and have a volunteer new to the app run a practice service with [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md). Fix any step that doesn't match the app, and keep both guides current when a button changes.
+2. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
+3. **Keep using it in real services.** The first church ran its first Sabbath service with it on 2026-12-19; what they find is fixed in later releases. Each new version gets its own checks by hand in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
+4. **Get ready to share with other churches.** A tested Windows installer, and code signing for Mac and Windows so they open without warnings.
+5. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
+6. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
+
+Version 1.0.0 comes when the app is out of beta. The full roadmap is under Build phases in [docs/PLAN.md](docs/PLAN.md), and open questions are in [docs/STATUS.md](docs/STATUS.md).

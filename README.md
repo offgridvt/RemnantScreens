@@ -1,14 +1,104 @@
 # RemnantScreens
 
-Free, open-source presentation software for church services. It runs on a Mac or a Windows PC with two screens: a normal **studio window** for the operator, and a clean full-screen **sanctuary screen** for the congregation. The operator can keep working while slides are live.
+**RemnantScreens is free, open-source presentation software for church services.** It shows hymns, Bible passages, announcements, sermons and videos on the sanctuary screen while the operator keeps working on a second screen. No subscription, no account and no ads: download it, set it up once, and use it every week.
 
-- KJV Bible built in, looked up by reference (`John 3:16-18`, `Ps 23`, `1 Cor 13:4-7`) or by browsing book, chapter and verse.
-- Each church imports its own hymnal from a folder of text files; no hymns ship with the app.
-- CCLI license and song credit details.
-- Everything the church makes lives in a library folder, a local folder or a cloud folder, so it can be prepared at home and shown at church.
-- Pack one service and every file it uses as one file, and run it on another computer or from a USB stick without touching that computer's library.
+![The sanctuary screen showing the first verse of a hymn over the season's photo](docs/images/volunteer-guide/sop1-sanctuary-screen.png)
 
-> **Status: version 0.8.0 (beta) is the newest release.** Everything a normal Sabbath service needs is in place, and the first church ran its first Sabbath service with it on 2026-12-19. See [CHANGELOG.md](CHANGELOG.md) for what it does, [Next steps](#next-steps) below for what comes next, and [docs/STATUS.md](docs/STATUS.md) for the details.
+_What the congregation sees: one clean slide, here the first verse of a hymn over the season's photo._
+
+**[Download the newest version](https://github.com/offgridvt/RemnantScreens/releases/latest)** for Mac or Windows. No GitHub account is needed.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Price** | Free, for any church, forever |
+| **License** | Open source ([MIT License](LICENSE)): use it, share it, change it |
+| **Runs on** | Mac (Apple silicon and Intel) and Windows; a Linux build comes with each release too |
+| **Screens** | Two: the studio window for the operator and the sanctuary screen (projector or TV) |
+| **Bible** | King James Version built in, works without internet |
+| **Hymns** | The church's own hymnal, brought in from plain text files |
+| **Your data** | Stays in a library folder the church owns, on the computer or in a cloud folder |
+| **Status** | Beta (version 0.8.0), first used for a live Sabbath service in December 2026 |
+
+## Run the service calmly
+
+![The studio window with its five areas numbered](docs/images/volunteer-guide/sop1-studio-window-labelled.png)
+
+_The studio window: the order of service on the left, the tabs in the middle, and what is live and next on the right._
+
+- **Two screens, one job each.** The operator prepares and picks in the studio window. Nothing shows in the sanctuary until it goes live, so the next slide can be checked while the current one is up.
+- **Gold means live, blue means picked.** What the congregation sees is always framed in gold, so it is never confused with what the operator is only looking at.
+- **One click to go live.** Every part of the order of service has its own **Go live** button, and Next and Previous move through it slide by slide.
+- **A safe key for any surprise.** **Esc** puts up the welcome slide at once. **B** shows the background alone for prayer or quiet moments, and **C** takes the words off and keeps the picture.
+- **Works with a clicker.** Arrow keys, Space, Page Up and Page Down all move the slides, so an ordinary presentation clicker works. Keys **1** to **9** jump to that verse of the hymn on screen.
+- **Words that fit.** Slide text is sized to the largest size that fits and is never too small to read. Long verses are split for you, and Bible passages are grouped a few verses to a slide.
+- **Smooth changes.** Cut, fade or fade through black between slides, with a background video that keeps playing while the words change.
+
+## Bible passages in seconds
+
+![The Bible tab with a passage looked up and its slides beside it](docs/images/volunteer-guide/sop5-bible-lookup.png)
+
+_Type a reference, or browse book, chapter and verse._
+
+- **The KJV is built in**, all 31,102 verses, with no internet needed.
+- **Type a reference** such as `John 3:16-18`, `Ps 23` or `1 Cor 13:4-7`, or **browse** the books in Bible order and click the verses. The slides are ready at once, so a passage the speaker calls out can go up on the fly.
+- **Red letters** for the words of Jesus, as an option.
+- **Readings** from other books: paste a passage, and each slide shows its book, page and paragraph.
+
+## Your hymnal and songs
+
+- **The church's own hymnal.** Bring it in from a folder of text files, one per hymn. Find a hymn by number or title. No hymns ship with the app, so each church uses the hymnal it is entitled to use.
+- **Songs not in the hymnal** are typed in or brought in from files, and work just like hymns.
+- **Song credits and CCLI.** A small credit line shows the words and music credits, the copyright and the church's CCLI license number. Each song with a CCLI number is noted when it is used, and the **CCLI usage report** saves the list as a spreadsheet for CCLI's reporting site. Nothing is sent anywhere.
+
+## Fill the week's schedule from the bulletin
+
+![A schedule after Auto fill, with the hymns filled in and a message saying what was filled](docs/images/volunteer-guide/sop2-auto-fill.png)
+
+_Auto fill reads the church's bulletin sheet and fills the week's order of service._
+
+- **Order of service templates.** Each week's schedule starts from the church's template, and parts can be added, renamed, moved and dragged into a new order.
+- **Auto fill from the bulletin sheet.** Point Settings at the church's Google Sheet, and one click fills the week's hymns, Scripture reading, sermon title and speaker, offering, special music and announcements. A free bulletin template is included to start from.
+- **Ready-made slides** for the sermon, the offering and special music, each on the church's own default slide, with a format in Settings to place the words and choose fonts and colors.
+
+## Announcements, pictures and video
+
+![A typed announcement with a picture beside it on the slide](docs/images/volunteer-guide/sop6-announcement-picture.png)
+
+_Type the announcements, and the app lays them out on slides, with a picture or QR code beside them._
+
+- **Typed announcements.** Type each one in a box, with bold, italic and bullets. The app fits as many as it can on each slide, in order, and splits one that is too long.
+- **Pictures and QR codes** beside an announcement, or a picture on a slide of its own.
+- **Freeform slides** for anything else: text, pictures, shapes and YouTube videos on a page, dragged into place.
+- **Bring in a PowerPoint** file as freeform slides that can be changed, or a guest speaker's **PDF**, one slide per page.
+- **Videos and YouTube** on the sanctuary screen, with play, pause, restart, volume and a slider to jump to any spot. YouTube videos can show their closed captions.
+- **A welcome slide** with the season's photo, the church's logo, name and wording, in the church's own fonts.
+
+## A remote on your phone or tablet
+
+![The remote control on a phone: the PIN page, the live and next slides with Previous and Next, and the order of service](docs/images/volunteer-guide/sop7-phone-remote.png)
+
+_The remote on a phone: what is on the screen, Previous and Next, and the order of service._
+
+- **The speaker can move the slides** from a phone or tablet on the church Wi-Fi. No app to install: scan the QR code in the studio and it signs in.
+- **See what is on the screen and what comes next**, with Previous, Next, Background only, Default slide and the order of service to jump to any part.
+- **On a tablet on its side**, the order of service is on the left, as in the studio window.
+- **Protected by a PIN**, off until turned on, and only on the local network.
+
+## Prepare at home, run at church
+
+- **One library folder** holds everything the church makes. Keep it in a cloud folder, and the schedule made at home on Thursday is ready on the church computer on Sabbath.
+- **Two computers, no clashes.** If a schedule is open on another computer, the app says so. When a schedule opens, it lists any picture or video that is missing or still in the cloud.
+- **Pack a service** and every file it uses as one file, for a USB stick or a spare computer, and run it there without touching that computer's library.
+- **Back up the whole library** as one zip file, named with the day's date.
+
+## Made for volunteers
+
+- **Easy to learn.** A new volunteer who watched one service found it intuitive.
+- **Step-by-step guides with pictures**: the [Volunteer guide](docs/VOLUNTEER-GUIDE.md) for each week, a printable [quick start](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) to keep beside the computer, the [install and setup guide](docs/INSTALL-AND-SETUP.md) and the [keyboard shortcuts](docs/SHORTCUTS.md). **Settings → Help and updates → User guides** opens them.
+- **Updates when you want them.** The app checks for a newer version and asks before doing anything.
+- **Private by default.** Crash reports are off unless the operator says yes, and they leave out the computer's name, user details and file names.
 
 ## Download
 
@@ -16,66 +106,37 @@ Free, open-source presentation software for church services. It runs on a Mac or
 
 - **Mac** (Apple silicon or Intel): download the `.dmg` file, open it and drag **RemnantScreens** into **Applications**.
 - **Windows**: download the `-setup.exe` file and run it (the `.msi` installs the same app).
+- **Linux**: download the `.deb` file.
 
 The apps are not code-signed yet, so the first time you open one:
 
 - **Mac:** macOS says it can't verify the app. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to the RemnantScreens message and confirm.
 - **Windows:** if "Windows protected your PC" shows, click **More info**, then **Run anyway**.
 
-You only do this once for each version. The app checks for newer versions on the same Releases page and asks before doing anything.
+You only do this once for each version. Then follow [Installing and setting up RemnantScreens](docs/INSTALL-AND-SETUP.md), which takes a church from the download to a computer ready for its first service.
 
-Step-by-step help: [Installing and setting up RemnantScreens](docs/INSTALL-AND-SETUP.md) takes a church from the download to a computer ready for its first service, and the [volunteer guide](docs/VOLUNTEER-GUIDE.md) has the weekly procedures for preparing and running a service.
-
-## Build from source
-
-You need Rust (stable) and Node.js 20 or newer, plus the platform tools listed in [AGENTS.md](AGENTS.md#setup-build-run-and-test).
-
-```sh
-npm ci
-npm run tauri dev          # run the app
-cargo test --workspace     # run the tests
-npm run tauri build        # build an installable app
-```
-
-## Documentation
+## Guides
 
 | | |
 | --- | --- |
-| [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) | Installing the app and setting it up the first time |
-| [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md) | Step-by-step procedures for volunteers: preparing and running a service |
-| [docs/SHORTCUTS.md](docs/SHORTCUTS.md) | Keyboard shortcuts |
-| [docs/PLAN.md](docs/PLAN.md) | What RemnantScreens will do, and the build phases |
-| [docs/STATUS.md](docs/STATUS.md) | Where the work stands and what's next |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code fits together |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions and why they were made |
-| [docs/FILE-FORMATS.md](docs/FILE-FORMATS.md) | Hymn files, the library folder and settings files |
-| [AGENTS.md](AGENTS.md) | Rules and instructions for AI coding agents and contributors |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report problems and propose changes |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+| [Installing and setting up](docs/INSTALL-AND-SETUP.md) | From the download to a computer ready for its first service |
+| [Volunteer guide](docs/VOLUNTEER-GUIDE.md) | Step-by-step procedures for preparing and running a service each week |
+| [Volunteer quick start](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) | Four pages to print and keep beside the studio computer |
+| [Keyboard shortcuts](docs/SHORTCUTS.md) | The keys and clicker buttons that move the slides |
+| [What changed in each version](CHANGELOG.md) | Every release, newest first |
 
-## Next steps
-
-Version 0.8.0, the newest release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest), adds an offering slide and a special music slide, each with its own format in Settings and filled by Auto fill from the bulletin sheet; puts the remote control's order of service on the left on a tablet on its side; and makes Esc send the default slide, with Background only on B. Version 0.7.1 marks what the operator picks in blue, so gold means only live. Version 0.7.0 added typed announcements laid out by the app, a sermon slide, Auto fill of a week's schedule from the church's bulletin sheet, and YouTube controls under the Live screen. Version 0.6.0 let a freeform or announcement page be built on the default slide and added a fade for the season's photo; 0.5.x added the Bible browser and speed fixes, and 0.4.x added packs and the night blue and dawn gold look. Everything is in [CHANGELOG.md](CHANGELOG.md), and the [install and setup guide](docs/INSTALL-AND-SETUP.md) and [volunteer guide](docs/VOLUNTEER-GUIDE.md) cover it.
-
-After that:
-
-1. **Finish the checks by hand.** Still to try are 0.5.1's speed fixes (items 46 to 50), 0.5.0's Bible browser (items 41 to 45) and the 0.4.x items. The checks are in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md): packing a service, opening the pack on a computer without the library, changing it and saving it, the question when closing or quitting with changes, and the new look in light and dark mode. The 0.2.0 and 0.3.0 checks still to finish are there too: the Look up button with a real look-up page, the remote control's QR code on a phone, the new icon, and the update check once a newer version is published.
-2. **Try the guides.** Follow [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) on a Mac and a Windows PC from the Releases page, and have a volunteer new to the app run a practice service with [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md). Fix any step that doesn't match the app, and keep both guides current when a button changes.
-3. **Updates that install themselves, after asking.** The app checks GitHub for a newer version and asks, and Update now opens the download page. For the app to download and install the update itself (still only after Update now), each release needs a signed update file, which needs a signing key that the maintainer keeps as a GitHub secret. Once that is set up, test that an update installs on an unsigned Mac build.
-4. **Keep using it in real services.** The first church ran its first Sabbath service with it on 2026-12-19; what they find is fixed in later releases.
-5. **Check what hasn't been tried on a Mac yet.** Still to try on a Mac with two screens: transitions, video files and video backgrounds, YouTube on the sanctuary screen, the remote control on a phone over church Wi-Fi, and a library shared between two computers through a cloud folder. The checklist is in [docs/TESTING-ON-MAC.md](docs/TESTING-ON-MAC.md).
-6. **Get ready to share with other churches.** A tested Windows installer, and code signing for Mac and Windows so they open without warnings.
-7. **Later.** A presenter display on a third screen, sending CCLI reports automatically if CCLI allows it, and Bible word search.
-8. **Smaller gaps.** Deleting added songs in the app, reopening the last schedule when the app starts, and a few open questions for the maintainer.
-
-Version 1.0.0 comes when the app is out of beta. The full roadmap is under Build phases in [docs/PLAN.md](docs/PLAN.md), and open questions are in [docs/STATUS.md](docs/STATUS.md).
+The same guides are on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki).
 
 ## Hymns and copyright
 
 RemnantScreens never ships hymn texts. Each church imports the hymnal it is entitled to use. The three sample hymns in `samples/hymnal/` are in the public domain. The built-in KJV comes from the CrossWire Bible Society; see [content/kjv/SOURCE.md](content/kjv/SOURCE.md).
 
-RemnantScreens is an independent project and is not affiliated with or endorsed by any church or church organization. Church names, logos and hymnals belong to their owners; none ship with the app.
+## Free and open source
 
-## License
+RemnantScreens is released under the [MIT License](LICENSE). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem or ask a question](https://github.com/offgridvt/RemnantScreens/issues), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)). The built-in KJV text is in the public domain.
 
-RemnantScreens is released under the [MIT License](LICENSE). The KJV text is in the public domain; see [content/kjv/SOURCE.md](content/kjv/SOURCE.md).
+RemnantScreens is an independent project and is not affiliated with or endorsed by any church or church organization. Church names, logos and hymnals belong to their owners, and none ship with the app.
+
+## For developers
+
+Building from source, how the code fits together, where the work stands and what comes next are in [DEVELOPING.md](DEVELOPING.md).

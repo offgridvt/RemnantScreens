@@ -103,6 +103,7 @@ Never write the DSN into the repository, a workflow file or a log. Pull requests
 ## Where to find status
 
 - [docs/STATUS.md](docs/STATUS.md): handoff notes, the current version, what wasn't tested, next steps, known issues and open questions.
+- [DEVELOPING.md](DEVELOPING.md): building from source, where the work stands and the roadmap's next steps. The README is the front page for churches: what the app does, the download and the guides.
 - [docs/PLAN.md](docs/PLAN.md), Build phases: what is built and what is still to come.
 - [CHANGELOG.md](CHANGELOG.md): what changed, by version.
 - [docs/DECISIONS.md](docs/DECISIONS.md): why things are the way they are.

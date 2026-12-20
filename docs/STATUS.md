@@ -76,7 +76,7 @@ See [TESTING-ON-MAC.md](TESTING-ON-MAC.md) for what to check on a Mac.
 2. Fix what they find, in a new pull request; merge only when the maintainer asks. Then answer the open questions below.
 3. Update this file, the changelog, DECISIONS.md, FILE-FORMATS.md and ARCHITECTURE.md with each step.
 4. Do not merge a pull request unless the maintainer asks.
-5. Keep the README's Next steps section current when the roadmap moves.
+5. Keep the Next steps section of [DEVELOPING.md](../DEVELOPING.md#next-steps) current when the roadmap moves.
 
 ## The wiki
 
