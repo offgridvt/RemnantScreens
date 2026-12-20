@@ -149,11 +149,11 @@ It is free and open source so that any church can run its screens the same way, 
 
 **Thank you** to everyone who has tried RemnantScreens and shared feedback. It has been very valuable.
 
-**Questions, problems or ideas?** [Open an issue on GitHub](https://github.com/offgridvt/RemnantScreens/issues) and pick **Report a problem** or **Suggest an idea**. Opening an issue needs a free GitHub account.
+**Questions?** [Ask in Discussions](https://github.com/offgridvt/RemnantScreens/discussions/categories/q-a), where other churches can see the answer too. **Problems or ideas?** [Open an issue on GitHub](https://github.com/offgridvt/RemnantScreens/issues) and pick **Report a problem** or **Suggest an idea**. Both need a free GitHub account.
 
 ## Free and open source
 
-RemnantScreens is released under the [GNU General Public License, version 3](LICENSE) (GPL v3). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem or ask a question](https://github.com/offgridvt/RemnantScreens/issues), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+RemnantScreens is released under the [GNU General Public License, version 3](LICENSE) (GPL v3). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem](https://github.com/offgridvt/RemnantScreens/issues), [ask a question](https://github.com/offgridvt/RemnantScreens/discussions/categories/q-a), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 The GPL v3 keeps it free: anyone who shares or sells a changed version must share its full source code under the same license, so nobody can turn it into a closed, paid product. A church can still change its own copy without sharing it. Versions up to 0.8.0 were released under the MIT license, and copies of them keep that license.
 

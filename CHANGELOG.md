@@ -20,7 +20,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 - **How to make hymn files.** The install and setup guide has a new section, [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files), with the file name, the title, credit lines, verse and refrain headings, saving as plain text and fixing files listed under Files to check. The README links to it under "Your hymnal and songs".
 - **A "Start here" line on the README.** Near the top of the front page: what a computer needs to run RemnantScreens and a link to the install and setup guide.
-- **An "Ask a question" issue form**, beside "Report a problem" and "Suggest an idea", with links to the guides.
+- **Questions go to Discussions.** The repository's Discussions are on, and choosing **Ask a question** on the new issue page, the README and the wiki's Home page now open its Q&A category. Problems and ideas are still issues.
 - **Making hymn files in the install guide's contents.** The list at the top of the guide now links the section.
 - **A Features page and the quick start guide on the wiki.** The wiki now has a Features page, copied from the README's features part each time it changes, and its Home page and sidebar link the Features page and the printable quick start guide.
 

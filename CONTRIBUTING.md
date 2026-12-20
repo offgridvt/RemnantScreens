@@ -6,6 +6,8 @@ Thank you for helping. RemnantScreens is built in small, reviewed steps, mostly 
 
 Open an issue on GitHub and pick **Report a problem** or **Suggest an idea**. Please don't paste song lyrics, announcements, names or other church content into issues.
 
+For a question about using RemnantScreens, [ask in Discussions](https://github.com/offgridvt/RemnantScreens/discussions/categories/q-a) instead.
+
 ## Making a change
 
 1. Read [AGENTS.md](AGENTS.md), especially the core rules, and [docs/STATUS.md](docs/STATUS.md).
