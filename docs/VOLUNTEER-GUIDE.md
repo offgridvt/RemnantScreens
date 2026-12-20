@@ -192,9 +192,9 @@ _**Rename** and **Delete** are next to each schedule in the list._
 5. **If the order changes** (a different hymn, an extra reading): find the item (Ctrl+F for a hymn, Ctrl+L for a Bible passage), click it, then press **Enter** or double-click it to put it straight on the screen. You don't have to change the schedule first.
 6. **Videos:** when a video is live, **Play**, **Pause**, **Restart** and **Volume** show under the Live preview, with a slider above them: drag or click it to go to any spot in the video. A YouTube video also has **Captions** to turn its closed captions on or off, and the Live preview shows a box saying *YouTube video · playing on the sanctuary screen* in place of the video itself, so look at the sanctuary screen to see it. Work a video only from here: the sanctuary screen's video doesn't respond to clicks. Some YouTube videos show an ad first, which can't be skipped from the studio; videos from a channel without ads, or a video file added in Media, avoid this. The sound plays from the computer, so check the sound desk.
 
-   ![The controls under the Live preview for a YouTube video: a slider, Play, Restart, the time, Captions and Volume](images/volunteer-guide/sop3-video-controls.png)
+   ![The Live preview showing a box that reads YouTube video, playing on the sanctuary screen, with Pause, Restart, Captions and Volume under it](images/volunteer-guide/sop3-video-controls.png)
 
-   _The controls for a YouTube video under the Live preview. The video's picture is blurred here._
+   _A YouTube video just put live: the Live preview shows a box, and the controls are under it. The slider and the time show once the video is playing._
 
 Stay calm if something goes wrong: press **D** and the screen shows the default slide while you sort it out.
 
@@ -634,9 +634,9 @@ After the service:
 
 1. **Settings → Help and updates → Save problem report…**, and save the file.
 
-   ![Settings, Help and updates, with User guides, Check for updates, crash reports and the Save problem report button](images/volunteer-guide/sop11-help-updates.png)
+   ![Settings, Help and updates, with User guides, Updates, Crash reports, Licenses and credits, and Report a problem at the bottom](images/volunteer-guide/sop11-help-updates.png)
 
-   _**Settings → Help and updates**._
+   _**Settings → Help and updates**. **Save problem report…** is under **Report a problem**, at the bottom of the page._
 
    ![The save window for the problem report](images/volunteer-guide/sop11-report-save.png)
 
