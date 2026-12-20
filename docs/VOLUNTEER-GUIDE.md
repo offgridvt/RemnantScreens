@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.8.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.9.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 **To print:** the [volunteer quick start guide](https://github.com/offgridvt/RemnantScreens/raw/main/docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) (a PDF of 4 pages) sums up each SOP, to print and keep beside the studio computer. Its QR codes open the matching sections of this guide on a phone.
 
@@ -190,7 +190,7 @@ _**Rename** and **Delete** are next to each schedule in the list._
    - **1** to **9** to jump to a verse when the song leader skips or repeats one.
    - **Shift+Right** / **Shift+Left** to jump to the next or previous part.
 5. **If the order changes** (a different hymn, an extra reading): find the item (Ctrl+F for a hymn, Ctrl+L for a Bible passage), click it, then press **Enter** or double-click it to put it straight on the screen. You don't have to change the schedule first.
-6. **Videos:** when a video is live, **Play**, **Pause**, **Restart** and **Volume** show under the Live preview, with a slider above them: drag or click it to go to any spot in the video. A YouTube video also has **Captions** to turn its closed captions on or off. Work a video only from here: the sanctuary screen's video doesn't respond to clicks. Some YouTube videos show an ad first, which can't be skipped from the studio; videos from a channel without ads, or a video file added in Media, avoid this. The sound plays from the computer, so check the sound desk.
+6. **Videos:** when a video is live, **Play**, **Pause**, **Restart** and **Volume** show under the Live preview, with a slider above them: drag or click it to go to any spot in the video. A YouTube video also has **Captions** to turn its closed captions on or off, and the Live preview shows a box saying *YouTube video · playing on the sanctuary screen* in place of the video itself, so look at the sanctuary screen to see it. Work a video only from here: the sanctuary screen's video doesn't respond to clicks. Some YouTube videos show an ad first, which can't be skipped from the studio; videos from a channel without ads, or a video file added in Media, avoid this. The sound plays from the computer, so check the sound desk.
 
    ![The controls under the Live preview for a YouTube video: a slider, Play, Restart, the time, Captions and Volume](images/volunteer-guide/sop3-video-controls.png)
 
@@ -355,6 +355,7 @@ The slides show in the schedule's *Announcements* part. Take old announcements o
    - **+ Picture ▾** adds a picture: **From the Media tab…** or **From this computer…**. **+ Shape** adds a rectangle. **+ YouTube** adds a YouTube video from its link; **From the Media tab…** next to the link uses a link saved in the Media tab.
    - Click the page's background (not a box) to change it: one color, a picture or video (from the Media tab or the computer), **The default slide's background**, or the announcements background.
    - Drag things to move them, and drag their corners to resize them.
+   - **↶ Undo** puts back the last change, as for freeform slides (below).
 3. Pages are saved as you go. **Delete page** removes the page you are on, and **Show this page** puts it on the sanctuary screen now.
 
    ![An announcement page laid out by hand, with its layers and background on the right](images/volunteer-guide/sop6-announcement-pages.png)
@@ -391,7 +392,8 @@ The **Freeform** tab is for a set of slides you design yourself, such as a progr
    ![The freeform editor with a page holding two lines of text and a picture, its Layers list, and the settings for the picked text](images/volunteer-guide/sop6-freeform-editor.png)
 
    _The freeform editor: the page, its **Layers** list, and the settings for the text box you clicked._
-6. Click **Done**. Changes are saved as you go.
+6. **↶ Undo** (after **+ YouTube**) puts back the last change, up to the last 5: a box moved or resized by accident, a deleted layer, a new color or the words of a text box. **Ctrl+Z** (⌘Z on a Mac) does the same, except while you are typing in a text box, where it undoes the typing. Pressing **Done** empties the list, so undo before you finish.
+7. Click **Done**. Changes are saved as you go.
 
 Put it in the schedule like any other item. To change it later, pick it in the list and click **Edit**. **Copy** makes a copy of the whole set, and **Delete** removes it (it asks first, and names any schedule that uses it).
 
@@ -608,7 +610,8 @@ When the church reports its song use to CCLI:
 | The keys or clicker do nothing | Click once on the studio window so it is in front, and click outside any text box. |
 | A hymn isn't in the Hymns tab | Check the number. If it is not in the hymnal files, add it as a song (SOP 4). |
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |
-| A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. |
+| A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. If the time under the Live preview says *YouTube hasn't sent the time*, check that the sanctuary output is on. If it says *YouTube can't play on this computer right now*, quit RemnantScreens and open it again. |
+| Something on a freeform or announcement page, or in Slide template formats, was moved or changed by accident | Click **↶ Undo**, or press Ctrl+Z (⌘Z on a Mac) with no text box clicked, before you leave the editor or the Settings page. It puts back up to the last 5 changes. |
 | The phone can't reach the computer | Same Wi-Fi, not mobile data, not guest Wi-Fi. See SOP 7. |
 | The words are too small or the wrong color | **Settings → Slide template formats → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
