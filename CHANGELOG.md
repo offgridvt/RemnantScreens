@@ -8,6 +8,10 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+### Added
+
+- **A printable volunteer quick start.** [docs/quick-start/RemnantScreens-Quick-Start.pdf](docs/quick-start/RemnantScreens-Quick-Start.pdf) is 4 pages to print and keep beside the studio computer: the key chart, checklists for before and after the service, running the service and changing it on the fly, and what to do when something goes wrong, with QR codes that open the matching sections of the volunteer guide on the wiki. The volunteer guide (and so its wiki page) links to it. `docs/quick-start/build.py` remakes it from `quick-start.html`. The app itself is unchanged.
+
 ## 0.8.0 - 2026-12-19
 
 Offering and special music slides, filled from the bulletin sheet and each with its own format in Settings. Esc now goes back to the default slide, and on a tablet on its side the remote shows the order of service on the left.
