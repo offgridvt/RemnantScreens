@@ -13,7 +13,7 @@ _What the congregation sees: one clean slide, here the first verse of a hymn ove
 | | |
 | --- | --- |
 | **Price** | Free, for any church, forever |
-| **License** | Open source ([MIT License](LICENSE)): use it, share it, change it |
+| **License** | Free and open source ([GNU GPL v3](LICENSE)): use it, share it, change it, and it stays free |
 | **Runs on** | Mac (Apple silicon and Intel) and Windows; a Linux build comes with each release too |
 | **Screens** | Two: the studio window for the operator and the sanctuary screen (projector or TV) |
 | **Bible** | King James Version built in, works without internet |
@@ -48,7 +48,7 @@ _Type a reference, or browse book, chapter and verse._
 
 ## Your hymnal and songs
 
-- **The church's own hymnal.** Bring it in from a folder of text files, one per hymn. Find a hymn by number or title. No hymns ship with the app, so each church uses the hymnal it is entitled to use.
+- **The church's own hymnal.** Bring it in from a folder of plain text files, one per hymn: [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files) shows the pattern, step by step. Find a hymn by number or title. No hymns ship with the app, so each church uses the hymnal it is entitled to use.
 - **Songs not in the hymnal** are typed in or brought in from files, and work just like hymns.
 - **Song credits and CCLI.** A small credit line shows the words and music credits, the copyright and the church's CCLI license number. Each song with a CCLI number is noted when it is used, and the **CCLI usage report** saves the list as a spreadsheet for CCLI's reporting site. Nothing is sent anywhere.
 
@@ -100,6 +100,8 @@ _The remote on a phone: what is on the screen, Previous and Next, and the order 
 - **Updates when you want them.** The app checks for a newer version and asks before doing anything.
 - **Private by default.** Crash reports are off unless the operator says yes, and they leave out the computer's name, user details and file names.
 
+<!-- The wiki's Features page is the README down to this line. -->
+
 ## Download
 
 **[Download the newest version](https://github.com/offgridvt/RemnantScreens/releases/latest)** from the Releases page. No GitHub account is needed.
@@ -149,7 +151,11 @@ It is free and open source so that any church can run its screens the same way, 
 
 ## Free and open source
 
-RemnantScreens is released under the [MIT License](LICENSE). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem or ask a question](https://github.com/offgridvt/RemnantScreens/issues), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)). The built-in KJV text is in the public domain.
+RemnantScreens is released under the [GNU General Public License, version 3](LICENSE) (GPL v3). Any church can use it, copy it and share it at no cost, and anyone can read the code, [report a problem or ask a question](https://github.com/offgridvt/RemnantScreens/issues), or help make it better (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+The GPL v3 keeps it free: anyone who shares or sells a changed version must share its full source code under the same license, so nobody can turn it into a closed, paid product. A church can still change its own copy without sharing it. Versions up to 0.8.0 were released under the MIT license, and copies of them keep that license.
+
+Copyright © 2026 RemnantScreens contributors. RemnantScreens comes with no warranty; see the license for details. The built-in KJV text is in the public domain.
 
 RemnantScreens is an independent project and is not affiliated with or endorsed by any church or church organization. Church names, logos and hymnals belong to their owners, and none ship with the app.
 

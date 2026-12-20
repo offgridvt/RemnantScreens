@@ -35,7 +35,7 @@ Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the s
   - a Windows 10 or Windows 11 PC.
 - **The sanctuary screen**: a projector or TV, connected to the computer by HDMI or another cable, as a second screen. The computer keeps its own screen for the operator.
 - **A library folder**: where RemnantScreens keeps the hymns, songs, schedules, pictures and settings. It can be a folder on the computer, or a folder in a cloud service such as Google Drive, OneDrive or Dropbox, so that a home computer and the church computer share it.
-- **Your hymn files** (optional): a folder of text files, one per hymn, named like `024 - Title.txt`. RemnantScreens doesn't come with a hymnal. See [Hymns and copyright](../README.md#hymns-and-copyright).
+- **Your hymn files** (optional): a folder of text files, one per hymn, named like `024 - Title.txt` (see [Making hymn files](#making-hymn-files)). RemnantScreens doesn't come with a hymnal. See [Hymns and copyright](../README.md#hymns-and-copyright).
 - **For the remote control** (optional): a phone or tablet on the same Wi-Fi as the computer.
 - **Internet** for the download, for cloud folders and for YouTube videos. Everything else works offline.
 
@@ -151,6 +151,54 @@ Still on **Settings → Library**:
 To see how a hymn file is laid out, click **Save sample hymn file…**, save it, and open it in TextEdit or Notepad. It shows the title, the credit lines (Author:, Music:, Copyright:) and each verse and refrain under its own heading (Verse 1, Refrain). Use it as a pattern for your own files.
 
 Importing the same folder again later updates the hymns that changed and adds new ones.
+
+### Making hymn files
+
+Each hymn is one plain text file, and the hymnal is a folder of them. If the church already has its hymns as text, they usually need only small changes to fit this pattern.
+
+**The file name** is the hymn number, a hyphen and the title, ending in `.txt`, for example `462 - Blessed Assurance.txt`. Zeros in front of the number are fine (`024 - …`). Every hymn file needs its number, because the Hymns tab and Auto fill find hymns by number. A file without one isn't imported, and if two files have the same number, only the first is imported.
+
+**Inside the file**, the pattern is the same as the sample hymn file:
+
+```text
+Blessed Assurance
+Author: Fanny J. Crosby
+Music: Phoebe P. Knapp
+Copyright: Public domain
+
+Verse 1
+Blessed assurance, Jesus is mine!
+O what a foretaste of glory divine!
+Heir of salvation, purchase of God,
+Born of His Spirit, washed in His blood.
+
+Refrain
+This is my story, this is my song,
+Praising my Savior all the day long;
+This is my story, this is my song,
+Praising my Savior all the day long.
+
+Verse 2
+Perfect submission, perfect delight,
+…
+```
+
+1. **The title** goes on the first line. If it differs from the title in the file name, the one inside the file is used, and the file is listed under **Files to check** so you can look.
+2. **The credit lines** go right under the title, one per line: **Author:** (or **Words:**), **Music:**, **Copyright:** and **CCLI:** with the song's CCLI number. Each one is optional, so leave out any you don't know. They make the small credit line on the slides.
+3. **Each verse and refrain** has a heading on its own line, such as **Verse 1**, **Verse 2**, **Refrain** or **Chorus**, with its words under it and a blank line after it. **Stanza** works the same as **Verse**, and **Bridge**, **Pre-Chorus**, **Tag**, **Intro**, **Ending**, **Descant** and **Coda** work too.
+4. **Write the refrain out again after each verse.** The parts go up on the screen in the order the file lists them, so the file should read the way the hymn is sung. A hymn with no refrain is fine.
+5. **Break the lines** where they should break on the screen. Each part is one slide, and a part too long for one slide is split onto more slides by itself.
+
+**Saving the files:**
+
+- Only `.txt` files are read. Word documents, PDFs and RTF files aren't.
+- **On a Mac**, in TextEdit, choose **Format → Make Plain Text** before saving. **On Windows**, Notepad already saves plain text.
+- Accented letters and curly quotes are fine.
+- Put all the hymn files in one folder. Files in folders inside it aren't read.
+
+**After importing**, look under **Files to check** on **Settings → Library**. It lists each file that couldn't be imported and why, such as a missing number or a heading with no words under it. It also lists files that were imported but look odd, such as words before the first heading, which are read as Verse 1. Fix the file, then click **Import hymnal folder…** and choose the same folder again.
+
+Songs that aren't in the hymnal use the same pattern without a number in the file name. See [Add a new song](VOLUNTEER-GUIDE.md#add-a-new-song) in the volunteer guide.
 
 ## 9. Choose the sanctuary screen
 

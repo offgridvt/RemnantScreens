@@ -1,7 +1,9 @@
-# Copies the guides in docs/ into the repository's GitHub wiki.
+# Copies the guides in docs/, and the README's features part, into the
+# repository's GitHub wiki.
 #
-# The docs folder is the source. Each time one of the guides changes on main,
-# this rewrites the wiki's Home page, sidebar and one page per guide (see
+# The docs folder and the README are the source. Each time one of them changes
+# on main, this rewrites the wiki's Home page, sidebar, Features page and one
+# page per guide (see
 # .github/scripts/wiki_pages.py) and pushes them, so the wiki always matches
 # main. It can also be run by hand from the Actions page. Pages added to the
 # wiki by hand are left alone; edits to the copied pages are replaced.
@@ -19,6 +21,7 @@ on:
       - docs/INSTALL-AND-SETUP.md
       - docs/VOLUNTEER-GUIDE.md
       - docs/SHORTCUTS.md
+      - README.md
       - .github/scripts/wiki_pages.py
       - .github/workflows/wiki.yml
   workflow_dispatch:
