@@ -21,7 +21,7 @@ _What the congregation sees: one clean slide, here the first verse of a hymn ove
 | **Bible** | King James Version built in, works without internet |
 | **Hymns** | The church's own hymnal, brought in from plain text files |
 | **Your data** | Stays in a library folder the church owns, on the computer or in a cloud folder |
-| **Status** | Beta (version 0.8.0), first used for a live Sabbath service in December 2026 |
+| **Status** | Beta (version 0.9.0), first used for a live Sabbath service in December 2026 |
 
 ## Run the service calmly
 
