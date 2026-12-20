@@ -269,11 +269,6 @@ impl Library {
         self.settings_dir().join("look.json")
     }
 
-    /// `announcements/announcements.json`: the typed announcement slides.
-    pub fn announcements_path(&self) -> PathBuf {
-        self.announcements_dir().join("announcements.json")
-    }
-
     /// `settings/ccli-usage.json`: the songs with a CCLI number that went
     /// live, for the usage report.
     pub fn ccli_usage_path(&self) -> PathBuf {
@@ -312,6 +307,8 @@ impl Library {
     /// Keeps `bytes` as a file called `name` (made safe) in `folder`, and
     /// gives back its path in the library. The same bytes already there are
     /// used again; a different file with that name gets a number added.
+    /// (Only the tests use it now; the app copies files with `bring_in`.)
+    #[cfg(test)]
     pub fn keep_bytes(
         &self,
         name: &str,
@@ -376,10 +373,6 @@ impl Library {
 
     pub fn announcements_dir(&self) -> PathBuf {
         self.root.join("announcements")
-    }
-
-    pub fn backgrounds_dir(&self) -> PathBuf {
-        self.root.join("backgrounds")
     }
 
     pub fn media_dir(&self) -> PathBuf {
@@ -516,22 +509,28 @@ impl Library {
     }
 
     /// Reads `settings/church.json`, or defaults if it does not exist yet.
+    /// Read before and unchanged since, it comes from memory (see
+    /// [`crate::file_cache`]).
     pub fn church_settings(&self) -> Result<ChurchSettings, LibraryError> {
         let path = self.church_settings_path();
-        match fs::read_to_string(&path) {
-            Ok(raw) => serde_json::from_str(&raw).map_err(|e| LibraryError::BadManifest {
-                path,
-                reason: e.to_string(),
-            }),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(ChurchSettings::default()),
-            Err(e) => Err(io_err(&path)(e)),
-        }
+        crate::file_cache::read(&path, "church settings", || read_church_settings(&path))
     }
 
     /// Saves `settings/church.json`.
     pub fn save_church_settings(&self, settings: &ChurchSettings) -> Result<(), LibraryError> {
         let json = serde_json::to_string_pretty(settings).expect("settings serialize");
         write_atomic(&self.church_settings_path(), format!("{json}\n").as_bytes())
+    }
+}
+
+fn read_church_settings(path: &Path) -> Result<ChurchSettings, LibraryError> {
+    match fs::read_to_string(path) {
+        Ok(raw) => serde_json::from_str(&raw).map_err(|e| LibraryError::BadManifest {
+            path: path.to_path_buf(),
+            reason: e.to_string(),
+        }),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(ChurchSettings::default()),
+        Err(e) => Err(io_err(path)(e)),
     }
 }
 

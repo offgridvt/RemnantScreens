@@ -133,6 +133,14 @@ pub fn apply(app: &AppHandle, settings: &RemoteSettings) {
         status.port = None;
         status.error = None;
     }
+    // The running server waits for a phone to connect; connecting to it
+    // from here wakes it, so it sees it should stop and lets go of its port.
+    if let Some(port) = running {
+        let _ = TcpStream::connect_timeout(
+            &SocketAddr::from(([127, 0, 0, 1], port)),
+            Duration::from_millis(500),
+        );
+    }
     if !wanted {
         forget_sessions();
         return;
@@ -195,7 +203,7 @@ fn serve(app: AppHandle, port: u16, generation: u64) {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    let Some(listener) = listener.filter(|l| l.set_nonblocking(true).is_ok()) else {
+    let Some(listener) = listener else {
         crate::log::warn(&format!(
             "remote control could not start on port {port}: {last_error}"
         ));
@@ -215,8 +223,11 @@ fn serve(app: AppHandle, port: u16, generation: u64) {
         status.port = Some(port);
     }
     crate::log::info(&format!("remote control is on, port {port}"));
+    // Waits for each connection without waking in between; turning the
+    // remote off or changing its port wakes it (see `apply`).
     while GENERATION.load(Ordering::SeqCst) == generation {
         match listener.accept() {
+            Ok(_) if GENERATION.load(Ordering::SeqCst) != generation => break,
             Ok((stream, peer)) => {
                 // A phone or two make a few requests at a time; more than
                 // this at once is something else on the network, so the
@@ -229,9 +240,7 @@ fn serve(app: AppHandle, port: u16, generation: u64) {
                 let spawned = std::thread::Builder::new()
                     .name("remote-request".into())
                     .spawn(move || {
-                        if stream.set_nonblocking(false).is_ok() {
-                            answer(&app, stream, peer, generation);
-                        }
+                        answer(&app, stream, peer, generation);
                         ACTIVE.fetch_sub(1, Ordering::SeqCst);
                     });
                 if spawned.is_err() {

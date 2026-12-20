@@ -37,7 +37,7 @@ import { plainRich } from "../shared/rich";
 import { ctx } from "./context";
 import { h } from "./dom";
 import { emptyState } from "./icons";
-import { centered, snapToMiddle } from "./default-layout";
+import { centered, followPointer, snapBox } from "./box-drag";
 import { draggable } from "./drag";
 import { fontSelect } from "./fonts";
 import { richEditor } from "./rich-editor";
@@ -233,6 +233,7 @@ const canvasHost = h("div", { class: "layout-preview freeform-canvas" });
 const overlay = h("div", { class: "layout-overlay" });
 const guideX = h("div", { class: "layout-guide across", hidden: true });
 const guideY = h("div", { class: "layout-guide down", hidden: true });
+const guides = { x: guideX, y: guideY };
 const layersHost = h("div", { class: "freeform-layers" });
 const propsHost = h("div", { class: "freeform-props" });
 let stage: Stage | null = null;
@@ -694,15 +695,8 @@ function baseBox(p: FreeformPage, part: PartName): HTMLElement {
     const from = startPlace(p, part);
     if (!from) return;
     const boxHeight = parseFloat(box.style.height) || 100;
-    const sx = e.clientX;
-    const sy = e.clientY;
-    const s = scale();
-    const target = e.currentTarget as HTMLElement;
-    target.setPointerCapture(e.pointerId);
     let place: BoxPlace | TextPlace | null = null;
-    const move = (m: PointerEvent) => {
-      const dx = (m.clientX - sx) / s;
-      const dy = (m.clientY - sy) / s;
+    const move = (dx: number, dy: number) => {
       box.classList.add("dragging");
       let height = boxHeight;
       if (part === "logo") {
@@ -710,11 +704,7 @@ function baseBox(p: FreeformPage, part: PartName): HTMLElement {
         if (resize) {
           place = boxOnStage({ ...b, width: b.width + dx, height: b.height + dy });
         } else {
-          const across = snapToMiddle(b.x + dx, b.width, STAGE_WIDTH);
-          const down = snapToMiddle(b.y + dy, b.height, STAGE_HEIGHT);
-          guideX.hidden = !across.snapped;
-          guideY.hidden = !down.snapped;
-          place = boxOnStage({ ...b, x: across.pos, y: down.pos });
+          place = boxOnStage({ ...b, ...snapBox(guides, b.x + dx, b.y + dy, b.width, b.height, STAGE_WIDTH, STAGE_HEIGHT) });
         }
         height = (place as BoxPlace).height;
       } else {
@@ -725,32 +715,20 @@ function baseBox(p: FreeformPage, part: PartName): HTMLElement {
           place = textOnStage({ ...t, width: t.width * f, size: t.size * f });
           height = boxHeight * ((place as TextPlace).size / t.size);
         } else {
-          const across = snapToMiddle(t.x + dx, t.width, STAGE_WIDTH);
-          const down = snapToMiddle(t.y + dy, boxHeight, STAGE_HEIGHT);
-          guideX.hidden = !across.snapped;
-          guideY.hidden = !down.snapped;
-          place = textOnStage({ ...t, x: across.pos, y: down.pos });
+          place = textOnStage({ ...t, ...snapBox(guides, t.x + dx, t.y + dy, t.width, boxHeight, STAGE_WIDTH, STAGE_HEIGHT) });
         }
       }
       Object.assign(box.style, { left: `${place.x}px`, top: `${place.y}px`, width: `${place.width}px`, height: `${height}px` });
     };
-    const up = () => {
-      guideX.hidden = true;
-      guideY.hidden = true;
+    followPointer(e, scale(), guides, move, () => {
       box.classList.remove("dragging");
-      target.removeEventListener("pointermove", move);
-      target.removeEventListener("pointerup", up);
-      target.removeEventListener("pointercancel", up);
       if (place) {
         if (part === "logo") setPart(p, part, { kind: "moved", place: place as BoxPlace });
         else setPart(p, part, { kind: "moved", place: place as TextPlace });
         changed(true);
         drawProps();
       }
-    };
-    target.addEventListener("pointermove", move);
-    target.addEventListener("pointerup", up);
-    target.addEventListener("pointercancel", up);
+    });
   };
   box.addEventListener("pointerdown", (e) => startDrag(e, false));
   handle.addEventListener("pointerdown", (e) => startDrag(e, true));
@@ -1019,45 +997,27 @@ function layerBox(l: Layer): HTMLElement {
       box.classList.add("selected");
     }
     const start = { x: l.x, y: l.y, width: l.width, height: l.height };
-    const sx = e.clientX;
-    const sy = e.clientY;
-    const s = scale();
-    const target = e.currentTarget as HTMLElement;
-    target.setPointerCapture(e.pointerId);
     let moved = false;
-    const move = (m: PointerEvent) => {
-      const dx = (m.clientX - sx) / s;
-      const dy = (m.clientY - sy) / s;
+    const move = (dx: number, dy: number) => {
       moved = true;
       if (resize) {
         l.width = start.width + dx;
         l.height = start.height + dy;
       } else {
         // Moving a box snaps it to the middle of the screen, with a line to show it.
-        const across = snapToMiddle(start.x + dx, l.width, STAGE_WIDTH);
-        const down = snapToMiddle(start.y + dy, l.height, STAGE_HEIGHT);
-        l.x = across.pos;
-        l.y = down.pos;
-        guideX.hidden = !across.snapped;
-        guideY.hidden = !down.snapped;
+        const at = snapBox(guides, start.x + dx, start.y + dy, l.width, l.height, STAGE_WIDTH, STAGE_HEIGHT);
+        l.x = at.x;
+        l.y = at.y;
       }
       keepOnStage(l);
       Object.assign(box.style, { left: `${l.x}px`, top: `${l.y}px`, width: `${l.width}px`, height: `${l.height}px` });
     };
-    const up = () => {
-      guideX.hidden = true;
-      guideY.hidden = true;
-      target.removeEventListener("pointermove", move);
-      target.removeEventListener("pointerup", up);
-      target.removeEventListener("pointercancel", up);
+    followPointer(e, scale(), guides, move, () => {
       if (moved) {
         changed();
         drawProps();
       }
-    };
-    target.addEventListener("pointermove", move);
-    target.addEventListener("pointerup", up);
-    target.addEventListener("pointercancel", up);
+    });
   };
   box.addEventListener("pointerdown", (e) => startDrag(e, false));
   handle.addEventListener("pointerdown", (e) => startDrag(e, true));

@@ -9,7 +9,7 @@
 //!   software like this to send the report itself.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -150,6 +150,38 @@ impl UsageLog {
         true
     }
 
+    /// Notes in the log at `path` that a song went live on `date`, as
+    /// [`UsageLog::record`] does, saving the log if it changed. Writes to
+    /// the log take turns, so two songs noted at once are both kept, and a
+    /// song already noted today isn't read for again. Meant to run off the
+    /// app's main path (the app calls it on a thread of its own after a
+    /// song goes live), so the log's reading and writing never hold up Next.
+    pub fn note(
+        path: &Path,
+        date: &str,
+        title: &str,
+        hymn_number: Option<u32>,
+        credits: &SongCredits,
+    ) -> Result<(), LibraryError> {
+        let Some(number) = clean(&credits.ccli_song_number) else {
+            return Ok(());
+        };
+        static NOTED: std::sync::Mutex<
+            Option<std::collections::HashSet<(PathBuf, String, String)>>,
+        > = std::sync::Mutex::new(None);
+        let mut noted = NOTED.lock().unwrap_or_else(|e| e.into_inner());
+        let key = (path.to_path_buf(), date.to_string(), number.to_string());
+        if noted.as_ref().is_some_and(|n| n.contains(&key)) {
+            return Ok(());
+        }
+        let mut log = UsageLog::load(path)?;
+        if log.record(date, title, hymn_number, credits) {
+            log.save(path)?;
+        }
+        noted.get_or_insert_with(Default::default).insert(key);
+        Ok(())
+    }
+
     /// The songs used from `from` to `to` (inclusive, `YYYY-MM-DD`), most
     /// used first, then by title.
     pub fn report(&self, from: &str, to: &str) -> Vec<ReportRow> {
@@ -219,6 +251,33 @@ pub fn report_csv(rows: &[ReportRow]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn noting_usage_saves_once_a_day_and_keeps_songs_noted_at_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("ccli-usage.json");
+        let a = credits(None, None, None, Some("1111111"));
+        let b = credits(None, None, None, Some("2222222"));
+        let pd = credits(None, None, None, None);
+        std::thread::scope(|s| {
+            s.spawn(|| UsageLog::note(&path, "2026-12-26", "Song A", None, &a).unwrap());
+            s.spawn(|| UsageLog::note(&path, "2026-12-26", "Song B", Some(5), &b).unwrap());
+        });
+        UsageLog::note(&path, "2026-12-26", "Song A", None, &a).unwrap();
+        UsageLog::note(&path, "2026-12-26", "Old hymn", Some(1), &pd).unwrap();
+        let log = UsageLog::load(&path).unwrap();
+        assert_eq!(
+            log.entries.len(),
+            2,
+            "both songs, once each, and no public-domain hymn"
+        );
+        UsageLog::note(&path, "2027-01-02", "Song A", None, &a).unwrap();
+        assert_eq!(
+            UsageLog::load(&path).unwrap().entries.len(),
+            3,
+            "a new day counts again"
+        );
+    }
 
     fn credits(
         author: Option<&str>,

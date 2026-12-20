@@ -111,8 +111,9 @@ fn song_of<'a>(src: &'a Src<'a>, item: &ItemRef) -> Option<&'a remnant_core::son
 }
 
 /// Notes in the CCLI usage log that a song went live today. Songs without a
-/// CCLI song number are not noted, and a song counts once a day. A failure
-/// here never stops the song from showing.
+/// CCLI song number are not noted, and a song counts once a day. The log is
+/// read and written on a thread of its own, so Next never waits for it, and
+/// a failure here never stops the song from showing.
 fn record_usage(inner: &Inner, src: &Src, item: &ItemRef) {
     let (Some(library), Some(song)) = (inner.library.as_ref(), song_of(src, item)) else {
         return;
@@ -122,15 +123,14 @@ fn record_usage(inner: &Inner, src: &Src, item: &ItemRef) {
     }
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     let path = library.ccli_usage_path();
-    let result = UsageLog::load(&path).and_then(|mut log| {
-        if log.record(&today, &song.title, song.number, &song.credits) {
-            log.save(&path)?;
-        }
-        Ok(())
-    });
-    if let Err(e) = result {
-        crate::log::warn(&format!("could not note CCLI usage: {e}"));
-    }
+    let (title, number, credits) = (song.title.clone(), song.number, song.credits.clone());
+    let _ = std::thread::Builder::new()
+        .name("ccli-usage".into())
+        .spawn(move || {
+            if let Err(e) = UsageLog::note(&path, &today, &title, number, &credits) {
+                crate::log::warn(&format!("could not note CCLI usage: {e}"));
+            }
+        });
 }
 
 /// The church name from Settings, for the default slide's heading.
