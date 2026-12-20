@@ -10,7 +10,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ### Added
 
-- **A printable volunteer quick start.** [docs/quick-start/RemnantScreens-Quick-Start.pdf](docs/quick-start/RemnantScreens-Quick-Start.pdf) is 4 pages to print and keep beside the studio computer: the key chart, checklists for before and after the service, running the service and changing it on the fly, and what to do when something goes wrong, with QR codes that open the matching sections of the volunteer guide on the wiki. The volunteer guide (and so its wiki page) links to it. `docs/quick-start/build.py` remakes it from `quick-start.html`. The app itself is unchanged.
+- **A printable volunteer quick start guide.** [docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) is 4 pages to print and keep beside the studio computer: the screens, colors and keys, preparing the schedule, running the service, hymns, Bible passages, readings, announcements and media, what to do when something goes wrong, and the occasional SOPs, with QR codes that open the matching sections of the volunteer guide on the wiki. The volunteer guide (and so its wiki page) links to it. The app itself is unchanged.
 
 ## 0.8.0 - 2026-12-19
 
