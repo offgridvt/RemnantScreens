@@ -1,7 +1,7 @@
 {
   "name": "remnantscreens",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.2",
   "license": "GPL-3.0-only",
   "description": "Presentation software for church services",
   "type": "module",
