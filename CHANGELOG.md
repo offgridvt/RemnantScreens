@@ -8,7 +8,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
-## 0.8.2 - not released yet
+## 0.8.2 - not released (goes out with 0.9.0)
 
 A cleanup of the code after a review for fixes layered on fixes and wasted work, most of it in the YouTube controls. Nothing new to learn: the one change you see is the box in the Live preview for a YouTube video.
 
