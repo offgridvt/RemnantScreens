@@ -7,6 +7,7 @@ use remnant_core::announcement_list::{self, AnnouncementList};
 use remnant_core::announcements;
 use remnant_core::freeform::FreeformSet;
 use remnant_core::hymnal::FileProblem;
+use remnant_core::items::ItemRef;
 use remnant_core::library::Library;
 use remnant_core::look::Look;
 use remnant_core::output::OutputContent;
@@ -257,6 +258,48 @@ pub async fn announcement_preview(
         .next()
         .map(|s| s.content)
         .ok_or_else(|| "No announcement slide.".to_string())
+}
+
+/// An offering or special music slide as `look` would make it, for the
+/// preview in Settings while its format is being changed (0.8.0).
+#[tauri::command]
+pub async fn titled_preview(
+    state: State<'_, AppState>,
+    look: Look,
+    item: ItemRef,
+) -> Result<OutputContent, String> {
+    let inner = state.lock();
+    let library = library(&inner)?;
+    let (heading, line) = item
+        .titled_words()
+        .ok_or("Only an offering or special music has this preview.")?;
+    let format = item
+        .titled_look(&look)
+        .ok_or("Only an offering or special music has this preview.")?;
+    let src = crate::state::Src {
+        look: &look,
+        ..inner.library_src()
+    };
+    let resolve = |relative: &str| {
+        library
+            .resolve(relative)
+            .filter(|p| p.exists())
+            .map(|p| p.to_string_lossy().into_owned())
+    };
+    let p = sermon::titled_slides(
+        &look,
+        format,
+        heading,
+        line,
+        None,
+        &default_slide_fill(&src),
+        &resolve,
+    );
+    p.slides
+        .into_iter()
+        .next()
+        .map(|s| s.content)
+        .ok_or_else(|| "No slide.".to_string())
 }
 
 /// The sermon slide as `look` would make it, for the preview in Settings

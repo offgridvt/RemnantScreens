@@ -138,6 +138,13 @@ pub fn needed_files_with(
                     add(Some(&path), label);
                 }
             }
+            ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. } => {
+                if let Some(format) = item.titled_look(look) {
+                    for path in crate::sermon::titled_needed_files(look, format) {
+                        add(Some(&path), label);
+                    }
+                }
+            }
             ItemRef::DefaultSlide => {
                 add(look.default_slide.logo.as_deref(), label);
                 add(look.default_slide.font.as_deref(), label);
@@ -340,6 +347,45 @@ mod tests {
             needed["backgrounds/songs.jpg"],
             ["Opening hymn", "Special music"]
         );
+    }
+
+    #[test]
+    fn offering_and_special_music_need_the_default_slides_files() {
+        let mut look = Look::default();
+        look.default_slide.background = Some("backgrounds/winter.jpg".into());
+        look.default_slide.logo = Some("settings/logo.png".into());
+        look.default_slide.font = Some("settings/fonts/Church.otf".into());
+        let mut s = Schedule::new("Sabbath", "2026-12-19");
+        s.entries = vec![
+            entry(
+                "Offering",
+                ItemRef::Offering {
+                    designation: "Local Church Budget".into(),
+                },
+            ),
+            entry(
+                "Special music",
+                ItemRef::SpecialMusic {
+                    performer: String::new(),
+                },
+            ),
+        ];
+        let needed = needed_files(&s, &look);
+        for path in [
+            "backgrounds/winter.jpg",
+            "settings/logo.png",
+            "settings/fonts/Church.otf",
+        ] {
+            assert_eq!(needed[path], ["Offering", "Special music"], "{path}");
+        }
+        // Each format's own background and font.
+        look.offering_look.background = Some("backgrounds/offering.jpg".into());
+        look.special_music_look.font = Some(crate::look::FontChoice::File {
+            path: "settings/fonts/Music.otf".into(),
+        });
+        let needed = needed_files(&s, &look);
+        assert_eq!(needed["backgrounds/offering.jpg"], ["Offering"]);
+        assert_eq!(needed["settings/fonts/Music.otf"], ["Special music"]);
     }
 
     #[test]

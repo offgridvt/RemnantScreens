@@ -361,7 +361,11 @@ export type ItemRef =
   | { kind: "deck"; path: string }
   | { kind: "freeform"; file: string }
   | { kind: "writing"; file: string }
-  | { kind: "sermon"; title: string; speaker: string };
+  | { kind: "sermon"; title: string; speaker: string }
+  /** The default slide with "Offering" and what it is for (0.8.0). */
+  | { kind: "offering"; designation: string }
+  /** The default slide with "Special Music" and who sings or plays (0.8.0). */
+  | { kind: "specialMusic"; performer: string };
 
 /** A string that is the same for two ItemRefs that name the same item. */
 export function itemKey(item: ItemRef): string {
@@ -381,6 +385,10 @@ export function itemKey(item: ItemRef): string {
       return `${item.kind}:${item.path}`;
     case "sermon":
       return `sermon:${item.title}\n${item.speaker}`;
+    case "offering":
+      return `offering:${item.designation}`;
+    case "specialMusic":
+      return `specialMusic:${item.performer}`;
     case "defaultSlide":
     case "announcements":
       return item.kind;
@@ -583,7 +591,15 @@ export interface AnnouncementList {
 }
 
 /** What a row of the bulletin sheet fills (settings/auto-fill.json). */
-export type FillKind = "nothing" | "announcement" | "hymn" | "passage" | "sermonTitle" | "sermonSpeaker";
+export type FillKind =
+  | "nothing"
+  | "announcement"
+  | "hymn"
+  | "passage"
+  | "sermonTitle"
+  | "sermonSpeaker"
+  | "offering"
+  | "specialMusic";
 
 export interface RowMapping {
   /** The row's name in the sheet's first column. */
@@ -601,6 +617,8 @@ export interface AutoFillSettings {
   /** A tab's name; empty for the tab the link opens on. */
   tab?: string;
   mappings: RowMapping[];
+  /** Which newer suggestions the rows have had; kept as read. */
+  suggested?: number;
 }
 
 export interface SheetRows {
@@ -615,6 +633,9 @@ export interface PartChange {
   current?: ItemRef;
   /** Missing empties the part (a hymn number not in the hymnal). */
   item?: ItemRef;
+  /** A part to add (an offering or special music the schedule lacks), at
+   * this place once all added parts are in; `entry` is then empty. */
+  insertAt?: number;
 }
 
 export interface FillPlan {
@@ -657,6 +678,11 @@ export interface Look {
   /** Filled in by the app when the look is read. */
   announcementLook: AnnouncementLook;
   sermonLook: SermonLook;
+  /** The offering slide's format (0.8.0): "Offering" in the title's place
+   * and what it is for in the speaker's. Its style is not used. */
+  offeringLook: SermonLook;
+  /** The special music slide's format (0.8.0), laid out the same way. */
+  specialMusicLook: SermonLook;
 }
 
 /** An added song in the library's songs folder. */
@@ -879,6 +905,8 @@ export const api = {
   saveSermonTemplate: (set: FreeformSet) => invoke<void>("save_sermon_template", { set }),
   /** The sermon slide as `look` would make it, ready to draw. */
   sermonPreview: (look: Look, title: string, speaker: string) => invoke<OutputContent>("sermon_preview", { look, title, speaker }),
+  /** An offering or special music slide as `look` would lay it out (0.8.0). */
+  titledPreview: (look: Look, item: ItemRef) => invoke<OutputContent>("titled_preview", { look, item }),
   /** The first typed-announcement slide as `look` would lay it out (made-up announcements while there are none). */
   announcementPreview: (look: Look) => invoke<OutputContent>("announcement_preview", { look }),
   listMedia: () => invoke<MediaEntry[]>("list_media"),

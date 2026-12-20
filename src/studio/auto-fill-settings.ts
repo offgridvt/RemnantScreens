@@ -16,10 +16,12 @@ const FILLS: [FillKind, string][] = [
   ["passage", "A Bible reading"],
   ["sermonTitle", "The sermon title"],
   ["sermonSpeaker", "The sermon speaker"],
+  ["offering", "What the offering is for"],
+  ["specialMusic", "Special music performer"],
 ];
 
 /** The starter template's parts, offered when typing a part's name. */
-const USUAL_PARTS = ["Opening hymn", "Scripture reading", "Sermon", "Hymn", "Closing hymn"];
+const USUAL_PARTS = ["Opening hymn", "Scripture reading", "Sermon", "Hymn", "Closing hymn", "Offering", "Special music"];
 
 let settings: AutoFillSettings = { on: false, sheet: "", tab: "", mappings: [] };
 /** Whether Auto fill shows on schedules; kept for the schedule's head. */
@@ -143,6 +145,8 @@ function mappingRow(m: RowMapping): HTMLElement {
         if (m.fill === "hymn" && !m.part) m.part = /clos/i.test(m.row) ? "Closing hymn" : "Opening hymn";
         if (m.fill === "passage" && !m.part) m.part = "Scripture reading";
         if ((m.fill === "sermonTitle" || m.fill === "sermonSpeaker") && !m.part) m.part = "Sermon";
+        if (m.fill === "offering" && !m.part) m.part = "Offering";
+        if (m.fill === "specialMusic" && !m.part) m.part = "Special music";
         if (m.fill === "nothing" || m.fill === "announcement") m.part = "";
         void saveSettings();
       },
@@ -198,7 +202,7 @@ function drawPage() {
     h(
       "p",
       { class: "hint" },
-      "Fills a week's schedule from the church's bulletin sheet: the announcements, the hymns, the Bible reading and the sermon title and speaker. The sheet has one row for each item, named in its first column, and one column for each week, with the week's date at the top. Saved in the library, so every computer that shares it uses the same.",
+      "Fills a week's schedule from the church's bulletin sheet: the announcements, the hymns, the Bible reading, the sermon title and speaker, what the offering is for and who sings the special music. The sheet has one row for each item, named in its first column, and one column for each week, with the week's date at the top. Saved in the library, so every computer that shares it uses the same.",
     ),
     h(
       "div",
@@ -279,7 +283,7 @@ function drawPage() {
           h(
             "p",
             { class: "hint" },
-            "Each row can fill one part of the schedule, found by its name. A hymn number fills the part with that hymn from the hymnal; a Bible reading such as Matt. 6:25-33 fills it with the passage; the sermon title and speaker fill a Sermon part. Every announcement row adds one announcement, its name before the colon in bold. Rows marked Not used are left out.",
+            "Each row can fill one part of the schedule, found by its name. A hymn number fills the part with that hymn from the hymnal; a Bible reading such as Matt. 6:25-33 fills it with the passage; the sermon title and speaker fill a Sermon part. What the offering is for fills an Offering part, and the special music performer a Special music part; Auto fill adds either part if the schedule has none (special music only in a week that has it). Every announcement row adds one announcement, its name before the colon in bold. Rows marked Not used are left out.",
           ),
           h(
             "table",

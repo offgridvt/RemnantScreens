@@ -33,8 +33,7 @@ const TITLE_LINES: usize = 3;
 
 /// The font, color and shadow of the words: the template's own, or the
 /// default slide's.
-fn words_look(look: &Look) -> (FontChoice, String, String, bool) {
-    let s = &look.sermon_look;
+fn words_look(look: &Look, s: &SermonLook) -> (FontChoice, String, String, bool) {
     let d = &look.default_slide;
     let font = s.font.clone().unwrap_or_else(|| match &d.font {
         Some(path) if !path.is_empty() => FontChoice::File { path: path.clone() },
@@ -112,8 +111,15 @@ fn words_layer(
 /// only if the template says so, and the title and speaker on top. An empty
 /// title or speaker is left out.
 pub fn standard_page(look: &Look, title: &str, speaker: &str) -> FreeformPage {
-    let s: &SermonLook = &look.sermon_look;
-    let (font, color, speaker_color, shadow) = words_look(look);
+    titled_page(look, &look.sermon_look, title, speaker)
+}
+
+/// [`standard_page`] laid out with `s`: the sermon template, or the
+/// offering's or special music's format (0.8.0), which work the same way
+/// with their heading in the title's place and their line in the
+/// speaker's.
+pub fn titled_page(look: &Look, s: &SermonLook, title: &str, speaker: &str) -> FreeformPage {
+    let (font, color, speaker_color, shadow) = words_look(look, s);
     let mut page = FreeformPage::blank();
     page.background = match s.background.as_deref().filter(|p| !p.is_empty()) {
         Some(path) => PageBackground::file(path),
@@ -253,6 +259,49 @@ pub fn needed_files(look: &Look, template: Option<&FreeformSet>) -> Vec<String> 
     out.sort();
     out.dedup();
     out
+}
+
+/// The library files a slide laid out with `s` (an offering's or special
+/// music's format) needs: the default slide's photo, logo and font, and the
+/// format's own background and font.
+pub fn titled_needed_files(look: &Look, s: &SermonLook) -> Vec<String> {
+    let set = FreeformSet {
+        pages: vec![titled_page(look, s, "x", "x")],
+        ..FreeformSet::new("Slide")
+    };
+    let mut out = set.needed_files(look);
+    out.retain(|p| !p.is_empty());
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// An offering or special music slide (0.8.0): `heading` and `line` laid
+/// out with `s`, labeled with the heading. `own_background` is the schedule
+/// part's own background, shown in place of the format's; `fill` is the
+/// default slide.
+pub fn titled_slides(
+    look: &Look,
+    s: &SermonLook,
+    heading: &str,
+    line: &str,
+    own_background: Option<&str>,
+    fill: &DefaultSlideFill,
+    resolve: &dyn Fn(&str) -> Option<String>,
+) -> Presentation {
+    let mut page = titled_page(look, s, heading, line);
+    if let Some(path) = own_background.filter(|p| !p.is_empty()) {
+        page.background = PageBackground::file(path);
+    }
+    let mut set = FreeformSet::new(heading.trim());
+    set.pages = vec![page];
+    set.use_default_slide(fill);
+    let mut p = freeform_slides(&set, resolve);
+    p.title = heading.trim().to_string();
+    for slide in &mut p.slides {
+        slide.label = p.title.clone();
+    }
+    p
 }
 
 /// The sermon's one slide, labeled with its title. `own_background` is the
@@ -432,6 +481,89 @@ mod tests {
         let back = load_template(tmp.path()).unwrap().unwrap();
         assert_eq!(back.pages.len(), 1);
         assert_eq!(back.pages[0].layers.len(), 2);
+    }
+
+    #[test]
+    fn offering_and_special_music_have_their_own_formats() {
+        let mut look = Look::default();
+        look.default_slide.background = Some("backgrounds/Winter.jpg".into());
+        look.default_slide.color = "#FFEEDD".into();
+        look.offering_look.title.y = 300;
+        look.offering_look.speaker.y = 450;
+        look.offering_look.show_logo = false;
+        look.offering_look.show_wording = true;
+        look.offering_look.color = "#112233".into();
+        look.offering_look.background = Some("backgrounds/Offering.jpg".into());
+        let fill = look.default_slide_fill("First Church");
+        let resolve = |p: &str| Some(format!("/lib/{p}"));
+        let item = crate::items::ItemRef::Offering {
+            designation: "Local Church Budget".into(),
+        };
+        let (heading, line) = item.titled_words().unwrap();
+        let format = item.titled_look(&look).unwrap();
+        let p = titled_slides(&look, format, heading, line, None, &fill, &resolve);
+        assert_eq!(p.title, "Offering");
+        assert_eq!(p.slides[0].label, "Offering");
+        let OutputContent::Freeform { page, .. } = &p.slides[0].content else {
+            panic!()
+        };
+        assert_eq!(
+            page.background,
+            PageBackground::file("/lib/backgrounds/Offering.jpg")
+        );
+        let base = page.base.as_ref().unwrap();
+        assert_eq!(base.logo, BasePart::Hidden);
+        assert_eq!(base.wording, BasePart::Follow);
+        let w = words(page);
+        assert_eq!(w[0].0, "Offering");
+        assert_eq!(w[0].3, "#112233");
+        assert_eq!(w[1].0, "Local Church Budget");
+        assert_eq!((page.layers[0].y, page.layers[1].y), (300, 450));
+        // A part's own background wins over the format's.
+        let p = titled_slides(
+            &look,
+            format,
+            heading,
+            line,
+            Some("backgrounds/Own.jpg"),
+            &fill,
+            &resolve,
+        );
+        let OutputContent::Freeform { page, .. } = &p.slides[0].content else {
+            panic!()
+        };
+        assert_eq!(
+            page.background,
+            PageBackground::file("/lib/backgrounds/Own.jpg")
+        );
+        // Special music keeps the untouched default format: the logo, the
+        // default slide's photo and color, and its heading alone when no
+        // one is named.
+        let music = crate::items::ItemRef::SpecialMusic {
+            performer: String::new(),
+        };
+        let (heading, line) = music.titled_words().unwrap();
+        let format = music.titled_look(&look).unwrap();
+        let p = titled_slides(&look, format, heading, line, None, &fill, &resolve);
+        let OutputContent::Freeform { page, .. } = &p.slides[0].content else {
+            panic!()
+        };
+        assert_eq!(
+            page.background,
+            PageBackground::file("/lib/backgrounds/Winter.jpg")
+        );
+        assert_eq!(page.base.as_ref().unwrap().logo, BasePart::Follow);
+        let w = words(page);
+        assert_eq!(w.len(), 1);
+        assert_eq!(
+            (w[0].0.as_str(), w[0].3.as_str()),
+            ("Special Music", "#ffeedd")
+        );
+        // The files each needs.
+        assert!(titled_needed_files(&look, &look.offering_look)
+            .contains(&"backgrounds/Offering.jpg".to_string()));
+        assert!(titled_needed_files(&look, &look.special_music_look)
+            .contains(&"backgrounds/Winter.jpg".to_string()));
     }
 
     #[test]

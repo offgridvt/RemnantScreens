@@ -46,6 +46,8 @@ pub async fn save_look(
         &look.backgrounds.bible,
         &look.backgrounds.announcements,
         &look.sermon_look.background,
+        &look.offering_look.background,
+        &look.special_music_look.background,
     ];
     let fonts = [
         Some(&look.text_styles.songs.font),
@@ -53,6 +55,8 @@ pub async fn save_look(
         Some(&look.text_styles.announcements.font),
         Some(&look.announcement_look.font),
         look.sermon_look.font.as_ref(),
+        look.offering_look.font.as_ref(),
+        look.special_music_look.font.as_ref(),
     ]
     .map(|f| match f {
         Some(FontChoice::File { path }) => Some(path.clone()),

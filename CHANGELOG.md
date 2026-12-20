@@ -8,8 +8,22 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-19
+
+Offering and special music slides, filled from the bulletin sheet and each with its own format in Settings. Esc now goes back to the default slide, and on a tablet on its side the remote shows the order of service on the left.
+
+### Added
+
+- **An offering slide.** **Add offering** adds an *Offering* part with a **For** box: type what the offering is for, such as Local Church Budget. Its slide shows **Offering** and those words on the default slide, or **Offering** alone when the box is empty.
+- **A special music slide.** **Add special music** adds a *Special music* part with a **Performer** box. Its slide shows **Special Music** and the name, or the heading alone.
+- **Their own formats in Settings.** Settings → Slide template formats → Slide styles has **Offering** and **Special music**, laid out like the sermon's standard template: drag the heading and its line where you want them, set their size, font, colors and shadow, give the slide its own background, and choose which of the default slide's logo, heading and wording to keep.
+- **Auto fill fills them from the bulletin sheet.** Settings → Auto-compile has two new kinds of row, **What the offering is for** and **Special music performer**, suggested for the template's *Offering designation* and *Special Music* rows, and any row can be set to them. If the schedule has no Offering part, Auto fill adds one after *Response to Prayer* (or *Prayer*); in a week with special music it adds a Special music part just before the *Scripture reading* if there is none. A library set up with 0.7 gets the two rows set for it, unless they are changed back to Not used.
+
 ### Changed
 
+- **Esc goes back to the default slide, and B shows Background only.** Esc is the quickest key to reach, so it now does what D does (D still works), even while typing in a search box. Background only, which was on Esc, moved to B. C still clears the text. The volunteer guide and the shortcuts page say so.
+- **The remote's order of service is on the left on a tablet on its side**, as in the studio window, with the slides and buttons on the right. A tablet or phone held upright shows one column as before.
+- **The guides cover all of this.** The [volunteer guide](docs/VOLUNTEER-GUIDE.md), the [install and setup guide](docs/INSTALL-AND-SETUP.md) and the [shortcuts](docs/SHORTCUTS.md) describe the new parts, their formats and Auto fill rows, the new keys and the remote on a tablet.
 - **Volunteer guide pictures show picked items in blue.** The 26 pictures that showed a picked part, row, card, tab or Settings page in the old gold now show it in 0.7.1's blue, as the app does. Live parts and the gold main buttons stay gold. The app itself is unchanged.
 
 ## 0.7.1 - 2026-12-17

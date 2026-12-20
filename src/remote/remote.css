@@ -146,10 +146,16 @@ h2 {
   gap: 8px 24px;
 }
 
-/* A tablet on its side: the previews and buttons beside the schedule. */
-@media (min-width: 900px) {
+/* A tablet on its side: the order of service on the left, as in the
+   studio, with the previews and buttons on the right. Held upright (even a
+   large iPad, which is wider than 900px) it stays one column, previews
+   first. */
+@media (min-width: 900px) and (orientation: landscape) {
   .remote-view {
-    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  }
+  .remote-view > .side {
+    order: -1;
   }
 }
 

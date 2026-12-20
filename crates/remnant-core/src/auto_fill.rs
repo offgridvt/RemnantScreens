@@ -46,6 +46,12 @@ pub enum FillKind {
     SermonTitle,
     /// The speaker's name, on a sermon part.
     SermonSpeaker,
+    /// What the offering is for ("Local Church Budget"), on an offering
+    /// part (0.8.0).
+    Offering,
+    /// Who sings or plays the special music, on a special music part
+    /// (0.8.0).
+    SpecialMusic,
 }
 
 impl<'de> Deserialize<'de> for FillKind {
@@ -56,6 +62,8 @@ impl<'de> Deserialize<'de> for FillKind {
             Some("passage") => FillKind::Passage,
             Some("sermonTitle") => FillKind::SermonTitle,
             Some("sermonSpeaker") => FillKind::SermonSpeaker,
+            Some("offering") => FillKind::Offering,
+            Some("specialMusic") => FillKind::SpecialMusic,
             _ => FillKind::Nothing,
         })
     }
@@ -66,10 +74,30 @@ impl FillKind {
     pub fn needs_part(self) -> bool {
         matches!(
             self,
-            FillKind::Hymn | FillKind::Passage | FillKind::SermonTitle | FillKind::SermonSpeaker
+            FillKind::Hymn
+                | FillKind::Passage
+                | FillKind::SermonTitle
+                | FillKind::SermonSpeaker
+                | FillKind::Offering
+                | FillKind::SpecialMusic
         )
     }
+
+    /// The part these rows fill when none is named, and the one Auto fill
+    /// adds when a schedule has no such part.
+    pub fn usual_part(self) -> &'static str {
+        match self {
+            FillKind::Offering => OFFERING_PART,
+            FillKind::SpecialMusic => SPECIAL_MUSIC_PART,
+            _ => "",
+        }
+    }
 }
+
+/// The schedule part an offering fills, unless Settings names another.
+pub const OFFERING_PART: &str = "Offering";
+/// The schedule part special music fills, unless Settings names another.
+pub const SPECIAL_MUSIC_PART: &str = "Special music";
 
 /// One row of the sheet and what it fills.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,7 +120,7 @@ fn text_or_null<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Err
 }
 
 /// `settings/auto-fill.json`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AutoFillSettings {
     /// Shows Auto fill on each week's schedule.
@@ -109,13 +137,64 @@ pub struct AutoFillSettings {
     pub tab: String,
     /// What each row fills. Rows not listed are not used.
     pub mappings: Vec<RowMapping>,
+    /// Which newer suggestions the mappings have had (see
+    /// [`AutoFillSettings::load`]): 1 is 0.8.0's offering and special
+    /// music rows. Missing in older files.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub suggested: u32,
+}
+
+impl Default for AutoFillSettings {
+    /// Off, with no sheet; new settings have every suggestion already.
+    fn default() -> Self {
+        AutoFillSettings {
+            on: false,
+            sheet: String::new(),
+            tab: String::new(),
+            mappings: Vec::new(),
+            suggested: SUGGESTED,
+        }
+    }
+}
+
+/// The newest [`AutoFillSettings::suggested`].
+pub const SUGGESTED: u32 = 1;
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 impl AutoFillSettings {
     /// Reads the settings from the library at `root`; the default (off) when
     /// there are none.
+    ///
+    /// Settings saved before 0.8.0 list the offering and special music rows
+    /// as Not used, because nothing could use them then; those rows get
+    /// their suggestion once, as a row read from the sheet now would. A row
+    /// set back to Not used afterwards stays so.
     pub fn load(root: &Path) -> Result<AutoFillSettings, LibraryError> {
-        Ok(read_json(&root.join(SETTINGS_FILE))?.unwrap_or_default())
+        let mut s: AutoFillSettings = read_json(&root.join(SETTINGS_FILE))?.unwrap_or_default();
+        s.take_new_suggestions();
+        Ok(s)
+    }
+
+    /// Gives rows marked Not used the suggestions added since the settings
+    /// were saved (see [`AutoFillSettings::load`]).
+    pub fn take_new_suggestions(&mut self) {
+        if self.suggested >= SUGGESTED {
+            return;
+        }
+        for m in &mut self.mappings {
+            if m.fill != FillKind::Nothing {
+                continue;
+            }
+            let s = suggest(&m.row);
+            if matches!(s.fill, FillKind::Offering | FillKind::SpecialMusic) {
+                m.fill = s.fill;
+                m.part = s.part;
+            }
+        }
+        self.suggested = SUGGESTED;
     }
 
     pub fn save(&self, root: &Path) -> Result<(), LibraryError> {
@@ -356,8 +435,9 @@ impl Sheet {
 }
 
 /// What Settings suggests a row fills, from its name: the bulletin's usual
-/// rows ("Opening Song #", "Scripture Reading", "Sermon Title",
-/// "Announcement #3"…) and the starter template's parts.
+/// rows ("Opening Song #", "Scripture Reading", "Sermon Title", "Offering
+/// designation", "Special Music", "Announcement #3"…) and the starter
+/// template's parts.
 pub fn suggest(label: &str) -> RowMapping {
     let l = label_key(label);
     let has = |w: &str| l.contains(w);
@@ -374,6 +454,11 @@ pub fn suggest(label: &str) -> RowMapping {
         (FillKind::SermonTitle, "Sermon")
     } else if (has("sermon") && has("speaker")) || has("preacher") {
         (FillKind::SermonSpeaker, "Sermon")
+    } else if has("offering") && has("designation") {
+        // Not "Offering – person" or "Lamb's Offering".
+        (FillKind::Offering, OFFERING_PART)
+    } else if has("special music") && !has("title") && !has("song") {
+        (FillKind::SpecialMusic, SPECIAL_MUSIC_PART)
     } else {
         (FillKind::Nothing, "")
     };
@@ -430,6 +515,11 @@ pub struct PartChange {
     /// What is there now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub current: Option<ItemRef>,
+    /// For a part the schedule doesn't have yet (an offering or special
+    /// music, 0.8.0), where to add it: its place in the schedule once every
+    /// added part is in. `entry` is then empty. Add them in this order.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub insert_at: Option<usize>,
     /// What would go there; `None` empties it (a hymn number that isn't in
     /// the hymnal).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -448,7 +538,113 @@ pub struct FillPlan {
     pub announcements: Option<Vec<Announcement>>,
     /// Things the operator should know: rows still empty in the sheet,
     /// hymn numbers not in the hymnal, parts the schedule doesn't have.
+    /// (An offering or special music part the schedule doesn't have is
+    /// added instead; see [`PartChange::insert_at`].)
     pub notes: Vec<String>,
+}
+
+/// The offering or special music item a row's value fills; `None` for the
+/// other kinds.
+fn titled_item(fill: FillKind, value: &str) -> Option<ItemRef> {
+    let value = value.trim().to_string();
+    match fill {
+        FillKind::Offering => Some(ItemRef::Offering { designation: value }),
+        FillKind::SpecialMusic => Some(ItemRef::SpecialMusic { performer: value }),
+        _ => None,
+    }
+}
+
+/// One place in the schedule once the new parts are in.
+#[derive(Clone, Copy, PartialEq)]
+enum Slot {
+    /// An entry already in the schedule, by its index.
+    Old(usize),
+    /// A part being added, by its index in the added list.
+    New(usize),
+}
+
+/// Puts the offering and special music parts the schedule lacks where the
+/// first church's order of service has them: the offering after Response to
+/// Prayer (or Prayer), special music just before the Scripture reading (or
+/// after the offering). Failing those, before the sermon, else at the end.
+/// `parts` holds the changes to parts already there, in schedule order;
+/// the new ones join them, and every change is then in the new order.
+fn add_parts(
+    schedule: &Schedule,
+    added: Vec<(FillKind, String, ItemRef)>,
+    parts: &mut Vec<PartChange>,
+) {
+    if added.is_empty() {
+        return;
+    }
+    let mut order: Vec<Slot> = (0..schedule.entries.len()).map(Slot::Old).collect();
+    let label_of = |slot: &Slot| -> String {
+        match slot {
+            Slot::Old(i) => label_key(&schedule.entries[*i].label),
+            Slot::New(k) => label_key(&added[*k].1),
+        }
+    };
+    let fill_of = |slot: &Slot| -> Option<FillKind> {
+        match slot {
+            Slot::Old(i) => match schedule.entries[*i].item {
+                Some(ItemRef::Offering { .. }) => Some(FillKind::Offering),
+                _ => None,
+            },
+            Slot::New(k) => Some(added[*k].0),
+        }
+    };
+    // Offerings first, so special music can follow a new one.
+    let mut todo: Vec<usize> = (0..added.len()).collect();
+    todo.sort_by_key(|&k| added[k].0 != FillKind::Offering);
+    for k in todo {
+        let find = |test: &dyn Fn(&Slot) -> bool| order.iter().position(test);
+        let after = |test: &dyn Fn(&Slot) -> bool| find(test).map(|i| i + 1);
+        let named = |name: &'static str| move |s: &Slot| label_of(s) == name;
+        let scripture = |s: &Slot| label_of(s).contains("scripture");
+        let sermon = |s: &Slot| label_of(s) == "sermon";
+        let offering = |s: &Slot| {
+            fill_of(s) == Some(FillKind::Offering) || label_of(s) == label_key(OFFERING_PART)
+        };
+        let at = if added[k].0 == FillKind::Offering {
+            after(&named("response to prayer"))
+                .or_else(|| after(&named("prayer")))
+                .or_else(|| find(&scripture))
+                .or_else(|| find(&sermon))
+        } else {
+            find(&scripture)
+                .or_else(|| after(&offering))
+                .or_else(|| find(&sermon))
+        }
+        .unwrap_or(order.len());
+        order.insert(at, Slot::New(k));
+    }
+    let place = |slot: Slot| order.iter().position(|s| *s == slot).unwrap_or(order.len());
+    let mut all: Vec<(usize, PartChange)> = parts
+        .drain(..)
+        .map(|p| {
+            let i = schedule
+                .entries
+                .iter()
+                .position(|e| e.id == p.entry)
+                .map_or(usize::MAX, |i| place(Slot::Old(i)));
+            (i, p)
+        })
+        .collect();
+    for (k, (_, label, item)) in added.into_iter().enumerate() {
+        let at = place(Slot::New(k));
+        all.push((
+            at,
+            PartChange {
+                entry: String::new(),
+                label,
+                current: None,
+                insert_at: Some(at),
+                item: Some(item),
+            },
+        ));
+    }
+    all.sort_by_key(|(i, _)| *i);
+    parts.extend(all.into_iter().map(|(_, p)| p));
 }
 
 /// Works out what Auto fill would do to `schedule` from `sheet`. The column
@@ -475,6 +671,8 @@ pub fn plan(
     // Sermon title and speaker are gathered per part, then put together.
     let mut sermons: Vec<(usize, Option<String>, Option<String>)> = Vec::new();
     let mut changed: Vec<(usize, Option<ItemRef>)> = Vec::new();
+    // Offering and special music parts the schedule doesn't have yet.
+    let mut added: Vec<(FillKind, String, ItemRef)> = Vec::new();
     let find_part = |part: &str| -> Option<usize> {
         let key = label_key(part);
         schedule
@@ -491,6 +689,26 @@ pub fn plan(
             continue;
         }
         let value = sheet.value(&label, col);
+        if let Some(item) = titled_item(m.fill, value) {
+            // An offering or special music: filled even when the row is
+            // empty (the slide then shows only its heading).
+            let part = if m.part.trim().is_empty() {
+                m.fill.usual_part()
+            } else {
+                m.part.trim()
+            };
+            match find_part(part) {
+                Some(index) => changed.push((index, Some(item))),
+                // A week with no special music gets no part for it.
+                None if m.fill == FillKind::SpecialMusic && value.is_empty() => {}
+                None => {
+                    let key = label_key(part);
+                    added.retain(|(_, p, _)| label_key(p) != key);
+                    added.push((m.fill, part.to_string(), item));
+                }
+            }
+            continue;
+        }
         if m.fill == FillKind::Announcement {
             any_announcement_row = true;
             if !value.is_empty() {
@@ -550,7 +768,10 @@ pub fn plan(
                     sermons[i].2 = Some(value.to_string());
                 }
             }
-            FillKind::Nothing | FillKind::Announcement => {}
+            FillKind::Nothing
+            | FillKind::Announcement
+            | FillKind::Offering
+            | FillKind::SpecialMusic => {}
         }
     }
 
@@ -580,9 +801,11 @@ pub fn plan(
             entry: entry.id.clone(),
             label: entry.label.clone(),
             current: entry.item.clone(),
+            insert_at: None,
             item,
         });
     }
+    add_parts(schedule, added, &mut out.parts);
     if any_announcement_row {
         if announcements.is_empty() {
             out.notes.push(format!(
@@ -889,6 +1112,247 @@ Announcement #1,Label: text,,,\"Potluck: bring a dish\"\n";
             .notes
             .iter()
             .any(|n| n.contains("called \"Closing hymn\", and this schedule has none")));
+    }
+
+    /// A made-up sheet with the rows around the offering, in the first
+    /// church's order.
+    const OFFERING_SHEET: &str =
+        "Bulletin item,How to fill it in,,\"Sat Dec 19, 2026\",\"Sat Dec 26, 2026\"\n\
+DIVINE SERVICE (11:00 am),,,,\n\
+Response to Prayer,\"Leave blank to use \"\"Piano\"\"\",,,\n\
+Offering designation,e.g. Local Church Budget,,Local Church Budget,\n\
+Offering \u{2013} person,Name of the person,,A. Deacon,B. Deacon\n\
+Lamb's Offering,,,,\n\
+Special Music,Name of the person or group,,The Example Trio,\n\
+Scripture Reading,Reference only,,Matt. 6:25-33,John 3:16\n";
+
+    fn offering_settings() -> AutoFillSettings {
+        let mut s = AutoFillSettings {
+            on: true,
+            sheet: "https://example.org/bulletin.csv".into(),
+            ..Default::default()
+        };
+        for label in Sheet::from_csv(OFFERING_SHEET).rows_to_map() {
+            s.mappings.push(suggest(&label));
+        }
+        s
+    }
+
+    /// A schedule with the first church's parts around the offering, made
+    /// before it had an Offering or Special music part.
+    fn church_schedule(date: &str) -> Schedule {
+        let mut s = Schedule::new("Sabbath", date);
+        for (i, label) in [
+            "Welcome",
+            "Prayer",
+            "Response to Prayer",
+            "Lamb's Offering",
+            "Children's Story",
+            "Scripture Reading",
+            "Sermon",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut e = ScheduleEntry::new(*label, None);
+            e.id = format!("e{i}");
+            s.entries.push(e);
+        }
+        s
+    }
+
+    fn any_passage(r: &str) -> Option<String> {
+        Some(r.to_string())
+    }
+
+    #[test]
+    fn offering_and_special_music_rows_get_suggested_parts() {
+        let s = offering_settings();
+        let fill = |row: &str| s.mapping(row).map(|m| (m.fill, m.part.as_str()));
+        assert_eq!(
+            fill("Offering designation"),
+            Some((FillKind::Offering, "Offering"))
+        );
+        assert_eq!(
+            fill("Special Music"),
+            Some((FillKind::SpecialMusic, "Special music"))
+        );
+        assert_eq!(
+            fill("Offering \u{2013} person"),
+            Some((FillKind::Nothing, ""))
+        );
+        assert_eq!(suggest("Lamb's Offering").fill, FillKind::Nothing);
+        assert_eq!(suggest("Response to Prayer").fill, FillKind::Nothing);
+        assert_eq!(suggest("Special music song title").fill, FillKind::Nothing);
+        // Saved and read back by name.
+        let json = serde_json::to_string(&s.mappings).unwrap();
+        assert!(json.contains("\"fill\":\"offering\""), "{json}");
+        assert!(json.contains("\"fill\":\"specialMusic\""), "{json}");
+        let back: Vec<RowMapping> = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, s.mappings);
+    }
+
+    #[test]
+    fn settings_from_0_7_get_the_offering_and_special_music_rows_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join(SETTINGS_FILE);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        // As 0.7 saved them after reading the sheet.
+        std::fs::write(
+            &path,
+            r#"{ "on": true, "sheet": "https://example.org/b.csv", "mappings": [
+                { "row": "Opening Song #", "fill": "hymn", "part": "Opening hymn" },
+                { "row": "Offering designation", "fill": "nothing" },
+                { "row": "Offering \u2013 person", "fill": "nothing" },
+                { "row": "Special Music", "fill": "nothing" }
+            ] }"#,
+        )
+        .unwrap();
+        let mut s = AutoFillSettings::load(tmp.path()).unwrap();
+        let fills: Vec<(FillKind, &str)> = s
+            .mappings
+            .iter()
+            .map(|m| (m.fill, m.part.as_str()))
+            .collect();
+        assert_eq!(
+            fills,
+            [
+                (FillKind::Hymn, "Opening hymn"),
+                (FillKind::Offering, "Offering"),
+                (FillKind::Nothing, ""),
+                (FillKind::SpecialMusic, "Special music"),
+            ]
+        );
+        assert_eq!(s.suggested, SUGGESTED);
+        // Set back to Not used and saved, it stays Not used.
+        s.mappings[3].fill = FillKind::Nothing;
+        s.mappings[3].part.clear();
+        s.save(tmp.path()).unwrap();
+        let again = AutoFillSettings::load(tmp.path()).unwrap();
+        assert_eq!(again.mappings[3].fill, FillKind::Nothing);
+        assert_eq!(again, s);
+    }
+
+    #[test]
+    fn missing_offering_and_special_music_parts_are_added_in_the_service_order() {
+        let sheet = Sheet::from_csv(OFFERING_SHEET);
+        let s = church_schedule("2026-12-19");
+        let yes = |_: u32| true;
+        let p = plan(&sheet, &offering_settings(), &s, &yes, &any_passage).unwrap();
+        let got: Vec<(&str, Option<usize>, &str)> = p
+            .parts
+            .iter()
+            .map(|c| (c.label.as_str(), c.insert_at, c.entry.as_str()))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("Offering", Some(3), ""),
+                ("Special music", Some(6), ""),
+                ("Scripture Reading", None, "e5"),
+            ]
+        );
+        assert_eq!(
+            p.parts[0].item,
+            Some(ItemRef::Offering {
+                designation: "Local Church Budget".into()
+            })
+        );
+        assert_eq!(
+            p.parts[1].item,
+            Some(ItemRef::SpecialMusic {
+                performer: "The Example Trio".into()
+            })
+        );
+        assert!(p.parts[0].current.is_none());
+        // Adding them in order puts them where they were meant to go.
+        let mut labels: Vec<&str> = s.entries.iter().map(|e| e.label.as_str()).collect();
+        for c in &p.parts {
+            if let Some(at) = c.insert_at {
+                labels.insert(at, &c.label);
+            }
+        }
+        assert_eq!(
+            labels,
+            [
+                "Welcome",
+                "Prayer",
+                "Response to Prayer",
+                "Offering",
+                "Lamb's Offering",
+                "Children's Story",
+                "Special music",
+                "Scripture Reading",
+                "Sermon"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_offering_shows_its_title_and_a_week_without_special_music_adds_no_part() {
+        let sheet = Sheet::from_csv(OFFERING_SHEET);
+        let yes = |_: u32| true;
+        // Dec 26 has no designation and no special music.
+        let s = church_schedule("2026-12-26");
+        let p = plan(&sheet, &offering_settings(), &s, &yes, &any_passage).unwrap();
+        let labels: Vec<&str> = p.parts.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels, ["Offering", "Scripture Reading"]);
+        assert_eq!(
+            p.parts[0].item,
+            Some(ItemRef::Offering {
+                designation: String::new()
+            })
+        );
+        // With the parts already in the schedule, they are filled in place;
+        // the special music part gets its title alone.
+        let mut s = church_schedule("2026-12-26");
+        let mut offering = ScheduleEntry::new("offering", None);
+        offering.id = "off".into();
+        s.entries.insert(3, offering);
+        let mut music = ScheduleEntry::new("Special Music", None);
+        music.id = "sm".into();
+        music.item = Some(ItemRef::SpecialMusic {
+            performer: "Last Week's Singer".into(),
+        });
+        s.entries.insert(6, music);
+        let p = plan(&sheet, &offering_settings(), &s, &yes, &any_passage).unwrap();
+        let got: Vec<(&str, Option<usize>)> = p
+            .parts
+            .iter()
+            .map(|c| (c.entry.as_str(), c.insert_at))
+            .collect();
+        assert_eq!(got, [("off", None), ("sm", None), ("e5", None)]);
+        assert_eq!(
+            p.parts[1].item,
+            Some(ItemRef::SpecialMusic {
+                performer: String::new()
+            })
+        );
+        assert!(p.parts[1].current.is_some(), "the studio asks first");
+    }
+
+    #[test]
+    fn added_parts_fit_the_starter_template_too() {
+        let sheet = Sheet::from_csv(OFFERING_SHEET);
+        let s = schedule("2026-12-19");
+        let yes = |_: u32| true;
+        let mut settings = offering_settings();
+        settings.mappings.retain(|m| m.fill != FillKind::Passage);
+        let p = plan(&sheet, &settings, &s, &yes, &any_passage).unwrap();
+        let mut labels: Vec<String> = s.entries.iter().map(|e| e.label.clone()).collect();
+        for c in &p.parts {
+            labels.insert(c.insert_at.unwrap(), c.label.clone());
+        }
+        let at = |l: &str| labels.iter().position(|x| x == l).unwrap();
+        // Special music just before the reading, the offering after prayer.
+        assert_eq!(at("Special music") + 1, at("Scripture reading"));
+        assert_eq!(at("Prayer") + 1, at("Offering"));
+        // A schedule with none of those parts gets them at the end.
+        let mut bare = Schedule::new("Sabbath", "2026-12-19");
+        bare.entries.push(ScheduleEntry::new("Welcome", None));
+        let p = plan(&sheet, &settings, &bare, &yes, &any_passage).unwrap();
+        let at: Vec<Option<usize>> = p.parts.iter().map(|c| c.insert_at).collect();
+        assert_eq!(at, [Some(1), Some(2)]);
     }
 
     #[test]

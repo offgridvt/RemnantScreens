@@ -2,7 +2,7 @@
 
 This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
 
-It is written for version 0.7.1. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+It is written for version 0.8.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
 
 Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
 
@@ -179,6 +179,7 @@ Click **Settings → Slide template formats** (called *Look of the slides* befor
    - **Bible passages:** **Background**, **Text formatting**, where the passage reference goes, the words of Jesus in red, and **Transition**.
    - **Announcements:** **Background**, **Announcements are** (**Typed in, laid out for you**, or **Freeform pages, laid out by hand**), and **Transition**. For typed announcements, the **Announcement template** sets how they look, with a preview: drag the dashed box for the area they fill, then pick the font, the color, lining up, shadow, the size and the space between announcements. Each announcement's own bold, italic and underline are kept, and a picture or QR code beside the words takes half the width. The announcements themselves are typed in the Announcements tab.
    - **Sermon:** the slide with the sermon title and the speaker. **Template** is **Standard (on the default slide)**, with a dashed box for the title and one for the speaker to drag and resize on the preview, their size, lining up, bold and italic, the font, the colors, the shadow, and which of the default slide's **Logo**, **Heading** and **Wording** show (each where the default slide puts it, so move the title and speaker clear of them); or **Freeform (my own page)**: click **Edit the sermon page…** and lay out one page in the freeform editor, where *[Sermon title]* and *[Speaker]* in a text box mark where each sermon's words go, then click **Done**. **Background** (none uses the season's photo) and **Transition** are here too. Each week's title and speaker are typed on the *Sermon* part of the schedule.
+   - **Offering** and **Special music:** the slides with **Offering** and what the offering is for, and **Special Music** and the performer. Each has its own **Background** (none uses the season's photo) and the same layout as the standard sermon template: a dashed box for the heading and one for its line to drag and resize on the preview, their size, lining up, bold and italic, the font, the colors, the shadow, and which of the default slide's **Logo**, **Heading** and **Wording** show. They use the default slide's transition. Each week's words are typed on the part or filled by Auto fill.
    - **Readings:** **Background**, **Text formatting**, where the reading's reference goes, and **Transition**.
    - **Pictures and videos:** **Transition**.
 3. **Fonts.** **Load font files…** adds a `.ttf` or `.otf` font, which is then offered in every font list.
@@ -206,6 +207,8 @@ The remote control lets someone at the front, such as the speaker, move the slid
 5. On the phone, open the camera and point it at the code from **Show QR code**, then open the link. The remote page opens and signs in, with no PIN to type. Or type the address into the phone's web browser and enter the PIN, then tap **Connect**.
 6. Tap **Next ▶** on the phone. The sanctuary screen moves on.
 
+On a phone, or a tablet held upright, the order of service is further down the page. On a tablet on its side, such as an iPad, it is on the left, as in the studio window, with the slides and buttons on the right.
+
 Save the phone's page as a bookmark or to the home screen for next week. The address stays the same unless the computer's network address changes. **Save QR code picture…** saves the code as a picture to print or keep.
 
 Keep the PIN within the team. **New PIN** makes a new one and signs out every phone. Phones that know the PIN can only move through the service; they can't change the library.
@@ -221,7 +224,7 @@ Turn the remote control off when it isn't needed.
 
 ## 13. Auto fill from the church's bulletin sheet
 
-This is optional. If the church keeps its bulletin in a Google Sheet, RemnantScreens can fill each week's schedule from it: the opening and closing hymns, the Bible reading, the sermon title and speaker, and the announcements.
+This is optional. If the church keeps its bulletin in a Google Sheet, RemnantScreens can fill each week's schedule from it: the opening and closing hymns, the Bible reading, the sermon title and speaker, what the offering is for, who sings the special music, and the announcements.
 
 **The sheet.** Its first tab has one row for each bulletin item and one column for each week. Column A names each row, such as *Opening Song #* or *Announcement #1*, and column B can hold help for whoever fills it in. Row 1 has each week's date, in the columns after that (a column can be left empty between them, and a new column on the right is added for each week). Rows that are only headings, such as *DIVINE SERVICE*, with nothing beside them, are skipped. A week's column can be half filled; empty cells are left alone.
 
@@ -247,10 +250,13 @@ If the church has no such sheet yet, start from the [blank bulletin template](bu
    | Scripture Reading | A Bible reading | Scripture reading |
    | Sermon Title | The sermon title | Sermon |
    | Sermon Speaker | The sermon speaker | Sermon |
+   | Offering designation | What the offering is for | Offering |
+   | Special Music | Special music performer | Special music |
    | Closing Song # | A hymn number | Closing hymn |
    | Announcement #1 to #9 | An announcement | |
    | Every other row | Not used | |
 
+   Any row can be set to fill any of these, so a sheet laid out differently works too: pick what the row holds under **Fills** and type the part's name. An offering row fills the *Offering* part and a special music row the *Special music* part; if the schedule has no such part, Auto fill adds one (the offering after *Response to Prayer* or *Prayer*, special music just before the *Scripture reading*), so a template doesn't need them. To have them in every week's schedule anyway, open the template and add them with **Add offering** and **Add special music**, leaving their boxes empty. Special music is added only in a week whose row has a name in it. A library set up with 0.7 gets the *Offering designation* and *Special Music* rows filled in for it the first time, if they were left as Not used.
 5. Tick **Show Auto fill on each week's schedule**.
 
 The settings are kept in the library, so every computer that shares it uses the same. Each week, the volunteer guide's [SOP 2](VOLUNTEER-GUIDE.md#sop-2-prepare-the-schedule) uses **Auto fill**.
@@ -264,9 +270,10 @@ A new library starts with one template, **Sabbath**, with these parts: Welcome (
    - **Rename** to change its name (press Enter when done);
    - **↑** and **↓** to move it, or drag it to its new place;
    - **✕** to remove it.
-3. **Add part** adds a part to fill in each week, such as *Offering*. Type its name and press Enter.
+3. **Add part** adds a part to fill in each week, such as *Prayer*. Type its name and press Enter.
 4. **Add default slide** adds the default slide as a part.
-5. Click **Close** when it looks right. Changes are saved as you go.
+5. **Add sermon**, **Add offering** and **Add special music** add those parts with their boxes empty, to be typed or filled by Auto fill each week.
+6. Click **Close** when it looks right. Changes are saved as you go.
 
 Templates can also be renamed and copied from the list: **Rename** and **Copy** next to each template. Make one for each kind of service (for example a communion service or a special program).
 

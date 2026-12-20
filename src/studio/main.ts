@@ -45,13 +45,13 @@ const app = document.getElementById("app")!;
 const statusDot = h("span", { class: "dot" });
 const statusText = h("span", { class: "status-text" });
 const outputButton = h("button", { class: "btn", onclick: () => void toggleOutput() });
-// Background only: the default slide's background with no words or logo (Esc).
+// Background only: the default slide's background with no words or logo (B).
 // There is no black screen button.
 const backgroundButton = h(
   "button",
   {
     class: "btn",
-    title: "Show the default slide's background with no words or logo (Esc)",
+    title: "Show the default slide's background with no words or logo (B)",
     onclick: () => void ctx.control({ kind: "defaultBackground" }),
   },
   "Background only",
@@ -67,7 +67,7 @@ const clearButton = h(
 );
 const defaultButton = h(
   "button",
-  { class: "btn", title: "Send the default slide (D)", onclick: () => void ctx.goDefaultSlide() },
+  { class: "btn", title: "Send the default slide (Esc or D)", onclick: () => void ctx.goDefaultSlide() },
   "Default slide",
 );
 const tabBar = h("nav", { class: "tabs" });

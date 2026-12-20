@@ -168,6 +168,7 @@ pub fn run() {
             content::get_sermon_template,
             content::save_sermon_template,
             content::sermon_preview,
+            content::titled_preview,
             content::announcement_preview,
             freeform::list_freeform,
             freeform::get_freeform,

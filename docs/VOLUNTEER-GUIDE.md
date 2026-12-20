@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.7.1. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.8.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 | SOP | When |
 | --- | --- |
@@ -66,8 +66,8 @@ _Left: the default slide. Right: Background only, the same photo with no words o
 | Previous slide | Left arrow, Up arrow, Page Up |
 | Next / previous part of the service | Shift+Right / Shift+Left |
 | Go live with what you picked | Enter |
-| Default slide | D |
-| Background only | Esc |
+| Default slide | Esc or D |
+| Background only | B |
 | Clear text on or off | C |
 | Jump to verse 1 to 9 of the hymn on screen | 1 to 9 |
 | Find a hymn | Ctrl+F (⌘F on a Mac) |
@@ -75,7 +75,7 @@ _Left: the default slide. Right: Background only, the same photo with no words o
 
 **With the mouse:** click a part, a hymn or a slide to look at it. Double-click it to send it to the sanctuary screen. Each part of the order of service also has its own **Go live** button, which does the same with one click.
 
-There is no black screen button. Use **Background only** (Esc) instead.
+There is no black screen button. Use **Background only** (B) instead.
 
 ---
 
@@ -94,7 +94,7 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    ![The top of the Order of service panel with the date, the template and the Make schedule button](images/volunteer-guide/sop2-new-schedule.png)
 
    _Pick the date and the template, then click **Make schedule**._
-3. If **Auto fill** shows at the top of the Order of service panel (beside **Pack…** and **Close**), click it to fill the schedule from the church's bulletin sheet, using the sheet's column for the schedule's date. It fills the hymns, the Bible reading, the sermon title and speaker and the announcements. If a part already holds something, it asks each time whether to replace it. The message at the bottom of the window says what it filled and anything it couldn't, such as a hymn number that isn't in the hymnal (that part is left empty) or a row still empty in the sheet. Fill the rest as in the next step. Auto fill is set up in **Settings → Auto-compile** (see the install and setup guide).
+3. If **Auto fill** shows at the top of the Order of service panel (beside **Pack…** and **Close**), click it to fill the schedule from the church's bulletin sheet, using the sheet's column for the schedule's date. It fills the hymns, the Bible reading, the sermon title and speaker, the offering, the special music and the announcements. If the schedule has no *Offering* part, Auto fill adds one (after *Response to Prayer*), and in a week with special music it adds a *Special music* part (just before the *Scripture reading*) if there is none. If a part already holds something, it asks each time whether to replace it. The message at the bottom of the window says what it filled and anything it couldn't, such as a hymn number that isn't in the hymnal (that part is left empty) or a row still empty in the sheet. Fill the rest as in the next step. Auto fill is set up in **Settings → Auto-compile** (see the install and setup guide).
 
    ![The studio window after Auto fill, with filled parts and a message at the bottom](images/volunteer-guide/sop2-auto-fill.png)
 
@@ -109,6 +109,8 @@ Do this during the week, at home or at church. Allow 15 to 30 minutes.
    - **Add picked item** adds the item you picked to the end.
    - **Add default slide** adds the default slide to the end.
    - **Add sermon** adds a *Sermon* part with **Title** and **Speaker** boxes under it. Type the sermon title and the speaker's name; each is saved when you press Enter or click away. The slide's look is set in **Settings → Slide template formats → Slide styles → Sermon**.
+   - **Add offering** adds an *Offering* part with a **For** box under it. Type what the offering is for, such as *Local Church Budget*, and press Enter. The slide shows **Offering** and those words on the default slide, placed as **Settings → Slide template formats → Slide styles → Offering** says; left empty, it shows **Offering** alone.
+   - **Add special music** adds a *Special music* part with a **Performer** box under it. Type who is singing or playing and press Enter. The slide shows **Special Music** and the name, placed as **Settings → Slide template formats → Slide styles → Special music** says; left empty, it shows **Special Music** alone.
    - **Add part** adds an empty part; type its name and press Enter.
    - Dragging an item onto the gap between two parts puts it there.
 
@@ -180,9 +182,9 @@ _**Rename** and **Delete** are next to each schedule in the list._
 
    _**Live** is what the sanctuary screen shows now, and **Next** is what comes after it._
 4. Use these when needed:
-   - **Esc** (Background only) for prayer, or whenever the words should go away.
+   - **B** (Background only) for prayer, or whenever the words should go away.
    - **C** (Clear text) to take the words off but keep the background; press C again to bring them back.
-   - **D** (Default slide) between parts, or whenever you are unsure.
+   - **Esc** or **D** (Default slide) between parts, or whenever you are unsure. Esc works even while you are typing in a search box.
    - **1** to **9** to jump to a verse when the song leader skips or repeats one.
    - **Shift+Right** / **Shift+Left** to jump to the next or previous part.
 5. **If the order changes** (a different hymn, an extra reading): find the item (Ctrl+F for a hymn, Ctrl+L for a Bible passage), click it, then press **Enter** or double-click it to put it straight on the screen. You don't have to change the schedule first.
@@ -431,7 +433,7 @@ The remote control lets someone else, such as the speaker, move the slides from 
 4. Give the phone to the speaker and show them:
    - **Next ▶** and **◀ Previous** move the slides;
    - **Background only** and **Default slide** do the same as on the computer;
-   - tapping a part of the **Order of service** goes to it.
+   - tapping a part of the **Order of service** goes to it. On a phone, or a tablet held upright, it is further down; on a tablet on its side it is on the left, as in the studio window, with the slides and buttons on the right.
 
    ![Three phone screens: the PIN page, the remote with the slide on the screen and its buttons, and the order of service further down](images/volunteer-guide/sop7-phone-remote.png)
 
@@ -592,7 +594,7 @@ When the church reports its song use to CCLI:
 
 ## SOP 11. When something goes wrong
 
-**First, press D.** The default slide goes up and the congregation sees nothing wrong while you sort it out.
+**First, press Esc** (or D). The default slide goes up and the congregation sees nothing wrong while you sort it out.
 
 | What you see | What to do |
 | --- | --- |
@@ -600,7 +602,7 @@ When the church reports its song use to CCLI:
 | Toolbar says *Sanctuary display not connected* or *disconnected* | Check the cable and that the projector is on. The output comes back by itself when the screen is plugged in again. |
 | Toolbar says *Sanctuary output is waiting (is the studio window on the sanctuary display?)* | Drag the RemnantScreens window back onto the computer's own screen. |
 | The sanctuary screen shows the same picture as the computer | The screens are mirrored. Set them to extended: see [step 5 of the setup guide](INSTALL-AND-SETUP.md#5-connect-the-sanctuary-screen). |
-| The slide is cut off at the edges | **Settings → Sanctuary screen → Show test picture**, then fix the projector's or TV's picture size. Press D afterwards. |
+| The slide is cut off at the edges | **Settings → Sanctuary screen → Show test picture**, then fix the projector's or TV's picture size. Press Esc afterwards. |
 | The keys or clicker do nothing | Click once on the studio window so it is in front, and click outside any text box. |
 | A hymn isn't in the Hymns tab | Check the number. If it is not in the hymnal files, add it as a song (SOP 4). |
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |

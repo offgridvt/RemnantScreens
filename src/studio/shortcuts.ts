@@ -10,8 +10,8 @@
 // | Next item in the schedule            | Shift+Right                            |
 // | Previous item in the schedule        | Shift+Left                             |
 // | Go live with the selected item       | Enter                                  |
-// | Default slide                        | D                                      |
-// | Default slide's background only      | Esc (also while typing in a search)    |
+// | Default slide                        | Esc (also while typing in a search), D |
+// | Default slide's background only      | B                                      |
 // | Clear text, keep background (toggle) | C                                      |
 // | Jump to verse 1–9 of the live song   | 1–9                                    |
 // | Find a hymn / look up a passage      | Ctrl/Cmd+F / Ctrl/Cmd+L (studio only)  |
@@ -28,14 +28,15 @@ export interface ShortcutHandlers {
 
 export function installShortcuts(handlers: ShortcutHandlers) {
   window.addEventListener("keydown", (e) => {
-    // Esc clears the screen to the default slide's background.
-    // It works even while typing in a search box, so the operator can always
-    // reach it, but not while renaming, where Esc cancels the rename.
+    // Esc goes back to the default slide (0.8.0; it showed Background only
+    // before). It works even while typing in a search box, so the operator
+    // can always reach it, but not while renaming, where Esc cancels the
+    // rename. Dialogs and pickers keep Esc for themselves.
     if (e.key === "Escape" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
       const target = e.target as HTMLElement | null;
       if (target?.classList?.contains("rename") || target instanceof HTMLTextAreaElement || target?.isContentEditable) return;
       e.preventDefault();
-      void ctx.control({ kind: "defaultBackground" });
+      void ctx.goDefaultSlide();
       return;
     }
     const mod = e.metaKey || e.ctrlKey;
@@ -82,6 +83,9 @@ export function installShortcuts(handlers: ShortcutHandlers) {
     if (key === "d") {
       e.preventDefault();
       void ctx.goDefaultSlide();
+    } else if (key === "b") {
+      e.preventDefault();
+      void ctx.control({ kind: "defaultBackground" });
     } else if (key === "c") {
       e.preventDefault();
       void ctx.control({ kind: "clear", on: !ctx.live?.clear });
