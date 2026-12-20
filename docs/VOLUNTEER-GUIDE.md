@@ -594,7 +594,7 @@ When the church reports its song use to CCLI:
 
 ## SOP 11. When something goes wrong
 
-**First, press D.** The default slide goes up and the congregation sees nothing wrong while you sort it out.
+**First, press Esc** (or D). The default slide goes up and the congregation sees nothing wrong while you sort it out.
 
 | What you see | What to do |
 | --- | --- |
@@ -602,7 +602,7 @@ When the church reports its song use to CCLI:
 | Toolbar says *Sanctuary display not connected* or *disconnected* | Check the cable and that the projector is on. The output comes back by itself when the screen is plugged in again. |
 | Toolbar says *Sanctuary output is waiting (is the studio window on the sanctuary display?)* | Drag the RemnantScreens window back onto the computer's own screen. |
 | The sanctuary screen shows the same picture as the computer | The screens are mirrored. Set them to extended: see [step 5 of the setup guide](INSTALL-AND-SETUP.md#5-connect-the-sanctuary-screen). |
-| The slide is cut off at the edges | **Settings → Sanctuary screen → Show test picture**, then fix the projector's or TV's picture size. Press D afterwards. |
+| The slide is cut off at the edges | **Settings → Sanctuary screen → Show test picture**, then fix the projector's or TV's picture size. Press Esc afterwards. |
 | The keys or clicker do nothing | Click once on the studio window so it is in front, and click outside any text box. |
 | A hymn isn't in the Hymns tab | Check the number. If it is not in the hymnal files, add it as a song (SOP 4). |
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |

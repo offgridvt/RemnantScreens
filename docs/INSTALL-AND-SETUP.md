@@ -207,6 +207,8 @@ The remote control lets someone at the front, such as the speaker, move the slid
 5. On the phone, open the camera and point it at the code from **Show QR code**, then open the link. The remote page opens and signs in, with no PIN to type. Or type the address into the phone's web browser and enter the PIN, then tap **Connect**.
 6. Tap **Next ▶** on the phone. The sanctuary screen moves on.
 
+On a phone, or a tablet held upright, the order of service is further down the page. On a tablet on its side, such as an iPad, it is on the left, as in the studio window, with the slides and buttons on the right.
+
 Save the phone's page as a bookmark or to the home screen for next week. The address stays the same unless the computer's network address changes. **Save QR code picture…** saves the code as a picture to print or keep.
 
 Keep the PIN within the team. **New PIN** makes a new one and signs out every phone. Phones that know the PIN can only move through the service; they can't change the library.

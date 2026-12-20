@@ -10,7 +10,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## 0.8.0 - 2026-12-19
 
-Offering and special music slides, filled from the bulletin sheet.
+Offering and special music slides, filled from the bulletin sheet and each with its own format in Settings. Esc now goes back to the default slide, and on a tablet on its side the remote shows the order of service on the left.
 
 ### Added
 
@@ -23,6 +23,7 @@ Offering and special music slides, filled from the bulletin sheet.
 
 - **Esc goes back to the default slide, and B shows Background only.** Esc is the quickest key to reach, so it now does what D does (D still works), even while typing in a search box. Background only, which was on Esc, moved to B. C still clears the text. The volunteer guide and the shortcuts page say so.
 - **The remote's order of service is on the left on a tablet on its side**, as in the studio window, with the slides and buttons on the right. A tablet or phone held upright shows one column as before.
+- **The guides cover all of this.** The [volunteer guide](docs/VOLUNTEER-GUIDE.md), the [install and setup guide](docs/INSTALL-AND-SETUP.md) and the [shortcuts](docs/SHORTCUTS.md) describe the new parts, their formats and Auto fill rows, the new keys and the remote on a tablet.
 - **Volunteer guide pictures show picked items in blue.** The 26 pictures that showed a picked part, row, card, tab or Settings page in the old gold now show it in 0.7.1's blue, as the app does. Live parts and the gold main buttons stay gold. The app itself is unchanged.
 
 ## 0.7.1 - 2026-12-17
