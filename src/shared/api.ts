@@ -811,6 +811,24 @@ export interface YoutubeState {
   duration: number;
   playing: boolean;
   ended: boolean;
+  /** The operator's last press, which the player keeps to until the next
+   * one, even while YouTube is still catching up (an ad, loading). */
+  wanted: "play" | "pause" | null;
+}
+
+/** A YouTube player page's report, read from a window message; null if the
+ * message isn't one. */
+export function youtubeStateOf(data: unknown): YoutubeState | null {
+  const d = data as Partial<YoutubeState> & { remnant?: string };
+  if (!d || typeof d !== "object" || d.remnant !== "youtube-state") return null;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  return {
+    time: num(d.time),
+    duration: num(d.duration),
+    playing: d.playing === true,
+    ended: d.ended === true,
+    wanted: d.wanted === "play" || d.wanted === "pause" ? d.wanted : null,
+  };
 }
 
 /** Sent to both windows when the operator uses the video controls. */
