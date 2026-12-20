@@ -161,6 +161,12 @@ Copyright © 2026 RemnantScreens contributors. RemnantScreens comes with no warr
 
 RemnantScreens is an independent project and is not affiliated with or endorsed by any church or church organization. Church names, logos and hymnals belong to their owners, and none ship with the app.
 
+## Credits
+
+RemnantScreens is built with [Tauri](https://tauri.app), [pdf.js](https://mozilla.github.io/pdf.js/), [rustls](https://github.com/rustls/rustls), the [Sentry](https://sentry.io) Rust SDK and about 300 other open-source libraries, mostly under the MIT license or the Apache License 2.0. Its Bible is the King James Version from the [CrossWire Bible Society](https://gitlab.com/crosswire-bible-society/kjv). Thank you to everyone who made them.
+
+[NOTICE.md](NOTICE.md) lists the main parts and their licenses, and [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) has the full license text of every library. The app shows both in **Settings → Help and updates → Licenses and credits**.
+
 ## For developers
 
 Building from source, how the code fits together, where the work stands and what comes next are in [DEVELOPING.md](DEVELOPING.md).

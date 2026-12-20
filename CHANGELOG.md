@@ -18,6 +18,8 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ### Added
 
+- **Licenses and credits in the app.** **Settings → Help and updates** has a new **Licenses and credits** part that shows RemnantScreens' own license (the GNU GPL v3) and the license notices of the outside software it is built from: Tauri, pdf.js and about 300 other libraries, and the KJV from the CrossWire Bible Society. The two files are also installed beside the app (in the Mac app's Resources folder, and beside the program on Windows and Linux). The notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), made from the project's library list by [tools/licenses](tools/licenses/README.md); CI checks that it is up to date.
+- **Credits on the README and a NOTICE file.** The README has a Credits section, and [NOTICE.md](NOTICE.md) gives the copyright, the license and a table of the main libraries and built-in content with their licenses.
 - **How to make hymn files.** The install and setup guide has a new section, [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files), with the file name, the title, credit lines, verse and refrain headings, saving as plain text and fixing files listed under Files to check. The README links to it under "Your hymnal and songs".
 - **A "Start here" line on the README.** Near the top of the front page: what a computer needs to run RemnantScreens and a link to the install and setup guide.
 - **Questions go to Discussions.** The repository's Discussions are on, and choosing **Ask a question** on the new issue page, the README and the wiki's Home page now open its Q&A category. Problems and ideas are still issues.

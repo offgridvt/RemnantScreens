@@ -378,6 +378,7 @@ export function settingsTab(): HTMLElement {
             "When the app crashes, a report goes to the RemnantScreens developers through Sentry: the app's version, the system (such as macOS 27 on Apple silicon) and where in the app's code it happened. A crash message that names a file is left out, and no songs, schedules, announcements or names are sent.",
           ),
         ),
+      licensesSection(),
       h(
         "section",
         {},
@@ -440,4 +441,46 @@ export function settingsTab(): HTMLElement {
   };
   show(page);
   return h("div", { class: "settings" }, menu, content);
+}
+
+/**
+ * Licenses and credits: RemnantScreens' own license (GPL v3) and the
+ * notices of the outside software it is built from. Both files are bundled
+ * into the app, and each is loaded only when its part is opened.
+ */
+function licensesSection(): HTMLElement {
+  const part = (title: string, load: () => Promise<{ default: string }>) => {
+    const body = h("pre", { class: "license-text" }, "Loading…");
+    let loaded = false;
+    return h(
+      "details",
+      {
+        class: "license-part",
+        ontoggle: async (e: Event) => {
+          if (loaded || !(e.target as HTMLDetailsElement).open) return;
+          loaded = true;
+          try {
+            body.textContent = (await load()).default;
+          } catch {
+            loaded = false;
+            body.textContent = "This text couldn't be loaded. Close this part and open it again to retry.";
+          }
+        },
+      },
+      h("summary", {}, title),
+      body,
+    );
+  };
+  return h(
+    "section",
+    {},
+    h("h3", {}, "Licenses and credits"),
+    h(
+      "p",
+      { class: "hint" },
+      "RemnantScreens is free software under the GNU General Public License, version 3. It is built with Tauri, pdf.js and other open-source libraries, and its Bible is the King James Version from the CrossWire Bible Society. Their licenses and notices are below.",
+    ),
+    part("RemnantScreens license (GNU GPL v3)", () => import("../../LICENSE?raw")),
+    part("Third-party notices", () => import("../../THIRD-PARTY-NOTICES.txt?raw")),
+  );
 }

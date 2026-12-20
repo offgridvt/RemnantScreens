@@ -540,6 +540,27 @@ input {
   color: var(--muted);
 }
 
+/* Settings > Help and updates > Licenses and credits. */
+.license-part {
+  margin: 6px 0;
+}
+.license-part summary {
+  cursor: pointer;
+}
+.license-text {
+  max-height: 320px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
 .size-warning {
   color: var(--warn);
   font-weight: 600;
