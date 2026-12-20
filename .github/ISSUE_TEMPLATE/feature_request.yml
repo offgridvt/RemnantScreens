@@ -1,6 +1,6 @@
 name: Suggest an idea
 description: Something RemnantScreens should do, or do differently.
-labels: ["idea"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: idea

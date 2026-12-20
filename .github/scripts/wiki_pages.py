@@ -41,7 +41,8 @@ GUIDES = {
 FEATURES = ("Features", "Features", "What RemnantScreens does, with pictures.")
 FEATURES_END = "<!-- The wiki's Features page is the README down to this line. -->"
 
-# Other guides linked from Home: (title, path in the repository, what it is for)
+# Other guides linked from Home and the sidebar: (title, path in the repository,
+# what it is for). They link to the raw file, so one click downloads it.
 FILES = [
     (
         "Volunteer quick start",
@@ -66,7 +67,8 @@ def rewrite(text: str, source: str, repo: str) -> str:
         name = posixpath.basename(resolved)
         if resolved.startswith("docs/") and name in GUIDES:
             return f"{label}({GUIDES[name][0]}{anchor})"
-        kind = "raw" if label.startswith("!") else "blob"
+        # Pictures and PDFs link to the raw file, so a PDF downloads in one click.
+        kind = "raw" if label.startswith("!") or name.lower().endswith(".pdf") else "blob"
         return f"{label}(https://github.com/{repo}/{kind}/main/{resolved}{anchor})"
 
     return LINK.sub(fix, text)
@@ -100,7 +102,7 @@ def home(repo: str) -> str:
         [f"- **[{title}]({wiki})**: {what}"]
         + [f"- **[{title}]({wiki})**: {what}" for wiki, title, what in GUIDES.values()]
         + [
-            f"- **[{title}](https://github.com/{repo}/blob/main/{path})**: {what}"
+            f"- **[{title}](https://github.com/{repo}/raw/main/{path})**: {what}"
             for title, path, what in FILES
         ]
     )
@@ -126,7 +128,7 @@ def sidebar(repo: str) -> str:
     items = "\n".join(
         [f"- [{FEATURES[1]}]({FEATURES[0]})"]
         + [f"- [{title}]({wiki})" for wiki, title, _ in GUIDES.values()]
-        + [f"- [{title}](https://github.com/{repo}/blob/main/{path})" for title, path, _ in FILES]
+        + [f"- [{title}](https://github.com/{repo}/raw/main/{path})" for title, path, _ in FILES]
     )
     return f"""**[Home](Home)**
 

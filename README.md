@@ -8,6 +8,8 @@ _What the congregation sees: one clean slide, here the first verse of a hymn ove
 
 **[Download the newest version](https://github.com/offgridvt/RemnantScreens/releases/latest)** for Mac or Windows. No GitHub account is needed.
 
+**Start here:** you need a Mac with macOS 11 (Big Sur) or newer, Apple silicon or Intel, or a Windows 10 or Windows 11 PC, with a projector or TV connected as a second screen. The [install and setup guide](docs/INSTALL-AND-SETUP.md) takes you from the download to your first service.
+
 ## At a glance
 
 | | |
@@ -96,7 +98,7 @@ _The remote on a phone: what is on the screen, Previous and Next, and the order 
 ## Made for volunteers
 
 - **Easy to learn.** A new volunteer who watched one service found it intuitive.
-- **Step-by-step guides with pictures**: the [Volunteer guide](docs/VOLUNTEER-GUIDE.md) for each week, a printable [quick start](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) to keep beside the computer, the [install and setup guide](docs/INSTALL-AND-SETUP.md) and the [keyboard shortcuts](docs/SHORTCUTS.md). **Settings → Help and updates → User guides** opens them.
+- **Step-by-step guides with pictures**: the [Volunteer guide](docs/VOLUNTEER-GUIDE.md) for each week, a printable [quick start](https://github.com/offgridvt/RemnantScreens/raw/main/docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) to keep beside the computer, the [install and setup guide](docs/INSTALL-AND-SETUP.md) and the [keyboard shortcuts](docs/SHORTCUTS.md). **Settings → Help and updates → User guides** opens them.
 - **Updates when you want them.** The app checks for a newer version and asks before doing anything.
 - **Private by default.** Crash reports are off unless the operator says yes, and they leave out the computer's name, user details and file names.
 
@@ -123,7 +125,7 @@ You only do this once for each version. Then follow [Installing and setting up R
 | --- | --- |
 | [Installing and setting up](docs/INSTALL-AND-SETUP.md) | From the download to a computer ready for its first service |
 | [Volunteer guide](docs/VOLUNTEER-GUIDE.md) | Step-by-step procedures for preparing and running a service each week |
-| [Volunteer quick start](docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) | Four pages to print and keep beside the studio computer |
+| [Volunteer quick start](https://github.com/offgridvt/RemnantScreens/raw/main/docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) | Four pages to print and keep beside the studio computer |
 | [Keyboard shortcuts](docs/SHORTCUTS.md) | The keys and clicker buttons that move the slides |
 | [What changed in each version](CHANGELOG.md) | Every release, newest first |
 
