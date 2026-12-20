@@ -72,7 +72,7 @@ _Type the announcements, and the app lays them out on slides, with a picture or 
 
 - **Typed announcements.** Type each one in a box, with bold, italic and bullets. The app fits as many as it can on each slide, in order, and splits one that is too long.
 - **Pictures and QR codes** beside an announcement, or a picture on a slide of its own.
-- **Freeform slides** for anything else: text, pictures, shapes and YouTube videos on a page, dragged into place.
+- **Freeform slides** for anything else: text, pictures, shapes and YouTube videos on a page, dragged into place. **Undo** puts back the last 5 changes, here and in the slide formats in Settings, so a box moved by accident goes straight back.
 - **A guest speaker's slides** as a **PDF** (a PowerPoint or Keynote talk saved as a PDF), one slide per page.
 - **Videos and YouTube** on the sanctuary screen, with play, pause, restart, volume and a slider to jump to any spot. YouTube videos can show their closed captions.
 - **A welcome slide** with the season's photo, the church's logo, name and wording, in the church's own fonts.
