@@ -2,9 +2,7 @@
 
 The shortcuts work only while the studio window is in front, so typing in another app never changes the sanctuary screen. They are also ignored while typing in a text box (for example the hymn search), except Esc, Ctrl/Cmd+F and Ctrl/Cmd+L. Esc is ignored only while renaming something (where it cancels the rename) and in the announcement boxes.
 
-There is no black screen button or key (the maintainer's choice, 2026-12-13); B shows the default slide's background instead. Since 0.8.0 Esc goes back to the default slide, like D, and Background only moved to B (the maintainer's choice, 2026-12-19).
-
-The table is also in `src/studio/shortcuts.ts`. Keep the two the same.
+There is no black screen key. B shows the default slide's background with no words or logo instead.
 
 | Action | Keys |
 | --- | --- |

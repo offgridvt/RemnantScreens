@@ -2,7 +2,7 @@
   "name": "remnantscreens",
   "private": true,
   "version": "0.8.0",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "description": "Presentation software for church services",
   "type": "module",
   "scripts": {

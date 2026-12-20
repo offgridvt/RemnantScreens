@@ -38,6 +38,13 @@ Version 0.8.0 (beta) is the newest release on the [Releases page](https://github
 
 Version 0.8.0 adds an offering slide and a special music slide, each with its own format in Settings and filled by Auto fill from the bulletin sheet; puts the remote control's order of service on the left on a tablet on its side; and makes Esc send the default slide, with Background only on B. Version 0.7.1 marks what the operator picks in blue, so gold means only live. Version 0.7.0 added typed announcements laid out by the app, a sermon slide, Auto fill of a week's schedule from the church's bulletin sheet, and YouTube controls under the Live screen. Version 0.6.0 let a freeform or announcement page be built on the default slide and added a fade for the season's photo; 0.5.x added the Bible browser and speed fixes, and 0.4.x added packs and the night blue and dawn gold look. Everything is in [CHANGELOG.md](CHANGELOG.md), and the details are in [docs/STATUS.md](docs/STATUS.md).
 
+## Keyboard shortcuts
+
+The shortcuts table in [docs/SHORTCUTS.md](docs/SHORTCUTS.md) is also in `src/studio/shortcuts.ts`. Keep the two the same. SHORTCUTS.md is copied to the wiki's Keyboard Shortcuts page for volunteers, so notes for developers go here, not there.
+
+- There is no black screen button or key (the maintainer's choice, 2026-12-13); B shows the default slide's background instead.
+- Since 0.8.0, Esc goes back to the default slide, like D, and Background only moved from Esc to B (the maintainer's choice, 2026-12-19).
+
 ## Next steps
 
 1. **Try the guides.** Follow [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) on a Mac and a Windows PC from the Releases page, and have a volunteer new to the app run a practice service with [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md). Fix any step that doesn't match the app, and keep both guides current when a button changes.

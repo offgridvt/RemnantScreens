@@ -354,3 +354,9 @@ Choices made while building: the maintainer asked for an Offering part after Res
 **Decision:** the maintainer asked for Esc to send the default slide ("Esc is a more intuitive quick keystroke to get back to the default slide"), with D still doing the same and C still clearing the text, and chose B for Background only, which had been on Esc since 2026-12-13 (see that entry). Esc keeps its old reach: it works while typing in a search box, but not while renaming or in a multi-line or announcement box, and dialogs, pickers and drags still take Esc for themselves. B follows the other letter keys and is ignored while typing.
 
 **Why:** a volunteer reaching for a key in a hurry reaches for Esc, and the safe place to go back to is the default slide; Background only is used less often, for prayer, and B names it.
+
+## 2026-12-20: The license changes from MIT to the GNU GPL v3
+
+**Decision:** from the version after 0.8.0, RemnantScreens is released under the GNU General Public License, version 3 only (`LICENSE`, SPDX `GPL-3.0-only` in `Cargo.toml` and `package.json`), still copyright "RemnantScreens contributors". Releases up to 0.8.0 were MIT and copies of them keep that license. This replaces the MIT decision of 2026-12-13.
+
+**Why:** the maintainer didn't want the MIT license's freedom for anyone to make a closed, paid product from the app. Under the GPL v3, anyone who shares or sells a changed version must share its source under the same terms. The libraries the app uses are under permissive licenses (mostly MIT or Apache 2.0, a few BSD, ISC, Zlib, Unicode or MPL 2.0), all of which can be used in a GPL v3 app.

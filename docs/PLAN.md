@@ -371,7 +371,7 @@ This keeps any agent (Claude Code, Grok, or others) working the same way, and le
 
 ## Name, licensing and trademarks
 
-The name is RemnantScreens. Leaving hymns out of the app settles the hymn copyright question; the code is open source under the MIT license.
+The name is RemnantScreens. Leaving hymns out of the app settles the hymn copyright question; the code is open source (MIT at first, the GNU GPL v3 from 2026-12-20).
 
 ### Name check (December 12, 2026)
 
@@ -393,7 +393,7 @@ The name is RemnantScreens. Leaving hymns out of the app settles the hymn copyri
 
 ### Open-source license
 
-MIT, chosen on 2026-12-13 (see [LICENSE](../LICENSE)). It lets anyone reuse the code, including in paid products.
+The GNU GPL v3, chosen on 2026-12-20 (see [LICENSE](../LICENSE) and DECISIONS.md). It replaced MIT, chosen on 2026-12-13, which let anyone reuse the code, including in closed, paid products. Versions up to 0.8.0 were MIT.
 
 Sources: [The Remnant in the App Store](https://apps.apple.com/us/app/id1501899281).
 
@@ -446,7 +446,7 @@ The phase names ("Version 1", "Version 1.1") are names for groups of work, not v
    - Public build without church logo
    - Setup guide for other churches
 
-   *Gate: open-source license chosen (done: MIT).*
+   *Gate: open-source license chosen (done: MIT, then the GPL v3 from 2026-12-20).*
 4. **Later versions** (after 1.1)
    - Presenter display (third screen)
    - Video default background
@@ -486,7 +486,7 @@ Version 1 is everything a normal Sabbath needs; the iPad remote and Pack wait fo
 None of these blocks starting v1 for the maintainer's own church; the name question matters before giving the app to other churches.
 
 - [ ] **CCLI partnership:** apply to CCLI to become a reporting partner, so usage reports could be sent automatically later?
-- [x] **Open-source license:** MIT (2026-12-13).
+- [x] **Open-source license:** MIT (2026-12-13), changed to the GNU GPL v3 (2026-12-20).
 - [ ] **Name:** check trademarks and whether remnantscreens.org or .com is free.
 - [ ] **Hymnal source files:** confirm the full set of hymn files, and whether any hymns have extra parts (for example a second refrain or a descant), and whether they include author and copyright details or those will be typed in.
 - [x] **Title slide:** no separate title slide; the hymn's name is at the top of its first slide, and Settings can turn it off.

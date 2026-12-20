@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Make the GitHub wiki's pages from the guides in docs/.
+"""Make the GitHub wiki's pages from the guides in docs/ and the README.
 
-The docs folder is the source; the wiki is a copy, rewritten so that links
-between the guides lead to wiki pages and other links lead to the
-repository. Run by .github/workflows/wiki.yml on every change to main:
+The docs folder and the README are the source; the wiki is a copy, rewritten
+so that links between the guides lead to wiki pages and other links lead to
+the repository. The Features page is the README's features part: from its
+top down to the FEATURES_END line. Run by .github/workflows/wiki.yml on every
+change to main:
 
     python3 .github/scripts/wiki_pages.py <repo root> <wiki folder> <owner/repo>
 
@@ -34,6 +36,19 @@ GUIDES = {
         "The keys and clicker buttons that move the slides.",
     ),
 }
+
+# The Features page: the README down to this line.
+FEATURES = ("Features", "Features", "What RemnantScreens does, with pictures.")
+FEATURES_END = "<!-- The wiki's Features page is the README down to this line. -->"
+
+# Other guides linked from Home: (title, path in the repository, what it is for)
+FILES = [
+    (
+        "Volunteer quick start",
+        "docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf",
+        "Four pages to print and keep beside the studio computer (PDF).",
+    ),
+]
 
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 
@@ -72,9 +87,22 @@ def page(text: str, source: str, repo: str) -> str:
     return rewrite("\n".join(lines), source, repo).rstrip() + "\n\n---\n\n" + note + "\n"
 
 
+def features(readme: str, repo: str) -> str:
+    """The README's features part, as the wiki's Features page."""
+    if FEATURES_END not in readme:
+        sys.exit(f"README.md has no line {FEATURES_END!r} to end the Features page")
+    return page(readme.split(FEATURES_END)[0], "README.md", repo)
+
+
 def home(repo: str) -> str:
+    wiki, title, what = FEATURES
     items = "\n".join(
-        f"- **[{title}]({wiki})**: {what}" for wiki, title, what in GUIDES.values()
+        [f"- **[{title}]({wiki})**: {what}"]
+        + [f"- **[{title}]({wiki})**: {what}" for wiki, title, what in GUIDES.values()]
+        + [
+            f"- **[{title}](https://github.com/{repo}/blob/main/{path})**: {what}"
+            for title, path, what in FILES
+        ]
     )
     return f"""Free, open-source presentation software for church services, for a Mac or a Windows PC with two screens.
 
@@ -90,12 +118,16 @@ def home(repo: str) -> str:
 - [What changed in each version](https://github.com/{repo}/blob/main/CHANGELOG.md)
 - [The code and the rest of the documentation](https://github.com/{repo})
 
-*These pages are copied from the `docs` folder of the repository each time a guide changes.*
+*These pages are copied from the `docs` folder and the README of the repository each time they change.*
 """
 
 
 def sidebar(repo: str) -> str:
-    items = "\n".join(f"- [{title}]({wiki})" for wiki, title, _ in GUIDES.values())
+    items = "\n".join(
+        [f"- [{FEATURES[1]}]({FEATURES[0]})"]
+        + [f"- [{title}]({wiki})" for wiki, title, _ in GUIDES.values()]
+        + [f"- [{title}](https://github.com/{repo}/blob/main/{path})" for title, path, _ in FILES]
+    )
     return f"""**[Home](Home)**
 
 {items}
@@ -110,6 +142,8 @@ def main() -> None:
         source = f"docs/{name}"
         text = (root / source).read_text(encoding="utf-8")
         (wiki / f"{wiki_name}.md").write_text(page(text, source, repo), encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    (wiki / f"{FEATURES[0]}.md").write_text(features(readme, repo), encoding="utf-8")
     (wiki / "Home.md").write_text(home(repo), encoding="utf-8")
     (wiki / "_Sidebar.md").write_text(sidebar(repo), encoding="utf-8")
 
