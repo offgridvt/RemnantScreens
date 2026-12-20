@@ -1,0 +1,28 @@
+name: Ask a question
+description: Not sure how to do something in RemnantScreens? Ask here.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [install and setup guide](https://github.com/offgridvt/RemnantScreens/wiki/Install-and-Setup) and the [volunteer guide](https://github.com/offgridvt/RemnantScreens/wiki/Volunteer-Guide) may already have the answer. Please don't paste song lyrics, announcements or other church content here; a short description is enough.
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+      description: What are you trying to do, and where did you get stuck?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: RemnantScreens version
+      description: Shown at the bottom of the Setup tab.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computer
+      options:
+        - Mac
+        - Windows
+        - Linux

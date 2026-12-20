@@ -11,11 +11,17 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 ### Changed
 
 - **RemnantScreens is now under the GNU GPL v3.** From the next version, the license is the [GNU General Public License, version 3](LICENSE) in place of MIT. It is still free for any church to use, copy, share and change, and anyone who shares or sells a changed version must share its source code under the same license. Versions up to 0.8.0 were released under the MIT license, and copies of them keep it. The license in the app's package details changed to match.
+- **The quick start guide downloads in one click.** Its links in the README, the volunteer guide and on the wiki (Home page, sidebar and the copied pages) now open the PDF file itself instead of GitHub's preview page.
+- **Fixed a broken link in the volunteer guide.** In SOP 11's troubleshooting table, "A pack won't open and says it needs a newer version" now leads to section 18 of the install and setup guide, Updating to a new version.
+- **Ideas get the enhancement label.** The "Suggest an idea" issue form now uses GitHub's built-in `enhancement` label.
 - **The Keyboard Shortcuts page is for volunteers only.** Notes for developers moved from [docs/SHORTCUTS.md](docs/SHORTCUTS.md) (and so the wiki page) to [DEVELOPING.md](DEVELOPING.md).
 
 ### Added
 
 - **How to make hymn files.** The install and setup guide has a new section, [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files), with the file name, the title, credit lines, verse and refrain headings, saving as plain text and fixing files listed under Files to check. The README links to it under "Your hymnal and songs".
+- **A "Start here" line on the README.** Near the top of the front page: what a computer needs to run RemnantScreens and a link to the install and setup guide.
+- **An "Ask a question" issue form**, beside "Report a problem" and "Suggest an idea", with links to the guides.
+- **Making hymn files in the install guide's contents.** The list at the top of the guide now links the section.
 - **A Features page and the quick start guide on the wiki.** The wiki now has a Features page, copied from the README's features part each time it changes, and its Home page and sidebar link the Features page and the printable quick start guide.
 
 - **An About section on the README.** The front page now tells why RemnantScreens was made: Keynote and the other options fell short for a church media team, so it was built with AI's help, tested by others on the team, and ran its first live Sabbath service in December 2026. It thanks the people who tried it and gave feedback, and says to open a GitHub issue with questions, problems or ideas. The app itself is unchanged.

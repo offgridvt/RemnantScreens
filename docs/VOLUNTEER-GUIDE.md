@@ -4,7 +4,7 @@ Step-by-step procedures (SOPs) for the people who prepare and run the slides eac
 
 It is written for version 0.8.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
-**To print:** the [volunteer quick start guide](quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) (a PDF of 4 pages) sums up each SOP, to print and keep beside the studio computer. Its QR codes open the matching sections of this guide on a phone.
+**To print:** the [volunteer quick start guide](https://github.com/offgridvt/RemnantScreens/raw/main/docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) (a PDF of 4 pages) sums up each SOP, to print and keep beside the studio computer. Its QR codes open the matching sections of this guide on a phone.
 
 | SOP | When |
 | --- | --- |
@@ -613,7 +613,7 @@ When the church reports its song use to CCLI:
 | The words are too small or the wrong color | **Settings → Slide template formats → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
-| A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#17-updating-to-a-new-version)). |
+| A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#18-updating-to-a-new-version)). |
 | A freeform or announcement page says *The picture … is missing* | The picture was deleted from the Media tab or the library. Click **Choose another…** on the page and pick a picture from the Media tab or the computer. |
 | A pack opened but a picture or song is missing | The computer that made it couldn't find that file; the status bar named it when the pack was made. Pack the service again on that computer after fixing it. |
 

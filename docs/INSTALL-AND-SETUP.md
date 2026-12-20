@@ -16,6 +16,7 @@ Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the s
 6. [Open RemnantScreens for the first time](#6-open-remnantscreens-for-the-first-time)
 7. [Choose the library folder](#7-choose-the-library-folder)
 8. [Church name, CCLI number and hymnal](#8-church-name-ccli-number-and-hymnal)
+   - [Making hymn files](#making-hymn-files)
 9. [Choose the sanctuary screen](#9-choose-the-sanctuary-screen)
 10. [The look of the slides](#10-the-look-of-the-slides)
 11. [Readings look-up page](#11-readings-look-up-page)
