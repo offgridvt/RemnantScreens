@@ -8,6 +8,10 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+### Added
+
+- **Undo in the slide editors.** The freeform editor (freeform slides, the announcement pages and the freeform sermon template) and Settings → Slide template formats each have an **↶ Undo** button that puts back the last change, up to the last 5, so a logo or text box moved by accident can go back where it was. It undoes moves, resizes, text and style changes, and adding or deleting a box, and saves at once. Each editor keeps its own list, emptied when it is closed (Done, or leaving the page). Ctrl+Z (Cmd+Z on a Mac) does the same, except while typing in a text box, where it undoes the typing as usual. In the freeform editor a whole drag, or a run of typing in one text box, is one step. In Slide template formats the button stays at the top of the page as it scrolls.
+
 ## 0.8.2 - not released (goes out with 0.9.0)
 
 A cleanup of the code after a review for fixes layered on fixes and wasted work, most of it in the YouTube controls. Nothing new to learn: the one change you see is the box in the Live preview for a YouTube video.

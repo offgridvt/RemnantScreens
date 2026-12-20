@@ -15,7 +15,7 @@ import { ctx } from "./context";
 import { h, isoDate } from "./dom";
 import { searchHymns } from "./hymns";
 import { ccliSection } from "./ccli";
-import { lookSection } from "./look";
+import { forgetLookUndo, lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
 import { autoFillSection } from "./auto-fill-settings";
 import { checkForUpdates } from "./updates";
@@ -413,6 +413,8 @@ export function settingsTab(): HTMLElement {
   const content = h("div", { class: "setup settings-page" });
   const menu = h("nav", { class: "settings-menu" });
   const show = (which: SettingsPage) => {
+    // Leaving Slide template formats closes it: Undo starts afresh there.
+    if (which !== "look") forgetLookUndo();
     page = which;
     menu.replaceChildren(
       ...PAGES.map(([id, label]) =>

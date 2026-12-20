@@ -45,6 +45,7 @@ import { fullPath, pickFile } from "./look";
 import { choiceMenu, pickFromMedia } from "./media-picker";
 import { slideList } from "./slide-list";
 import { MAX_PT, MIN_CHOSEN_PT, ptToPx, pxToPt, smallSizeWarning } from "./text-style";
+import { onUndoKey, UNDO_KEYS, UNDO_STEPS, UndoHistory, undoTitle } from "./undo";
 
 let sets: FreeformSummary[] = [];
 /** The file of the set open in the editor, or null. */
@@ -126,6 +127,9 @@ function layer(): Layer | null {
 }
 
 function scheduleSave() {
+  // Typing in one text box, then more typing in it, is one change to undo.
+  pendingKey = pendingKey === undefined || pendingKey === typingIn ? typingIn : null;
+  typingIn = null;
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => void saveNow(), 400);
 }
@@ -134,6 +138,7 @@ async function saveNow() {
   window.clearTimeout(saveTimer);
   saveTimer = undefined;
   if (!set) return;
+  keepUndoStep();
   try {
     if (editingAnnouncements) await api.saveAnnouncements(set);
     else if (editingSermon) await api.saveSermonTemplate(set);
@@ -142,6 +147,100 @@ async function saveNow() {
     ctx.fail(e);
   }
 }
+
+// ---------- undo ----------
+// The editor keeps how the slides were before each of the last few changes
+// (UNDO_STEPS), saved as one step when the editor saves, a moment after the
+// change, so a whole drag or a burst of typing in one text box is one step.
+// Opening or closing the editor empties the list.
+
+interface UndoStep {
+  /** The slides before the change. */
+  set: FreeformSet;
+  /** The page and layer the change was made on, to show them again. */
+  pageIndex: number;
+  selectedLayer: string | null;
+}
+
+const undoSteps = new UndoHistory<UndoStep>();
+/** The slides as they were after the last kept step (or when the editor opened). */
+let lastKept: FreeformSet | null = null;
+/** Set by a text box while its words are typed, just before it reports the change. */
+let typingIn: string | null = null;
+/** What the changes since the last kept step were: undefined for none yet,
+ * the text box's key for typing in one text box only, null for anything else. */
+let pendingKey: string | null | undefined;
+/** The key of the last kept step, while more typing can join it. */
+let lastStepKey: string | null = null;
+
+const undoButton = h("button", { class: "btn small undo", onclick: () => void undoChange() }, "↶ Undo") as HTMLButtonElement;
+
+/** The name doesn't count: renaming a set is not a change to undo here. */
+const sameSlides = (a: FreeformSet, b: FreeformSet) => JSON.stringify({ ...a, title: "" }) === JSON.stringify({ ...b, title: "" });
+
+function drawUndo() {
+  undoButton.disabled = undoSteps.size === 0;
+  undoButton.title = undoTitle(undoSteps.size);
+}
+
+/** Starts a fresh undo list for the slides now in the editor (or none). */
+function startUndo() {
+  undoSteps.clear();
+  lastKept = set ? structuredClone(set) : null;
+  pendingKey = undefined;
+  typingIn = null;
+  lastStepKey = null;
+  drawUndo();
+}
+
+/** Keeps the slides as they were before the changes made since the last step. */
+function keepUndoStep() {
+  const key = pendingKey ?? null;
+  pendingKey = undefined;
+  if (!set || !lastKept || sameSlides(set, lastKept)) return;
+  // More typing in the text box typed in just before joins that step.
+  if (!(key !== null && key === lastStepKey && undoSteps.size > 0)) {
+    undoSteps.push({ set: lastKept, pageIndex, selectedLayer });
+  }
+  lastStepKey = key;
+  lastKept = structuredClone(set);
+  drawUndo();
+}
+
+/** Puts the slides back as they were before the last change, and saves them. */
+async function undoChange() {
+  if (!set) return;
+  // A change still waiting to be saved is the last change.
+  if (saveTimer !== undefined) {
+    window.clearTimeout(saveTimer);
+    saveTimer = undefined;
+    keepUndoStep();
+  }
+  const step = undoSteps.pop();
+  if (!step) {
+    drawUndo();
+    return;
+  }
+  const restored = structuredClone(step.set);
+  restored.title = set.title;
+  set = restored;
+  pageIndex = Math.max(0, Math.min(step.pageIndex, set.pages.length - 1));
+  const p = set.pages[pageIndex];
+  const known = step.selectedLayer?.startsWith("base:") ? !!p?.base : !!p?.layers.some((l) => l.id === step.selectedLayer);
+  selectedLayer = known ? step.selectedLayer : null;
+  choosingBackgroundFor = null;
+  lastKept = structuredClone(set);
+  lastStepKey = null;
+  drawAll();
+  drawUndo();
+  await saveNow();
+  ctx.say(undoSteps.size > 0 ? `Undid the last change. ${undoSteps.size} more can be undone.` : "Undid the last change.");
+}
+
+onUndoKey(
+  () => !!set && editor.isConnected,
+  () => void undoChange(),
+);
 
 // ---------- the list ----------
 
@@ -207,6 +306,7 @@ async function openEditor(file: string) {
     editingFile = file;
     pageIndex = 0;
     selectedLayer = null;
+    startUndo();
     await ctx.select({ kind: "freeform", file });
     buildEditor();
     ctx.changed();
@@ -220,6 +320,7 @@ async function closeEditor() {
   const file = editingFile;
   editingFile = null;
   set = null;
+  startUndo();
   await reloadFreeform();
   if (file) await ctx.select({ kind: "freeform", file });
 }
@@ -335,14 +436,15 @@ function buildEditor() {
       ),
       add("+ Shape", "Add a rectangle (change its shape on the right)", addShape),
       add("+ YouTube", "Add a YouTube video from a link", addYoutube),
+      undoButton,
     ),
     h("div", { class: "freeform-work" }, canvasHost, h("div", { class: "freeform-side" }, layersHost, propsHost)),
     h(
       "p",
       { class: "hint" },
       editingSermon
-        ? "Type [Sermon title] and [Speaker] in the text boxes where the sermon title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go."
-        : "Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go.",
+        ? `Type [Sermon title] and [Speaker] in the text boxes where the sermon title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go, and Undo (${UNDO_KEYS}) puts back the last ${UNDO_STEPS}.`
+        : `Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go, and Undo (${UNDO_KEYS}) puts back the last ${UNDO_STEPS}.`,
     ),
   );
   drawAll();
@@ -1462,6 +1564,7 @@ function kindFields(l: Layer): (HTMLElement | null)[] {
         l.text,
         (t) => {
           l.text = t;
+          typingIn = `text:${l.id}`;
           changed();
         },
         () => drawLayers(),
@@ -1637,6 +1740,7 @@ export async function openAnnouncements() {
     editingAnnouncements = true;
     pageIndex = Math.min(pageIndex, pages.pages.length - 1);
     selectedLayer = null;
+    startUndo();
     buildEditor();
   } catch (e) {
     ctx.fail(e);
@@ -1652,6 +1756,7 @@ export async function leaveAnnouncements() {
   set = null;
   pageIndex = 0;
   selectedLayer = null;
+  startUndo();
   await ctx.reloadSchedule();
 }
 
@@ -1681,6 +1786,7 @@ export async function openSermonTemplate(done: () => void) {
     sermonDone = done;
     pageIndex = 0;
     selectedLayer = null;
+    startUndo();
     buildEditor();
     // A template made just now from the standard one is saved straight away.
     await api.saveSermonTemplate(template);
@@ -1699,6 +1805,7 @@ export async function leaveSermonTemplate() {
   set = null;
   pageIndex = 0;
   selectedLayer = null;
+  startUndo();
 }
 
 /** The editor, while it holds the sermon template; null otherwise. */
