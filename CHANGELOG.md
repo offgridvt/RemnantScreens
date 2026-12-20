@@ -8,6 +8,10 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-20
+
+Not released on its own: these changes go out with 0.8.2.
+
 ### Changed
 
 - **RemnantScreens is now under the GNU GPL v3.** From the next version, the license is the [GNU General Public License, version 3](LICENSE) in place of MIT. It is still free for any church to use, copy, share and change, and anyone who shares or sells a changed version must share its source code under the same license. Versions up to 0.8.0 were released under the MIT license, and copies of them keep it. The license in the app's package details changed to match.
