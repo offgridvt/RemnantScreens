@@ -46,6 +46,19 @@ The shortcuts table in [docs/SHORTCUTS.md](docs/SHORTCUTS.md) is also in `src/st
 - There is no black screen button or key (the maintainer's choice, 2026-12-13); B shows the default slide's background instead.
 - Since 0.8.0, Esc goes back to the default slide, like D, and Background only moved from Esc to B (the maintainer's choice, 2026-12-19).
 
+## Library updates (Dependabot)
+
+Dependabot (`.github/dependabot.yml`) checks once a month for newer Rust libraries, web UI libraries and workflow actions, and opens at most one pull request for each of the three, with that area's updates grouped in it. Security fixes come as soon as GitHub knows of them, also grouped per area, but only while "Dependabot security updates" is on in the repository's settings (Settings → Code security), which only the maintainer can turn on. Nothing merges by itself.
+
+Before a Dependabot pull request can merge:
+
+- **Remake the license notices.** Any change to `Cargo.lock` or the web libraries makes CI's notices check fail until `THIRD-PARTY-NOTICES.txt` is remade with [tools/licenses](tools/licenses/README.md) and pushed to the same branch.
+- **Keep Tauri's two halves together.** The `tauri` Rust crates and the `@tauri-apps` npm packages must be on the same major and minor version, or the app won't build. They come in different pull requests (Rust and web UI), so when Tauri moves, put both updates in one pull request and merge them together.
+- **Expect a Mac build.** A pull request that changes the libraries or a workflow builds the Mac app like any other, on the project's own Mac when it is running.
+- **Big version jumps** (a new major version of Tauri, Vite or pdf.js, say) can need code changes. If one stops the monthly pull request from building, take it out into a change of its own.
+
+Updates ship with the next release, like any other change; Dependabot pull requests don't change the version number.
+
 ## Next steps
 
 1. **Try the guides.** Follow [docs/INSTALL-AND-SETUP.md](docs/INSTALL-AND-SETUP.md) on a Mac and a Windows PC from the Releases page, and have a volunteer new to the app run a practice service with [docs/VOLUNTEER-GUIDE.md](docs/VOLUNTEER-GUIDE.md). Fix any step that doesn't match the app, and keep both guides current when a button changes.
