@@ -1,0 +1,60 @@
+# Dependabot keeps the libraries RemnantScreens uses up to date.
+#
+# Once a month it checks the Rust libraries (Cargo.lock), the web UI's
+# libraries (package-lock.json) and the actions the workflows use, and opens
+# at most one pull request for each, with all of that area's updates in it.
+# Security fixes come as soon as GitHub knows of them, also grouped per area,
+# when "Dependabot security updates" is on in the repository's settings
+# (Settings → Code security).
+#
+# Nothing merges by itself: every update waits for the maintainer, like any
+# other change, and ships with the next release. See DEVELOPING.md for what a
+# Dependabot pull request needs before it can merge.
+
+version: 2
+
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "Update Rust libraries"
+    groups:
+      rust-libraries:
+        applies-to: version-updates
+        patterns: ["*"]
+      rust-security-fixes:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "Update web UI libraries"
+    groups:
+      web-libraries:
+        applies-to: version-updates
+        patterns: ["*"]
+      web-security-fixes:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "Update workflow actions"
+    groups:
+      workflow-actions:
+        applies-to: version-updates
+        patterns: ["*"]
+      workflow-security-fixes:
+        applies-to: security-updates
+        patterns: ["*"]

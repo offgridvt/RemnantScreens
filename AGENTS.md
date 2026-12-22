@@ -25,7 +25,7 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `tools/licenses/` | The script that makes `THIRD-PARTY-NOTICES.txt`, the license texts of every outside library, which ships in the app. Run it whenever `Cargo.lock` or the web libraries change; CI checks it. |
 | `samples/hymnal/` | Three public-domain hymns for tests and trying the app. |
 | `docs/` | Plan, architecture, decisions, file formats, status, how to test on a Mac, and the guides for churches: installing and setting up, the volunteer guide, and its printable quick start guide (`docs/quick-start/`). |
-| `.github/` | CI, Release and Wiki workflows, the script that makes the wiki's pages, issue and pull request templates. |
+| `.github/` | CI, Release and Wiki workflows, the Dependabot settings (`dependabot.yml`; see [DEVELOPING.md](DEVELOPING.md#library-updates-dependabot)), the script that makes the wiki's pages, issue and pull request templates. |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts talk to each other.
 
