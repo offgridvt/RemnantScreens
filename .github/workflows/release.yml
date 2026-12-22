@@ -40,7 +40,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Read the version
         id: version
         run: |
@@ -60,7 +60,7 @@ jobs:
     # "Run workflow" picks the GitHub-hosted Mac.
     runs-on: ${{ matrix.app == 'macOS' && (inputs.mac == 'GitHub-hosted Mac' && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]')) || matrix.app == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install Linux system libraries
         if: runner.os == 'Linux'
@@ -74,7 +74,7 @@ jobs:
           targets: ${{ matrix.app == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Install Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -94,7 +94,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
 
       - name: Keep the installers
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.app }}
           path: |
@@ -112,9 +112,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           path: installers
           merge-multiple: true
