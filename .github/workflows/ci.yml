@@ -59,7 +59,7 @@ jobs:
       apps: ${{ steps.apps.outputs.apps }}
       mac_runner: ${{ steps.mac.outputs.runner }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install Linux system libraries
         run: |
@@ -75,7 +75,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Install Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -88,7 +88,7 @@ jobs:
       # them; see tools/licenses/README.md.
       - name: Cache cargo-about
         id: cargo-about
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-about
           key: cargo-about-0.9.3-${{ runner.os }}
@@ -160,7 +160,7 @@ jobs:
         app: ${{ fromJSON(needs.checks.outputs.apps) }}
     runs-on: ${{ matrix.app == 'macOS' && fromJSON(needs.checks.outputs.mac_runner) || matrix.app == 'Windows' && 'windows-latest' || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install Linux system libraries
         if: runner.os == 'Linux'
@@ -181,7 +181,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Install Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -244,7 +244,7 @@ jobs:
           done
 
       - name: Upload the app
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: RemnantScreens-${{ matrix.app }}
           path: |
