@@ -59,6 +59,8 @@ RemnantScreens Library/
     logo.png          the logo picked for the default slide
     sermon.rsfree     the freeform sermon template, when the church makes one (since 0.7.0)
     auto-fill.json    Auto fill from the bulletin sheet (Settings → Auto-compile, since 0.7.0)
+    bible.json        the church's API.Bible key and versions (Settings → Bible, since 0.10.0)
+    features.json     which opt-in features are on (since 0.10.0)
     fonts/            the church's fonts (.ttf, .otf, .woff, .woff2); only these show in the app's font lists
   hymnal/             imported hymn files, one per hymn
   songs/              added songs, one .txt file per song (same format as hymn files)
@@ -72,6 +74,8 @@ RemnantScreens Library/
   media/              pictures, videos, YouTube links (.youtube), and a folder of page pictures for each guest's slides
   freeform/           freeform slide sets (.rsfree), and pictures/ for the pictures put on them
   writings/           readings, passages pasted from books (.rsegw)
+  bible/              passages fetched from API.Bible, a folder per version (since 0.10.0)
+  service-log/        the service log, one file a day (since 0.10.0)
 ```
 
 When the operator picks a folder in Settings:
@@ -160,6 +164,8 @@ How the slides look. Every field is optional; a missing file or field uses the d
 - Backgrounds may be pictures (JPEG, PNG, WebP, GIF) or videos (MP4, M4V, MOV, WebM; played muted and looped). A missing background is black.
 - Transition `kind` is `cut`, `fade` or `fadeThroughBlack`; `millis` is its length.
 - `creditPlacement` (`first`, `last` or `off`) says which slide of a song carries the CCLI credit line.
+- `bibleCreditPlacement` (since 0.10.0; `first`, `last` or `off`, `first` when left out) says which slide of a passage from API.Bible carries the version's copyright line. The built-in KJV has none.
+- `screenShape` (since 0.10.0), written only when it isn't `16:9`: `16:10` or `4:3`. The stage stays 1080 pixels high and becomes 1728 or 1440 wide. Positions in the library stay in the 1920-wide stage: on a narrower stage the app moves boxes and changes their widths in proportion, and fits words to the narrower width. An older app ignores it and shows 16:9.
 - `defaultSlide.color` is the color of the default slide's words (`#rrggbb`, white when left out). `defaultSlide.layout`, when present, places each part on the 1920 × 1080 stage instead of centering them: `{"logo": {"x": 610, "y": 110, "width": 700, "height": 340}, "heading": {"x": 120, "y": 500, "width": 1680, "size": 100, "align": "center"}, "wording": {"x": 120, "y": 650, "width": 1680, "size": 56, "align": "left"}}`. Positions and sizes are in stage pixels; the app keeps every part on the stage and every text size between 16 and 200 px (12 to 150 pt); the studio warns about a size under 30 pt.
 - `textStyles` has one look of the words each for `songs`, `bible` and `announcements`: `{"font": {"kind": "standard" | "serif"} or {"kind": "file", "path": "settings/fonts/Church.otf"}, "color": "#ffffff", "bold": true, "italic": false, "align": "left" | "center" | "right", "vertical": "top" | "middle" | "bottom", "shadow": true, "maxSize": 96, "size": 64}`. Without `size`, the words get the largest size that fits, up to `maxSize`; with `size`, they are always that size, and a slide that doesn't fit is split. Sizes are stage pixels. `maxSize` is kept between 40 (30 pt) and 200; a fixed `size` may go down to 16 (12 pt), and the studio warns while it is under 40.
 - `songTitle` (`true` when left out) puts a hymn's or song's name at the top of its first slide. `hymnNumber` (`topRight`, `topLeft`, `bottomLeft`, `bottomRight` or `off`) says where a hymn's number goes.
@@ -173,6 +179,62 @@ How the slides look. Every field is optional; a missing file or field uses the d
 - `offeringLook` and `specialMusicLook` (since 0.8.0) lay out the offering and special music slides the same way as a `standard` `sermonLook`, with "Offering" or "Special Music" in `title`'s place and the part's line (what the offering is for, or the performer) in `speaker`'s; their `style` is not used and they have no freeform page. Left out, each is the standard sermon template's default (the logo, the heading where the default slide's heading goes, the line where its wording goes). An app older than 0.8.0 ignores them.
 - `announcementLook` and `sermonLook` are always written. `transitions` also takes `sermon` (a 0.5 s fade by default). An app older than 0.7.0 ignores all of them.
 - A text style's file font, and the default slide's `font`, are fonts in `settings/fonts/`. Settings → Slide template formats → Fonts lists that folder (each font by the full name inside the file) and copies picked fonts into it.
+
+### `settings/bible.json` (since 0.10.0)
+
+Settings → Bible, kept in the library so every computer of the church has it:
+
+```json
+{
+  "apiKey": "…",
+  "versions": [{ "id": "de4e12af7f28f599-02", "abbreviation": "KJV", "name": "King James (Authorised) Version", "language": "English" }],
+  "offered": ["de4e12af7f28f599-02"],
+  "defaultBible": "de4e12af7f28f599-02"
+}
+```
+
+- `apiKey` is the church's own API.Bible key, left out when there is none. It never goes in a pack, a backup's name or a problem report, and the app never ships one.
+- `versions` are the versions the key may use, as API.Bible listed them when the key was last saved (its own short name first). `offered` are the ids of the ones ticked to show in the Bible tab's version box. `defaultBible` is the version the app starts with; left out, or not offered, it is the built-in KJV.
+
+### Passages from API.Bible (`bible/<version id>/<passage id>.json`, since 0.10.0)
+
+A passage fetched from API.Bible, kept so the service runs without internet:
+
+```json
+{
+  "bible": "de4e12af7f28f599-02",
+  "abbreviation": "KJV",
+  "passageId": "JHN.3.16-JHN.3.18",
+  "verses": [{ "chapter": 3, "verse": 16, "text": "For God so loved the world…" }],
+  "copyright": "…",
+  "fumsToken": "…",
+  "fetchedAt": 1798000000
+}
+```
+
+- The passage id is API.Bible's (book code, chapter and verse, `-` between the first and last). `fetchedAt` is in seconds since 1970 (UTC). API.Bible's terms ask that text be fetched again at least every 30 days: the app fetches it again from 25 days, and a passage 30 days old or more that can't be fetched again isn't shown (the KJV is shown instead) and is deleted.
+- `fumsToken` is the token API.Bible gave for reporting use (see `bible-usage.json` below).
+- A pack takes the passages its schedule uses.
+
+### `settings/features.json` (since 0.10.0)
+
+`{"sabbathCheck": false, "serviceLog": false, "rehearsal": false}`: which of the opt-in features the church turned on (Settings → During the service and Settings → Service log). Left out, each is off. Words on phones and the speaker view are in the computer settings instead, because each computer serves its own.
+
+### Service log (`service-log/YYYY-MM-DD.json`, since 0.10.0)
+
+```json
+{
+  "format": "remnantscreens-service-log",
+  "formatVersion": 1,
+  "date": "2026-12-26",
+  "entries": [
+    { "kind": "live", "time": "11:02:15", "part": "Opening hymn", "what": "73 Holy, Holy, Holy", "slide": "Verse 1" },
+    { "kind": "note", "time": "11:03:40", "part": "Opening hymn", "what": "73 Holy, Holy, Holy", "slide": "Verse 3", "note": "Verse 3 came up late" }
+  ]
+}
+```
+
+One file per day, in the computer's own time. `live` is something put on the sanctuary screen (not the default slide, and nothing during rehearsal mode); `note` is the operator's note on the slide that was live. `part`, `slide` and `note` are left out when empty; a note is at most 2,000 characters. Settings → Service log reads it and saves it as text.
 
 ### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
 
@@ -196,7 +258,7 @@ A schedule is the order of service for one service. A template is the usual orde
 
 - `title`, `date` (`YYYY-MM-DD`, empty in a template) and `template` (the name of the template it was made from, or empty) describe the service.
 - Each entry has an `id` that stays the same when entries are moved (the app fills in a missing or repeated id when it reads the file), a `label` (what this part of the service is called) and an optional `item`. An entry with no `item` is a part still to be filled, or one with nothing to show such as Prayer; Next skips it.
-- `item.kind` is one of `defaultSlide`, `hymn` (with `number`), `song` (with `file`, the song's file name in `songs/`, such as `"Light Upon the Water.txt"`), `passage` (with `reference`, any form the Bible lookup accepts), `announcements` (the pages in `announcements/announcements.rsfree`; Next skips it while there are none), `media` (with `path`, a picture or video such as `media/Baptism.mp4`), `freeform` (with `file`, the set's file name in `freeform/`, such as `"Baptism.rsfree"`) `deck` (with `path`, a folder of page pictures such as `media/Guest talk`), `writing` (with `file`, a passage's file name in `writings/`) or, since 0.7.0, `sermon` (with `title` and `speaker`, as typed on the part, either may be empty: `{"kind": "sermon", "title": "The Narrow Way", "speaker": "A. Example"}`) or, since 0.8.0, `offering` (with `designation`, what the offering is for: `{"kind": "offering", "designation": "Local Church Budget"}`) or `specialMusic` (with `performer`: `{"kind": "specialMusic", "performer": "The Example Trio"}`); either may be empty or missing, and each shows "Offering" or "Special Music" and the line on the default slide, laid out by `look.json`'s `offeringLook` or `specialMusicLook`. An app older than 0.7.0 can't open a schedule, template or pack with a `sermon` part, and one older than 0.8.0 can't open one with an `offering` or `specialMusic` part. A `media` path may be a `.youtube` link. Later stages add more kinds.
+- `item.kind` is one of `defaultSlide`, `hymn` (with `number`), `song` (with `file`, the song's file name in `songs/`, such as `"Light Upon the Water.txt"`), `passage` (with `reference`, any form the Bible lookup accepts, and since 0.10.0 `bible`, the id of an API.Bible version from `settings/bible.json`, left out for the built-in KJV: `{"kind": "passage", "reference": "John 3:16-18", "bible": "de4e12af7f28f599-02"}`; an older app ignores `bible` and shows the KJV), `announcements` (the pages in `announcements/announcements.rsfree`; Next skips it while there are none), `media` (with `path`, a picture or video such as `media/Baptism.mp4`), `freeform` (with `file`, the set's file name in `freeform/`, such as `"Baptism.rsfree"`) `deck` (with `path`, a folder of page pictures such as `media/Guest talk`), `writing` (with `file`, a passage's file name in `writings/`) or, since 0.7.0, `sermon` (with `title` and `speaker`, as typed on the part, either may be empty: `{"kind": "sermon", "title": "The Narrow Way", "speaker": "A. Example"}`) or, since 0.8.0, `offering` (with `designation`, what the offering is for: `{"kind": "offering", "designation": "Local Church Budget"}`) or `specialMusic` (with `performer`: `{"kind": "specialMusic", "performer": "The Example Trio"}`); either may be empty or missing, and each shows "Offering" or "Special Music" and the line on the default slide, laid out by `look.json`'s `offeringLook` or `specialMusicLook`. An app older than 0.7.0 can't open a schedule, template or pack with a `sermon` part, and one older than 0.8.0 can't open one with an `offering` or `specialMusic` part. A `media` path may be a `.youtube` link. Later stages add more kinds.
 - An entry may have `options`, left out when they are the defaults: `transition` (`{"kind": "cut" | "fade" | "fadeThroughBlack", "millis": 500}`), `background` (a path relative to the library), `hideCredit` (`true` hides the song's credit line) and `textStyle` (this part's own look of the words, in the same form as one of `look.json`'s `textStyles`).
 - File names are `<date> <title>.rsched` and `<title>.rstemplate`, with a number added when the name is taken.
 - A new library with no templates gets a starter template, `Sabbath.rstemplate`, with the typical order from the plan. The app saves the open schedule after every change, atomically.
@@ -380,6 +442,7 @@ hymnal/...                     only the hymns the schedule uses
 songs/... writings/... freeform/... media/...    only what it uses
 announcements/...              when the schedule shows the announcements (list.json, the pages and their files)
 settings/sermon.rsfree         when the schedule has a sermon part and the library has one
+bible/<version>/<passage>.json passages from API.Bible that the schedule uses (since 0.10.0), never settings/bible.json
 ```
 
 `pack.json`:
@@ -390,7 +453,7 @@ settings/sermon.rsfree         when the schedule has a sermon part and the libra
 
 - `kind` is always `RemnantScreens pack`, so that another zip file is not taken for a pack. `format` is 1; a pack with a higher number says it needs a newer version of the app. `schedule` is the schedule's file name inside `schedules/`. `appVersion` is the version that made it.
 - The backgrounds, logo and fonts that the look and the schedule's slides use go in too. A guest-slide folder goes in page by page. Pictures, videos and sounds are stored as they are; other files are compressed.
-- No computer settings, passwords, PINs, the remote's settings or the CCLI usage log go in. A YouTube item is only its link.
+- No computer settings, passwords, PINs, the remote's settings, the API.Bible key, the service log or the CCLI usage log go in. A YouTube item is only its link.
 - Files a schedule uses but the library doesn't have are left out and named in the status bar.
 - On opening, only plain relative paths are unpacked (no `..`, no absolute paths); anything else is skipped. The pack is unpacked into `open-packs/` in the app's local data folder and run from there. Save writes the pack file again from that folder (through `name.rspack.part`, renamed when complete); Save as writes a new one.
 
@@ -405,6 +468,8 @@ Kept on each computer, not in the library, because each computer has different s
   "computerId": "5071db374ed37129",
   "crashReports": false,
   "remote": { "on": true, "pin": "934973", "port": 8484 },
+  "wordsOnPhones": false,
+  "speaker": { "screenOn": false, "display": null, "tabletOn": false, "key": "", "showNext": true, "clock24h": false },
   "studioSize": { "width": 1440, "height": 900 }
 }
 ```
@@ -413,7 +478,13 @@ Kept on each computer, not in the library, because each computer has different s
 
 `computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
 
+`wordsOnPhones` (since 0.10.0) serves the words page to phones on the church's network, with no PIN, on the remote control's port (Settings → During the service). `speaker` (since 0.10.0) is Settings → Speaker view: `screenOn` shows the speaker view on a third display (`display`, saved like `sanctuaryDisplay`, never the sanctuary display), `tabletOn` serves it to a tablet on the remote control's port, signed in by `key` (made at random when the tablet is first turned on; New key makes another), `showNext` shows the next slide and `clock24h` a 24-hour clock. Both are kept on the computer, like the remote, so only the computer at church serves them.
+
 `sanctuaryDisplay` records the display's name, position and size in physical pixels. When the app starts, it looks for a connected display matching name, position and size; then name and size; then name; then position and size. The first unique match wins.
+
+## Bible usage reports (`bible-usage.json`, since 0.10.0)
+
+Kept beside `computer-settings.json`. API.Bible's terms ask apps to report each time a passage is shown (its Fair Use Management System, FUMS). When a passage from API.Bible goes live on the sanctuary screen (not a preview, and not in rehearsal mode), its `fumsToken` is added here, and sent to API.Bible's reporting address when there is internet, at most 20 at a time; at most 2,000 wait. `{"device": "9f3c…", "tokens": ["…"]}`: `device` is a random number made once on this computer; each run of the app also makes a random session number, which isn't kept. Nothing else is sent: no names, church details or words.
 
 ## App log (`remnantscreens.log`)
 

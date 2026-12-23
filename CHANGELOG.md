@@ -8,6 +8,20 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+### Added
+
+- **Bible versions from API.Bible.** A church can paste its own free [API.Bible](https://api.bible) key in the new **Settings → Bible** page, test it, tick the versions to offer (the Starter plan has the public domain versions and up to 3 more, such as the NKJV, NIV and NASB) and choose the default version. The Bible tab has a version box to the right of a shorter search bar; a version picked there lasts until the app is closed. Slides show the version after the reference, such as *John 3:16 (NKJV)*, with the version's copyright line, placed like the hymn and song credits (Settings → Slide template formats → Bible passages). Auto fill uses the default version. A Bible part in the order of service shows its version; picking it opens the Bible tab with that version, and choosing another fetches its slides again. Passages are kept in the library and fetched again before they are 30 days old; if one can't be fetched, its slides show the KJV and the status bar says why. The key is saved in the library, never in a pack. As API.Bible's terms ask, the app reports which passages were shown on the sanctuary screen, with no names or church details, saving the reports until there is internet. The KJV is still built in and needs no key or internet. The install and setup guide has a new section on getting a key, with pictures.
+- **Sabbath morning check** (off until turned on in **Settings → During the service**). A button above the order of service looks the service over: empty parts, pictures and videos missing or still in the cloud, videos that won't play, Bible text not saved yet, and YouTube videos with no internet. Each line opens its part.
+- **Rehearsal mode** (off until turned on in **Settings → During the service**). A **Rehearsal** button in the toolbar keeps Go live, Next and Previous in the studio window; the sanctuary screen keeps what it showed until rehearsal stops, when the default slide goes up.
+- **Service log** (off until turned on in **Settings → Service log**). Each part that goes live, except the default slide, is noted with the time. A **Note** button at the bottom of Live and Next (or **N**) opens a small box for a note about the slide on the screen. The log is kept in the library, a file per day, and can be read and saved as text on any computer under Settings → Service log.
+- **Words on phones** (off until turned on in **Settings → During the service**). Anyone on the church's Wi-Fi can open a page, with no PIN, that shows the words on the sanctuary screen in large print, with a QR code to share. It uses the remote control's port and can't change anything.
+- **Speaker view** (off until turned on in the new **Settings → Speaker view** page). The slide on the screen, the next slide and a clock, on a third screen, on a tablet (a web page like the remote, signed in by its QR code), or both. A box under Live and Next sends the speaker a short message that only the speaker sees. There is no countdown.
+- **16:10 and 4:3 screens.** **Settings → Sanctuary screen** has a screen shape: 16:9 (as before), 16:10 or 4:3. Slides fill the screen with no black bars; words are fitted to the narrower screen, and freeform pages, templates and the default slide's layout move in proportion. Nothing in an existing library changes, and it still shows as before on a 16:9 screen.
+
+### Changed
+
+- **Undo no longer says how many changes it keeps.** Settings → Slide template formats no longer says "Puts back the last 5 changes on this page", and the guides don't give a number.
+- **The Bible slides' footer names the version**, such as *Psalm 23 (KJV)*.
 - Newer versions of the libraries and build tools the app is made with (the Rust libraries for zip files, the remote control's QR code and PIN; Vite 8 and TypeScript 7 for the web UI; the GitHub build actions). Nothing should look or work differently.
 
 ## 0.9.0 - 2026-12-20

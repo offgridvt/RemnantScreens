@@ -19,6 +19,8 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `src/studio/` | The studio window UI (TypeScript, no framework). |
 | `src/output/` | The sanctuary output page. It only draws what it is sent. |
 | `src/remote/` | The remote control page for a phone or tablet (`remote.html`). |
+| `src/words/` | The words-on-phones page (`words.html`), served by the remote's server. |
+| `src/speaker/` | The speaker view (`speaker.html`), in a third window or on a tablet. |
 | `src/shared/` | Code both pages use: typed command wrappers (`api.ts`) and the slide renderer (`render.ts`, `slide.css`). |
 | `content/kjv/` | The built-in KJV text (`kjv.tsv`), the red letter marks (`kjv-red.tsv`) and where they came from (`SOURCE.md`). |
 | `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |

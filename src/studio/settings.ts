@@ -1,4 +1,4 @@
-// The Settings tab, in seven pages with a menu down the left:
+// The Settings tab, in ten pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
 //   Sanctuary screen: which display, the screen's shape, and the test picture
 //   Slide template formats: the default slide, a group per slide style (its
@@ -9,9 +9,9 @@
 //     and the Sabbath morning check, rehearsal mode and words on phones
 //     switches (service-tools.ts)
 //   Service log: its switch, and each day's log to read or save
-//   Speaker view: a third display, a tablet, or both (speaker-settings.ts)
 //   Auto-compile: Auto fill from the church's bulletin sheet (auto-fill-settings.ts)
 //   Remote control: the phone remote, its address, QR code and PIN
+//   Speaker view: a third display, a tablet, or both (speaker-settings.ts)
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
