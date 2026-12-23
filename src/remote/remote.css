@@ -315,10 +315,12 @@ body.speaker-layout .remote-view > .side {
   /* The preview's width follows the height left for it (16:9), so the
      buttons under it stay on the screen. */
   body.speaker-layout .now .preview.live {
+    width: min(100%, calc((100vh - 230px) * 16 / 9));
     width: min(100%, calc((100dvh - 230px) * 16 / 9));
     margin: 0 auto;
   }
   body.speaker-layout.has-message .now .preview.live {
+    width: min(100%, calc((100vh - 300px) * 16 / 9));
     width: min(100%, calc((100dvh - 300px) * 16 / 9));
   }
   body.speaker-layout .now .caption {
