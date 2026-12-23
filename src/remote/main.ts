@@ -189,6 +189,8 @@ function describe(content: OutputContent): string {
 
 function draw(s: RemoteState) {
   const live = s.live;
+  liveStage.setShape(live.shape);
+  nextStage.setShape(live.shape);
   liveStage.show(live.content);
   liveCaption.textContent = caption(live);
   nextStage.show(live.next?.content ?? { kind: "black" });

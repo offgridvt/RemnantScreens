@@ -153,6 +153,11 @@
   text-align: center;
 }
 
+/* A reference with a copyright line under it (a Bible version, 0.10.0). */
+.slide-footer.above-credit {
+  bottom: 100px;
+}
+
 /* The CCLI credit line: the one piece of slide text allowed below 30 pt. */
 .slide-credit {
   position: absolute;

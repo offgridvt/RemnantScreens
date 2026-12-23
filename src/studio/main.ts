@@ -33,6 +33,8 @@ import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
 import { remoteBadge, startRemoteBadge } from "./remote-settings";
 import { loadAutoFill } from "./auto-fill-settings";
+import { drawNote, drawRehearsal, noteArea, openNote, rehearsalBanner, rehearsalButton } from "./service-tools";
+import { drawBar, loadSpeaker, speakerBar } from "./speaker-settings";
 import { forgetLookUndo } from "./look";
 import { icon, type IconName } from "./icons";
 import "./studio.css";
@@ -106,12 +108,14 @@ const videoBar = videoControls(livePreview);
 ctx.setMessageElement(message);
 
 app.append(
+  rehearsalBanner,
   h(
     "header",
     { class: "toolbar" },
     h("div", { class: "status" }, statusDot, statusText),
     outputButton,
     h("span", { class: "spacer" }),
+    rehearsalButton,
     defaultButton,
     backgroundButton,
     clearButton,
@@ -132,6 +136,8 @@ app.append(
       h("h2", {}, "Next"),
       nextPreviewHost,
       nextCaption,
+      // Kept at the bottom, out of the way of Next and Previous (0.10.0).
+      h("div", { class: "live-extras" }, speakerBar, noteArea),
     ),
   ),
   h("footer", { class: "status-bar" }, message, remoteBadge),
@@ -239,6 +245,8 @@ function renderLive(view: LiveView | null) {
   if (drawnLive !== undefined && view === drawnLive) return;
   drawnLive = view;
   const content = view?.content ?? { kind: "black" };
+  livePreview.setShape(view?.shape);
+  nextPreview.setShape(view?.shape);
   livePreview.show(content);
   let caption: string;
   if (view?.black) caption = "Black screen";
@@ -341,6 +349,9 @@ ctx.onChange(() => {
   renderStatus();
   renderCrashAsk();
   renderLive(ctx.live);
+  drawRehearsal();
+  drawNote();
+  drawBar();
   renderTab();
 });
 
@@ -353,6 +364,7 @@ installShortcuts({
     setTab("bible");
     focusBibleSearch();
   },
+  note: () => openNote(),
 });
 
 renderTabs();
@@ -362,6 +374,7 @@ void ctx.refresh().then(async () => {
 });
 checkSoon();
 startRemoteBadge();
+loadSpeaker();
 // Auto-compile is kept in the library: read it again when another library opens.
 let autoFillLibrary: string | null = null;
 ctx.onChange(() => {

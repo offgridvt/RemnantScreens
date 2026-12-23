@@ -15,6 +15,8 @@ pub struct Features {
     pub sabbath_check: bool,
     /// The service log and its Note button under Live and Next.
     pub service_log: bool,
+    /// The Rehearsal mode button in the toolbar.
+    pub rehearsal: bool,
 }
 
 impl Features {
@@ -52,6 +54,7 @@ mod tests {
         let f = Features {
             sabbath_check: true,
             service_log: false,
+            rehearsal: true,
         };
         f.save(tmp.path()).unwrap();
         assert_eq!(Features::load(tmp.path()), f);

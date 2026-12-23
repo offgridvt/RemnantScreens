@@ -1,0 +1,70 @@
+/* Words on phones: large, plain words, in the phone's light or dark mode. */
+:root {
+  --bg: #f1f3f7;
+  --text: #182033;
+  --muted: #5d6679;
+  --line: #d5dae4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1627;
+    --text: #eef2f8;
+    --muted: #9aa7bf;
+    --line: #26375a;
+  }
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.size {
+  font: inherit;
+  font-weight: 700;
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+}
+.lines {
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  line-height: 1.35;
+  font-weight: 600;
+}
+.line {
+  margin: 0 0 0.35em;
+  overflow-wrap: anywhere;
+}
+.empty {
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 400;
+}
+.status {
+  margin: 0 16px 16px;
+  color: #dc2626;
+}
+.status:empty {
+  display: none;
+}

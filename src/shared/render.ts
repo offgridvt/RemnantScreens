@@ -18,6 +18,7 @@ import type {
   MediaEvent,
   OutputContent,
   PageBackground,
+  ScreenShape,
   SlideBase,
   SlideStyle,
   TextLook,
@@ -28,8 +29,16 @@ import type {
 import { drawRich } from "./rich";
 import "./slide.css";
 
+/** The 16:9 stage that pages, templates and layouts are designed on. */
 export const STAGE_WIDTH = 1920;
 export const STAGE_HEIGHT = 1080;
+
+/** The stage's width for each screen shape (0.10.0); the height is always
+ * 1080, so text sizes in stage pixels mean the same on every shape. Keep in
+ * step with remnant_core::look::ScreenShape::stage_width. */
+export function stageWidthFor(shape: ScreenShape | undefined): number {
+  return shape === "16:10" ? 1728 : shape === "4:3" ? 1440 : STAGE_WIDTH;
+}
 /** 30 pt on the 1920 × 1080 stage. Slide text is never drawn smaller. */
 export const MIN_TEXT_PX = 40;
 /** The smallest size the operator may choose on purpose (12 pt), which the
@@ -70,7 +79,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
-function testPattern(): HTMLElement {
+function testPattern(shapeName: string): HTMLElement {
   const wrap = el("div", "slide-test");
   const bars = el("div", "slide-test-bars");
   for (const color of ["#fff", "#ff0", "#0ff", "#0f0", "#f0f", "#f00", "#00f", "#000"]) {
@@ -78,7 +87,7 @@ function testPattern(): HTMLElement {
     bar.style.background = color;
     bars.append(bar);
   }
-  wrap.append(bars, el("div", "slide-test-circle"), el("div", "slide-test-label", "RemnantScreens test picture · 16:9"));
+  wrap.append(bars, el("div", "slide-test-circle"), el("div", "slide-test-label", `RemnantScreens test picture · ${shapeName}`));
   return wrap;
 }
 
@@ -258,7 +267,12 @@ function textLayer(content: Extract<OutputContent, { kind: "text" }>): HTMLEleme
     layer.append(body);
   }
   if (content.corner) layer.append(el("div", `slide-corner ${spotClass(look?.cornerSpot ?? "topRight")}`, content.corner));
-  if (content.footer) layer.append(el("div", `slide-footer ${spotClass(look?.footerSpot ?? "bottomCenter")}`, content.footer));
+  if (content.footer) {
+    const spot = look?.footerSpot ?? "bottomCenter";
+    // A Bible version's copyright line sits under the reference (0.10.0).
+    const lift = content.credit && spot.startsWith("bottom") ? " above-credit" : "";
+    layer.append(el("div", `slide-footer ${spotClass(spot)}${lift}`, content.footer));
+  }
   if (content.credit) layer.append(el("div", "slide-credit", content.credit));
   applyTextLook(layer, body, look);
   return layer;
@@ -322,12 +336,18 @@ type YoutubeControl =
 /** The app's own YouTube player page on this computer (see youtube.rs). */
 const LOCAL_PLAYER = /^http:\/\/127\.0\.0\.1:\d+\/youtube\?/;
 
+/** A left edge or width on the 16:9 design stage, moved in proportion on a
+ * narrower screen (the stage sets --sx, its width over 1920). */
+function across(px: number): string {
+  return `calc(${px}px * var(--sx, 1))`;
+}
+
 export function freeformItem(l: Layer, preview: boolean, playVideos = !preview): HTMLElement {
   const box = el("div", `free-layer free-${l.kind}`);
   Object.assign(box.style, {
-    left: `${l.x}px`,
+    left: across(l.x),
     top: `${l.y}px`,
-    width: `${l.width}px`,
+    width: across(l.width),
     height: `${l.height}px`,
     opacity: String(Math.max(0, Math.min(100, l.opacity)) / 100),
   });
@@ -481,15 +501,15 @@ export function drawDefaultSlide(layer: HTMLElement, d: DefaultSlideParts, parts
   };
   const placeBox = (node: HTMLElement, p: BoxPlace) => {
     node.classList.add("placed");
-    Object.assign(node.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.width}px`, height: `${p.height}px` });
+    Object.assign(node.style, { left: across(p.x), top: `${p.y}px`, width: across(p.width), height: `${p.height}px` });
     layer.append(node);
   };
   const placeText = (node: HTMLElement, p: TextPlace) => {
     node.classList.add("placed");
     Object.assign(node.style, {
-      left: `${p.x}px`,
+      left: across(p.x),
       top: `${p.y}px`,
-      width: `${p.width}px`,
+      width: across(p.width),
       fontSize: `${Math.max(p.size, MIN_CHOSEN_PX)}px`,
       textAlign: p.align,
     });
@@ -558,6 +578,25 @@ function shrinkToFit(layer: HTMLElement) {
   }
 }
 
+/**
+ * On a screen narrower than 16:9, a freeform text box is narrower than it
+ * was laid out, so its words can run onto more lines than fit. Shrink such
+ * words a step at a time, never below 30 pt (40 px) or a smaller size the
+ * operator chose.
+ */
+function shrinkFreeText(layer: HTMLElement) {
+  for (const box of Array.from(layer.querySelectorAll<HTMLElement>(".free-layer.free-text"))) {
+    const text = box.querySelector<HTMLElement>(".free-text");
+    if (!text) continue;
+    let size = parseFloat(text.style.fontSize);
+    const floor = Math.min(size, MIN_TEXT_PX);
+    while (text.scrollHeight > box.clientHeight + 1 && size > floor) {
+      size = Math.max(floor, size - 2);
+      text.style.fontSize = `${size}px`;
+    }
+  }
+}
+
 function styleOf(content: OutputContent): SlideStyle | null {
   return content.kind === "text" || content.kind === "defaultSlide" || content.kind === "media" || content.kind === "freeform"
     ? content.style
@@ -566,9 +605,13 @@ function styleOf(content: OutputContent): SlideStyle | null {
 
 const NO_TRANSITION: Transition = { kind: "cut", millis: 0 };
 
-/** A stage inside `host` that keeps 16:9 and scales to fit (letterboxed, never stretched). */
+/** A stage inside `host` that keeps the screen's shape (16:9 unless set
+ * otherwise) and scales to fit (letterboxed, never stretched). */
 export class Stage {
   private readonly stage: HTMLElement;
+  /** The screen's shape and the stage's width in px for it. */
+  private shape: ScreenShape = "16:9";
+  private width = STAGE_WIDTH;
   private bgLayer: HTMLElement | null = null;
   private bgKey: string | null = null;
   private fgLayer: HTMLElement | null = null;
@@ -627,9 +670,23 @@ export class Stage {
     this.fgLayer = null;
   }
 
+  /** Draws on a stage of another shape (0.10.0); the editors keep 16:9. */
+  setShape(shape: ScreenShape | undefined) {
+    const wanted = shape ?? "16:9";
+    if (wanted === this.shape) return;
+    this.shape = wanted;
+    this.width = stageWidthFor(wanted);
+    this.stage.style.width = `${this.width}px`;
+    this.stage.style.setProperty("--sx", String(this.width / STAGE_WIDTH));
+    this.stage.classList.toggle("narrow", this.width < STAGE_WIDTH);
+    // Whatever is shown is drawn again at the new width.
+    this.bgKey = null;
+    this.fit();
+  }
+
   private fit() {
-    const scale = Math.min(this.host.clientWidth / STAGE_WIDTH, this.host.clientHeight / STAGE_HEIGHT);
-    const x = (this.host.clientWidth - STAGE_WIDTH * scale) / 2;
+    const scale = Math.min(this.host.clientWidth / this.width, this.host.clientHeight / STAGE_HEIGHT);
+    const x = (this.host.clientWidth - this.width * scale) / 2;
     const y = (this.host.clientHeight - STAGE_HEIGHT * scale) / 2;
     this.stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
   }
@@ -729,7 +786,7 @@ export class Stage {
         newBgKey = "test";
         makeBg = () => {
           const layer = el("div", "slide-layer slide-background");
-          layer.append(testPattern());
+          layer.append(testPattern(this.shape));
           return layer;
         };
         fg = el("div", "slide-layer slide-foreground");
@@ -777,6 +834,7 @@ export class Stage {
     if (!sameBackground) this.stage.append(newBg);
     this.stage.append(fg);
     shrinkToFit(fg);
+    if (this.width < STAGE_WIDTH) shrinkFreeText(fg);
     this.bgLayer = newBg;
     this.bgKey = newBgKey;
     this.fgLayer = fg;

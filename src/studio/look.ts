@@ -375,6 +375,8 @@ function styleBody(kind: StyleKind): (HTMLElement | false)[] {
         background("bible"),
         text("bible"),
         placeSelect("Passage reference", SPOT_NAMES, l.bibleReference ?? "bottomCenter", (x, v) => (x.bibleReference = v)),
+        placeSelect("Copyright line of a version from API.Bible on", BIBLE_CREDIT_NAMES, l.bibleCreditPlacement ?? "first", (x, v) => (x.bibleCreditPlacement = v)),
+        h("p", { class: "hint" }, "Versions added in Settings → Bible carry their publisher's copyright line; the built-in KJV has none. A passage in the schedule can hide it, like a song's credit line."),
         redLettersRow(l.redLetters ?? { on: false, color: "#ff5c5c" }),
         transitionRow("bible"),
       ];
@@ -532,6 +534,12 @@ function redLettersRow(red: RedLetters): HTMLElement {
     ),
   );
 }
+
+const BIBLE_CREDIT_NAMES: [CreditPlacement, string][] = [
+  ["first", "The first slide of each passage"],
+  ["last", "The last slide of each passage"],
+  ["off", "No slide"],
+];
 
 const CREDIT_NAMES: [CreditPlacement, string][] = [
   ["first", "The first slide of each song"],

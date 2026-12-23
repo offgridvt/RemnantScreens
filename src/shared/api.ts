@@ -348,13 +348,104 @@ export interface Overview {
     /** null until the operator has been asked on this computer. */
     enabled: boolean | null;
   };
+  /** The church's switches for the features of 0.10.0. */
+  features: Features;
+  /** The versions the church's API.Bible key allows (the KJV is built in and not listed). */
+  bibleVersions: BibleVersion[];
+  /** The default version's id; null for the built-in KJV. */
+  defaultBible: string | null;
+}
+
+/** Church-wide switches, off until turned on (settings/features.json). */
+export interface Features {
+  sabbathCheck: boolean;
+  serviceLog: boolean;
+  rehearsal: boolean;
+}
+
+/** A Bible version from API.Bible. */
+export interface BibleVersion {
+  id: string;
+  /** e.g. "NKJV" */
+  abbreviation: string;
+  name: string;
+}
+
+/** Settings → Bible. The key never comes back, only its last characters. */
+export interface BibleView {
+  hasKey: boolean;
+  keyEnd: string;
+  versions: BibleVersion[];
+  defaultBible: string | null;
+}
+
+/** The screen's shape (0.10.0). */
+export type ScreenShape = "16:9" | "16:10" | "4:3";
+
+export interface LogEntry {
+  kind: "live" | "note";
+  /** HH:MM:SS, 24-hour. */
+  time: string;
+  part?: string;
+  what: string;
+  slide?: string;
+  note?: string;
+}
+
+export interface DayLog {
+  date: string;
+  entries: LogEntry[];
+}
+
+export interface CheckFinding {
+  /** The schedule part, to open it. */
+  entry: string | null;
+  part: string;
+  problem: string;
+}
+
+export interface CheckReport {
+  findings: CheckFinding[];
+  videos: { entry: string; part: string; path: string }[];
+}
+
+export interface SpeakerSettings {
+  screenOn: boolean;
+  display: SavedDisplay | null;
+  tabletOn: boolean;
+  key: string;
+  showNext: boolean;
+  clock24h: boolean;
+}
+
+export interface SpeakerInfo {
+  settings: SpeakerSettings;
+  address: string | null;
+  error: string | null;
+  showing: boolean;
+}
+
+/** What the speaker window and tablet page show. */
+export interface SpeakerView {
+  live: LiveView;
+  message: string;
+  showNext: boolean;
+  clock24h: boolean;
+  shape: ScreenShape;
+}
+
+export interface WordsInfo {
+  on: boolean;
+  address: string | null;
+  error: string | null;
 }
 
 /** Names something that can be shown. Saved in schedule files. */
 export type ItemRef =
   | { kind: "defaultSlide" }
   | { kind: "hymn"; number: number }
-  | { kind: "passage"; reference: string }
+  /** `bible` is the API.Bible version's id; none is the built-in KJV. */
+  | { kind: "passage"; reference: string; bible?: string }
   | { kind: "song"; file: string }
   | { kind: "announcements" }
   | { kind: "media"; path: string }
@@ -373,7 +464,7 @@ export function itemKey(item: ItemRef): string {
     case "hymn":
       return `hymn:${item.number}`;
     case "passage":
-      return `passage:${item.reference}`;
+      return `passage:${item.reference}|${item.bible ?? ""}`;
     case "song":
       return `song:${item.file}`;
     case "freeform":
@@ -405,6 +496,8 @@ export interface Slide {
 export interface Presentation {
   title: string;
   slides: Slide[];
+  /** Why a Bible version's text isn't used and the KJV is shown instead. */
+  notice?: string;
 }
 
 export interface NextView {
@@ -424,6 +517,12 @@ export interface LiveView {
   black: boolean;
   clear: boolean;
   next: NextView | null;
+  /** Rehearsal mode: nothing goes to the sanctuary screen. */
+  rehearsal: boolean;
+  /** The message the speaker sees now. */
+  speakerMessage: string;
+  /** The screen's shape, for drawing the previews. */
+  shape: ScreenShape;
 }
 
 export type LiveControl =
@@ -683,6 +782,10 @@ export interface Look {
   offeringLook: SermonLook;
   /** The special music slide's format (0.8.0), laid out the same way. */
   specialMusicLook: SermonLook;
+  /** Where a Bible version's copyright line goes (0.10.0). */
+  bibleCreditPlacement?: CreditPlacement;
+  /** The screen's shape (0.10.0); missing is 16:9. */
+  screenShape?: ScreenShape;
 }
 
 /** An added song in the library's songs folder. */
@@ -862,6 +965,29 @@ export const api = {
   liveControl: (control: LiveControl) => invoke<LiveView>("live_control", { control }),
   getLiveView: () => invoke<LiveView>("get_live_view"),
   getLive: () => invoke<OutputContent>("get_live"),
+  setRehearsal: (on: boolean) => invoke<LiveView>("set_rehearsal", { on }),
+  getBibleSettings: () => invoke<BibleView>("get_bible_settings"),
+  saveBibleKey: (key: string) => invoke<BibleView>("save_bible_key", { key }),
+  testBibleKey: () => invoke<BibleView>("test_bible_key"),
+  setDefaultBible: (bible: string | null) => invoke<BibleView>("set_default_bible", { bible }),
+  /** Fetches a passage in a version and keeps it in the library (quick when already kept). */
+  fetchPassage: (reference: string, bible: string) => invoke<void>("fetch_passage", { reference, bible }),
+  getFeatures: () => invoke<Features>("get_features"),
+  saveFeatures: (features: Features) => invoke<Features>("save_features", { features }),
+  addLogNote: (note: string) => invoke<void>("add_log_note", { note }),
+  serviceLogDays: () => invoke<string[]>("service_log_days"),
+  getServiceLog: (date: string) => invoke<DayLog>("get_service_log", { date }),
+  saveServiceLog: (date: string, path: string) => invoke<void>("save_service_log", { date, path }),
+  sabbathCheck: () => invoke<CheckReport>("sabbath_check"),
+  getSpeakerView: () => invoke<SpeakerView>("get_speaker_view"),
+  getSpeaker: () => invoke<SpeakerInfo>("get_speaker"),
+  setSpeaker: (settings: SpeakerSettings) => invoke<SpeakerInfo>("set_speaker", { settings }),
+  newSpeakerKey: () => invoke<SpeakerInfo>("new_speaker_key"),
+  speakerQr: () => invoke<string>("speaker_qr"),
+  setSpeakerMessage: (message: string) => invoke<void>("set_speaker_message", { message }),
+  setWordsOnPhones: (on: boolean) => invoke<string | null>("set_words_on_phones", { on }),
+  getWordsOnPhones: () => invoke<WordsInfo>("get_words_on_phones"),
+  wordsQr: () => invoke<string>("words_qr"),
   getLook: () => invoke<Look>("get_look"),
   saveLook: (look: Look) => invoke<Look>("save_look", { look }),
   bringInFile: (path: string, purpose: FilePurpose) => invoke<string>("bring_in_file", { path, purpose }),

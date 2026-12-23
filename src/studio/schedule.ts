@@ -29,6 +29,7 @@ import { Stage } from "../shared/render";
 import { emptyState, icon } from "./icons";
 import { closePack, initPacks, openPack, packSchedule, savePack, savePackAs } from "./pack";
 import { autoFillOn } from "./auto-fill-settings";
+import { sabbathCheckArea } from "./service-tools";
 
 const DEFAULT_SLIDE: ItemRef = { kind: "defaultSlide" };
 
@@ -88,6 +89,12 @@ export function nextSabbath(today = new Date()): string {
 export function initSchedulePanel(show: (item: ItemRef) => void): HTMLElement {
   showItem = show;
   initPacks(loadSchedules);
+  // A line of the Sabbath morning check opens its part.
+  window.addEventListener("remnant-open-entry", (e) => {
+    const id = String((e as CustomEvent).detail ?? "");
+    const entry = ctx.schedule?.schedule.entries.find((x) => x.id === id);
+    if (entry) void pick(entry);
+  });
   return host;
 }
 
@@ -442,7 +449,8 @@ const thumbs = new Map<string, { key: string; host: HTMLElement; stage: Stage | 
 
 /** A small picture of an entry's first slide (or an empty box). */
 function thumbnail(id: string, content: OutputContent | null | undefined): HTMLElement {
-  const key = content ? JSON.stringify(content) : "";
+  const shape = ctx.live?.shape ?? "16:9";
+  const key = content ? `${shape}|${JSON.stringify(content)}` : "";
   const kept = thumbs.get(id);
   if (kept && kept.key === key) return kept.host;
   kept?.stage?.dispose();
@@ -450,6 +458,7 @@ function thumbnail(id: string, content: OutputContent | null | undefined): HTMLE
   let stage: Stage | null = null;
   if (content) {
     stage = new Stage(host, true, false);
+    stage.setShape(shape);
     stage.show(content);
   } else host.append(icon("slides", 16));
   thumbs.set(id, { key, host, stage });
@@ -587,12 +596,12 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         { class: "btn small", title: "Move down", disabled: index === count - 1, onclick: () => void edit((s) => move(s, index, 1)) },
         "↓",
       ),
-      (entry.item?.kind === "hymn" || entry.item?.kind === "song") &&
+      (entry.item?.kind === "hymn" || entry.item?.kind === "song" || (entry.item?.kind === "passage" && !!entry.item.bible)) &&
         h(
           "button",
           {
             class: "btn small",
-            title: "Show or leave off the small credit line on this song's slides",
+            title: entry.item?.kind === "passage" ? "Show or leave off the version's copyright line on this passage's slides" : "Show or leave off the small credit line on this song's slides",
             onclick: () =>
               void edit((s) => {
                 const e = s.entries[index];
@@ -957,6 +966,7 @@ function openSchedule(): HTMLElement {
         ),
       ),
     view.template && h("p", { class: "hint" }, "Changes here apply to new schedules made from this template."),
+    !view.template && sabbathCheckArea(),
     syncWarnings(view),
     ...s.entries.map((e, i) => entryRow(e, i)),
     dropTarget(
@@ -1194,6 +1204,8 @@ export function render() {
     ctx.selection,
     list,
     ctx.overview?.library,
+    ctx.overview?.features,
+    ctx.live?.shape,
     renamingId,
     focusedId,
     lookOpenId,

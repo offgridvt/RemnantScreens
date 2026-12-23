@@ -82,8 +82,16 @@ class Context {
   /** Picks an item to look at (it does not go live). */
   async select(item: ItemRef, slide = 0, scheduleEntry: string | null = null) {
     try {
+      // A passage in a version from API.Bible is fetched and kept first
+      // (quick when it is kept already). If that fails, the slides show
+      // the KJV and the notice says why.
+      let fetchProblem: unknown = null;
+      if (item.kind === "passage" && item.bible) {
+        await api.fetchPassage(item.reference, item.bible).catch((e) => (fetchProblem = e));
+      }
       const presentation = await api.getPresentation(item, scheduleEntry);
       this.selection = { item, presentation, slide, scheduleEntry };
+      if (presentation.notice) this.say(fetchProblem ? `${presentation.notice} (${errorText(fetchProblem)})` : presentation.notice, "error");
     } catch (e) {
       this.selection = null;
       this.fail(e);
@@ -98,7 +106,9 @@ class Context {
   }
 
   private afterLive(view: LiveView) {
-    if (!this.overview?.sanctuary.showing) {
+    if (view.rehearsal) {
+      this.say("Rehearsal mode: this shows in the studio only, not on the sanctuary screen.");
+    } else if (!this.overview?.sanctuary.showing) {
       this.say("Sent. The sanctuary output is off, so only the preview shows it.");
     } else {
       this.say("");

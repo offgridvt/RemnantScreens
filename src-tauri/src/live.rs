@@ -21,7 +21,7 @@ use remnant_core::writings;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
-use crate::output_window::{LIVE_CHANGED, SANCTUARY, SHOW, STUDIO};
+use crate::output_window::{LIVE_CHANGED, SANCTUARY, SCREEN_SHAPE, SHOW, STUDIO};
 use crate::state::{AppState, Inner, Src};
 
 /// A library path as a full path on this computer, for the renderer.
@@ -635,6 +635,7 @@ fn publish_with(app: &AppHandle, inner: &Inner, schedule: &[ScheduleEntry]) -> L
     let view = live_view_with(inner, schedule);
     // In rehearsal mode the sanctuary screen keeps what it had.
     if !inner.rehearsal {
+        let _ = app.emit_to(SANCTUARY, SCREEN_SHAPE, view.shape);
         let _ = app.emit_to(SANCTUARY, SHOW, &view.content);
     }
     let _ = app.emit_to(STUDIO, LIVE_CHANGED, &view);

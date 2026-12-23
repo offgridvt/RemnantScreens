@@ -15,6 +15,7 @@
 // | Clear text, keep background (toggle) | C                                      |
 // | Jump to verse 1–9 of the live song   | 1–9                                    |
 // | Find a hymn / look up a passage      | Ctrl/Cmd+F / Ctrl/Cmd+L (studio only)  |
+// | Note for the service log (when on)   | N                                      |
 //
 // Keep docs/SHORTCUTS.md in step with this table.
 
@@ -24,6 +25,8 @@ import { isTyping } from "./dom";
 export interface ShortcutHandlers {
   findHymn: () => void;
   findPassage: () => void;
+  /** Opens the service log's note box (0.10.0). */
+  note: () => void;
 }
 
 export function installShortcuts(handlers: ShortcutHandlers) {
@@ -89,6 +92,9 @@ export function installShortcuts(handlers: ShortcutHandlers) {
     } else if (key === "c") {
       e.preventDefault();
       void ctx.control({ kind: "clear", on: !ctx.live?.clear });
+    } else if (key === "n" && ctx.overview?.features.serviceLog) {
+      e.preventDefault();
+      handlers.note();
     } else if (/^[1-9]$/.test(key)) {
       e.preventDefault();
       void ctx.goToVerse(Number(key));

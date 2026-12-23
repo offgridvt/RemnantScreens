@@ -98,6 +98,25 @@ fn describe(inner: &Inner, item: &ItemRef, options: &EntryOptions) -> Described 
         (ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. }, Ok(p)) => {
             (Some(item.describe()), None, first(&p))
         }
+        // A Bible version whose text isn't kept yet shows the KJV for now.
+        (
+            ItemRef::Passage {
+                bible: Some(bible), ..
+            },
+            Ok(p),
+        ) if crate::bible::notice_for(&inner.schedule_src(), item).is_some() => {
+            let abbreviation = inner
+                .schedule_library()
+                .and_then(|l| remnant_core::bible::api::BibleSettings::load(l.root()).ok())
+                .map(|s| s.abbreviation(Some(bible)))
+                .unwrap_or_else(|| "version".into());
+            let thumb = first(&p);
+            (
+                Some(format!("{} · {abbreviation} text not saved yet", p.title)),
+                None,
+                thumb,
+            )
+        }
         (_, Ok(p)) if p.slides.is_empty() => {
             (Some(format!("{} (nothing typed yet)", p.title)), None, None)
         }

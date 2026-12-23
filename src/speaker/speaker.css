@@ -1,0 +1,106 @@
+/* The speaker view: big, plain, readable from a pulpit. Always dark, so it
+   doesn't light up the person speaking. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: #f1f3f7;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+body.in-app {
+  cursor: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+#app {
+  height: 100%;
+}
+.speaker-view {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+  padding: 2vh 2vw calc(2vh + env(safe-area-inset-bottom));
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(14px, 2.2vh, 26px);
+  font-weight: 600;
+  color: #9aa7bf;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.clock {
+  font-size: clamp(28px, 7vh, 96px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.slides {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 2vw;
+}
+body.no-next .slides {
+  grid-template-columns: 1fr;
+}
+.now-column,
+.next-column {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+}
+.next-column[hidden] {
+  display: none;
+}
+.stage-box {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  max-height: 100%;
+}
+.stage-box.now {
+  outline: 3px solid #e9b44c;
+}
+.caption {
+  margin: 0;
+  font-size: clamp(14px, 2.4vh, 28px);
+  color: #c7cfdd;
+}
+/* The operator's message: only the speaker sees it. */
+.message {
+  padding: 1.5vh 2vw;
+  border-radius: 8px;
+  background: #e9b44c;
+  color: #1c1405;
+  font-size: clamp(24px, 6vh, 80px);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.message[hidden],
+.status[hidden] {
+  display: none;
+}
+.status {
+  margin: 0;
+  color: #f87171;
+  font-size: clamp(14px, 2.4vh, 28px);
+}
+@media (orientation: portrait) {
+  .slides {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+}

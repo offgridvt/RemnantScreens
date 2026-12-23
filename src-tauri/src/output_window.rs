@@ -23,6 +23,9 @@ pub const STUDIO: &str = "studio";
 pub const DISPLAYS_CHANGED: &str = "displays-changed";
 /// Event sent to the output window with new content to show.
 pub const SHOW: &str = "output-show";
+/// Event sent to the output window with the screen's shape, before each
+/// change (0.10.0).
+pub const SCREEN_SHAPE: &str = "screen-shape";
 /// Event sent to the studio window whenever what is live changes.
 pub const LIVE_CHANGED: &str = "live-changed";
 /// Event sent to both windows to play, pause or restart the live video or
