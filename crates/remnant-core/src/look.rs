@@ -979,7 +979,10 @@ mod tests {
         assert_eq!(read("\"every\""), BibleCreditPlacement::Every);
         // A test build could write "off"; it reads as the first slide.
         assert_eq!(read("\"off\""), BibleCreditPlacement::First);
-        assert_eq!(serde_json::to_string(&BibleCreditPlacement::Every).unwrap(), "\"every\"");
+        assert_eq!(
+            serde_json::to_string(&BibleCreditPlacement::Every).unwrap(),
+            "\"every\""
+        );
     }
 
     use super::*;
