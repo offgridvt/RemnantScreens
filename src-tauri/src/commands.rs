@@ -62,6 +62,12 @@ pub struct Overview {
     pub sanctuary: SanctuaryStatus,
     pub live: LiveView,
     pub crash_reports: CrashReports,
+    /// The church's switches for the features of 0.10.0.
+    pub features: remnant_core::features::Features,
+    /// The Bible versions the church's API.Bible key allows (the KJV,
+    /// built in, is not listed), and the default one (`None`: the KJV).
+    pub bible_versions: Vec<remnant_core::bible::api::BibleVersion>,
+    pub default_bible: Option<String>,
 }
 
 /// Whether crash reports can be sent, and the operator's answer.
@@ -97,6 +103,11 @@ pub async fn get_overview(app: AppHandle, state: State<'_, AppState>) -> Result<
     } else {
         None
     };
+    let bible = inner
+        .library
+        .as_ref()
+        .and_then(|l| remnant_core::bible::api::BibleSettings::load(l.root()).ok())
+        .unwrap_or_default();
     let views = displays
         .iter()
         .enumerate()
@@ -124,6 +135,9 @@ pub async fn get_overview(app: AppHandle, state: State<'_, AppState>) -> Result<
             available: crate::crash::available(),
             enabled: inner.computer.crash_reports,
         },
+        features: inner.features.clone(),
+        bible_versions: bible.versions.clone(),
+        default_bible: bible.default_version().map(str::to_string),
     })
 }
 

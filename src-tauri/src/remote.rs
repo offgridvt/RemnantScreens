@@ -18,7 +18,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -88,6 +88,14 @@ fn new_token() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// A random id of 32 hex digits (API.Bible's usage reports, the speaker
+/// page's key).
+pub fn random_hex() -> String {
+    let mut bytes = [0u8; 16];
+    random(&mut bytes);
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 // ---------- the server's life ----------
 
 /// Bumped to stop the running server; each server runs while this matches
@@ -120,10 +128,39 @@ pub struct RemoteInfo {
     pub error: Option<String>,
 }
 
-/// Starts, restarts or stops the server to match the settings.
-pub fn apply(app: &AppHandle, settings: &RemoteSettings) {
+/// Whether the remote control's own pages answer (the server may also be
+/// running for words on phones or the speaker's tablet).
+static REMOTE_ON: AtomicBool = AtomicBool::new(false);
+/// Whether the words on phones page answers.
+static WORDS_ON: AtomicBool = AtomicBool::new(false);
+
+/// Starts, restarts or stops the server to match this computer's settings:
+/// it runs while the remote, words on phones or the speaker's tablet page
+/// is on, all on the remote's port.
+pub fn refresh_server(app: &AppHandle) {
+    let (remote, words, speaker) = {
+        let state = app.state::<AppState>();
+        let inner = state.lock();
+        (
+            inner.computer.remote.clone(),
+            inner.computer.words_on_phones,
+            inner.computer.speaker.tablet_on,
+        )
+    };
+    let remote_on = remote.on && remote.pin.len() >= 4;
+    REMOTE_ON.store(remote_on, Ordering::SeqCst);
+    WORDS_ON.store(words, Ordering::SeqCst);
+    let settings = RemoteSettings {
+        on: remote_on || words || speaker,
+        ..remote
+    };
+    apply(app, &settings);
+}
+
+/// Starts, restarts or stops the server: on while `settings.on`.
+fn apply(app: &AppHandle, settings: &RemoteSettings) {
     let running = STATUS.lock().unwrap_or_else(|e| e.into_inner()).port;
-    let wanted = settings.on && settings.pin.len() >= 4;
+    let wanted = settings.on;
     if wanted && running == Some(settings.port) {
         return;
     }
@@ -157,6 +194,14 @@ pub fn forget_sessions() {
     *SESSIONS.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
+/// Where the server answers, for the words on phones and speaker pages.
+pub fn server_info(settings: &RemoteSettings) -> RemoteInfo {
+    info(&RemoteSettings {
+        on: true,
+        ..settings.clone()
+    })
+}
+
 pub fn info(settings: &RemoteSettings) -> RemoteInfo {
     // Give a server that is just starting a moment to report.
     let mut status = (None, None);
@@ -170,6 +215,8 @@ pub fn info(settings: &RemoteSettings) -> RemoteInfo {
         std::thread::sleep(Duration::from_millis(50));
     }
     let (port, error) = status;
+    // The server may be running for other pages with the remote itself off.
+    let port = port.filter(|_| settings.on);
     RemoteInfo {
         on: settings.on,
         pin: settings.pin.clone(),
@@ -441,7 +488,7 @@ fn answer(app: &AppHandle, mut stream: TcpStream, peer: SocketAddr, generation: 
         return;
     }
     if request.method == "GET" && request.path == "/file" {
-        if signed_in(&request) {
+        if signed_in(&request) || speaker_key_ok(app, &request) {
             send_file(app, &mut stream, &request);
         } else {
             send(
@@ -455,8 +502,44 @@ fn answer(app: &AppHandle, mut stream: TcpStream, peer: SocketAddr, generation: 
     send(&mut stream, response);
 }
 
+/// True when the request carries the speaker tablet page's key.
+fn speaker_key_ok(app: &AppHandle, request: &Request) -> bool {
+    let Some(key) = request.query_value("k") else {
+        return false;
+    };
+    let state = app.state::<AppState>();
+    let inner = state.lock();
+    crate::speaker::tablet_key_ok(&inner, &key)
+}
+
 fn route(app: &AppHandle, request: &Request) -> Response {
+    let remote_on = REMOTE_ON.load(Ordering::SeqCst);
+    let words_on = WORDS_ON.load(Ordering::SeqCst);
     match (request.method.as_str(), request.path.as_str()) {
+        // Words on phones: read-only, no PIN.
+        ("GET", "/words") if words_on => page(app, "words.html"),
+        ("GET", "/api/words") if words_on => words(app, request),
+        // The speaker's tablet: read-only, with the key from its address.
+        ("GET", "/speaker") => page(app, "speaker.html"),
+        ("GET", "/api/speaker") => {
+            if speaker_key_ok(app, request) {
+                speaker(app, request)
+            } else {
+                Response::problem(
+                    "401 Unauthorized",
+                    "This speaker page's key isn't right. Scan the QR code in Settings → Speaker view again.",
+                )
+            }
+        }
+        ("GET", "/") | ("GET", "/remote") if !remote_on && words_on => page(app, "words.html"),
+        ("GET", "/") | ("GET", "/remote") if !remote_on => Response::new(
+            "404 Not Found",
+            "text/plain; charset=utf-8",
+            "The remote control is off. Turn it on in RemnantScreens, Settings → Remote control.\n",
+        ),
+        (_, p) if p.starts_with("/api/") && !remote_on => {
+            Response::problem("404 Not Found", "The remote control is off.")
+        }
         ("GET", "/") | ("GET", "/remote") => page(app, "remote.html"),
         ("GET", p) if p.starts_with("/assets/") => page(app, &p[1..]),
         ("GET", "/favicon.ico") => Response::new("404 Not Found", "text/plain", "Not found\n"),
@@ -676,6 +759,104 @@ fn state(app: &AppHandle, request: &Request) -> Response {
     Response::json(&body).header("Cache-Control: no-store".into())
 }
 
+/// The words on the sanctuary screen now, for words on phones: each line
+/// as plain text, with no verse numbers' superscript or red letter marks.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WordsState {
+    version: u64,
+    /// What is showing, e.g. "John 3:16–18 (KJV)", when it has words.
+    title: Option<String>,
+    lines: Vec<String>,
+}
+
+fn words(app: &AppHandle, request: &Request) -> Response {
+    let version = live::version();
+    if request.query_value("since").and_then(|v| v.parse().ok()) == Some(version) {
+        return Response::new("204 No Content", "text/plain", Vec::new())
+            .header("Cache-Control: no-store".into());
+    }
+    let app_state = app.state::<AppState>();
+    let inner = app_state.lock();
+    let content = inner.sanctuary_content();
+    let lines = words_of(&content);
+    let title = (!lines.is_empty() && !inner.rehearsal)
+        .then(|| {
+            inner
+                .live
+                .item
+                .as_ref()
+                .map(|l| l.presentation.title.clone())
+        })
+        .flatten()
+        .or_else(|| match &content {
+            remnant_core::output::OutputContent::Text {
+                footer: Some(f), ..
+            } => Some(f.clone()),
+            _ => None,
+        });
+    drop(inner);
+    Response::json(&WordsState {
+        version,
+        title,
+        lines,
+    })
+    .header("Cache-Control: no-store".into())
+}
+
+/// The plain words of a slide: a text slide's lines, or a freeform page's
+/// text boxes.
+fn words_of(content: &remnant_core::output::OutputContent) -> Vec<String> {
+    use remnant_core::output::OutputContent;
+    let plain = |t: &str| -> String {
+        t.chars()
+            .filter(|&c| c != remnant_core::output::RED_MARK)
+            .collect::<String>()
+            .replace("**", "")
+            .replace("__", "")
+    };
+    match content {
+        OutputContent::Text { lines, .. } => lines
+            .iter()
+            .map(|l| match &l.verse {
+                Some(v) => format!("{v} {}", plain(&l.text)),
+                None => plain(&l.text),
+            })
+            .collect(),
+        OutputContent::Freeform { page, .. } => page
+            .layers
+            .iter()
+            .filter_map(|l| match &l.content {
+                remnant_core::freeform::LayerContent::Text { text, .. } => Some(plain(text)),
+                _ => None,
+            })
+            .flat_map(|t| t.lines().map(str::to_string).collect::<Vec<_>>())
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SpeakerState {
+    version: u64,
+    #[serde(flatten)]
+    view: crate::speaker::SpeakerView,
+}
+
+fn speaker(app: &AppHandle, request: &Request) -> Response {
+    let version = live::version();
+    if request.query_value("since").and_then(|v| v.parse().ok()) == Some(version) {
+        return Response::new("204 No Content", "text/plain", Vec::new())
+            .header("Cache-Control: no-store".into());
+    }
+    let app_state = app.state::<AppState>();
+    let inner = app_state.lock();
+    let view = crate::speaker::speaker_view(&inner);
+    drop(inner);
+    Response::json(&SpeakerState { version, view }).header("Cache-Control: no-store".into())
+}
+
 // ---------- the page and library files ----------
 
 fn page(app: &AppHandle, path: &str) -> Response {
@@ -689,9 +870,10 @@ fn page(app: &AppHandle, path: &str) -> Response {
         Some("css") => "text/css",
         _ => "",
     };
-    // The app's own pages are never served here: only the remote page and
-    // the scripts and styles under assets/.
-    if !safe || wanted_type.is_empty() || (wanted_type == "text/html" && path != "remote.html") {
+    // The app's own pages are never served here: only the remote, words
+    // and speaker pages and the scripts and styles under assets/.
+    let served_page = matches!(path, "remote.html" | "words.html" | "speaker.html");
+    if !safe || wanted_type.is_empty() || (wanted_type == "text/html" && !served_page) {
         return Response::new("404 Not Found", "text/plain", "Not found\n");
     }
     match app.asset_resolver().get(path.to_string()) {
@@ -875,7 +1057,7 @@ pub async fn set_remote(
         settings
     };
     set_pin(&settings.pin);
-    apply(&app, &settings);
+    refresh_server(&app);
     Ok(info(&settings))
 }
 
@@ -991,10 +1173,78 @@ pub async fn save_remote_qr(state: State<'_, AppState>, path: PathBuf) -> Result
     remnant_core::library::write_atomic(&path, &qr_png(width, &dark)?).map_err(|e| e.to_string())
 }
 
-/// Starts the remote when the app opens, if it was left on.
+/// Starts the server when the app opens, if the remote, words on phones or
+/// the speaker's tablet page was left on.
 pub fn start(app: &AppHandle, settings: &RemoteSettings) {
     set_pin(&settings.pin);
-    apply(app, settings);
+    refresh_server(app);
+}
+
+/// The QR code for any address, as an SVG picture.
+pub fn qr_svg_for(address: &str) -> Result<String, String> {
+    let (width, dark) = qr_squares(address)?;
+    Ok(qr_svg(width, &dark))
+}
+
+/// Turns words on phones on or off (this computer only).
+#[tauri::command]
+pub async fn set_words_on_phones(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    on: bool,
+) -> Result<Option<String>, String> {
+    let remote = {
+        let mut inner = state.lock();
+        inner.computer.words_on_phones = on;
+        state.save_computer_settings(&inner)?;
+        inner.computer.remote.clone()
+    };
+    refresh_server(&app);
+    Ok(words_address(&remote, on))
+}
+
+fn words_address(remote: &RemoteSettings, on: bool) -> Option<String> {
+    on.then(|| server_info(remote).address.map(|a| format!("{a}/words")))
+        .flatten()
+}
+
+/// Words on phones: whether it is on and its address.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WordsInfo {
+    pub on: bool,
+    pub address: Option<String>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub async fn get_words_on_phones(state: State<'_, AppState>) -> Result<WordsInfo, String> {
+    let (on, remote) = {
+        let inner = state.lock();
+        (
+            inner.computer.words_on_phones,
+            inner.computer.remote.clone(),
+        )
+    };
+    Ok(WordsInfo {
+        on,
+        address: words_address(&remote, on),
+        error: on.then(|| server_info(&remote).error).flatten(),
+    })
+}
+
+/// The QR code that opens the words page, as an SVG picture.
+#[tauri::command]
+pub async fn words_qr(state: State<'_, AppState>) -> Result<String, String> {
+    let (on, remote) = {
+        let inner = state.lock();
+        (
+            inner.computer.words_on_phones,
+            inner.computer.remote.clone(),
+        )
+    };
+    let address = words_address(&remote, on).ok_or("Turn on words on phones first.")?;
+    qr_svg_for(&address)
 }
 
 #[cfg(test)]

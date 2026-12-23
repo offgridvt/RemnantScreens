@@ -367,6 +367,36 @@ pub enum CreditPlacement {
     Off,
 }
 
+/// The shape of the church's screens (0.10.0). Slides are drawn on a stage
+/// 1080 px high and as wide as the shape needs; text sizes stay in stage
+/// pixels, so 30 pt is still 40 px. Pages and templates are laid out on the
+/// 16:9 stage and moved sideways in proportion on a narrower one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ScreenShape {
+    #[default]
+    #[serde(rename = "16:9")]
+    Wide,
+    #[serde(rename = "16:10")]
+    Sixteen10,
+    #[serde(rename = "4:3")]
+    Standard,
+}
+
+impl ScreenShape {
+    /// The stage's width in px (its height is always 1080).
+    pub fn stage_width(self) -> u32 {
+        match self {
+            ScreenShape::Wide => 1920,
+            ScreenShape::Sixteen10 => 1728,
+            ScreenShape::Standard => 1440,
+        }
+    }
+
+    fn is_wide(&self) -> bool {
+        *self == ScreenShape::Wide
+    }
+}
+
 /// The font for slide words.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -664,6 +694,12 @@ pub struct Look {
     /// The special music slide (0.8.0): "Special Music" in `title`'s place
     /// and the performer in `speaker`'s. Its `style` is not used.
     pub special_music_look: SermonLook,
+    /// Where a Bible version's copyright line goes (0.10.0). The built-in
+    /// KJV needs none.
+    pub bible_credit_placement: CreditPlacement,
+    /// The shape of the church's screens (0.10.0); 16:9 unless changed.
+    #[serde(skip_serializing_if = "ScreenShape::is_wide")]
+    pub screen_shape: ScreenShape,
 }
 
 impl Default for Look {
@@ -683,6 +719,8 @@ impl Default for Look {
             sermon_look: SermonLook::default(),
             offering_look: SermonLook::default(),
             special_music_look: SermonLook::default(),
+            bible_credit_placement: CreditPlacement::default(),
+            screen_shape: ScreenShape::default(),
         }
     }
 }

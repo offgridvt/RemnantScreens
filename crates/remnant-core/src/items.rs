@@ -17,8 +17,14 @@ pub enum ItemRef {
     DefaultSlide,
     /// A hymn from the church's imported hymnal, by number.
     Hymn { number: u32 },
-    /// A Bible passage from the built-in KJV, e.g. "John 3:16-18".
-    Passage { reference: String },
+    /// A Bible passage, e.g. "John 3:16-18". `bible` is the API.Bible id of
+    /// the version (since 0.10.0); with none it is the built-in KJV, as in
+    /// every schedule saved before.
+    Passage {
+        reference: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        bible: Option<String>,
+    },
     /// An added song, by its file name in the library's `songs/` folder.
     Song { file: String },
     /// The announcement pages (`announcements/announcements.rsfree`).
@@ -111,7 +117,7 @@ impl ItemRef {
         match self {
             ItemRef::DefaultSlide => "Default slide".to_string(),
             ItemRef::Hymn { number } => format!("Hymn {number}"),
-            ItemRef::Passage { reference } => reference.clone(),
+            ItemRef::Passage { reference, .. } => reference.clone(),
             ItemRef::Song { file } => file.strip_suffix(".txt").unwrap_or(file).to_string(),
             ItemRef::Announcements => "Announcements".to_string(),
             ItemRef::Media { path } => {
@@ -217,7 +223,8 @@ mod tests {
         assert_eq!(
             back,
             ItemRef::Passage {
-                reference: "Ps 23".into()
+                reference: "Ps 23".into(),
+                bible: None,
             }
         );
         let json = serde_json::to_string(&ItemRef::Song {

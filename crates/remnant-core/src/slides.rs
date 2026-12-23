@@ -41,7 +41,7 @@ pub struct Slide {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Presentation {
-    /// Shown to the operator, e.g. "73 Holy, Holy, Holy" or "John 3:16–18 KJV".
+    /// Shown to the operator, e.g. "73 Holy, Holy, Holy" or "John 3:16–18 (KJV)".
     pub title: String,
     pub slides: Vec<Slide>,
 }
@@ -279,7 +279,7 @@ pub fn passage_slides(passage: &Passage, area: &TextBox) -> Presentation {
         .collect();
     let pages = fit::group_verses(&lines, BIBLE_PREFERRED_SIZE, area);
     let size = fit::common_size(&pages, area);
-    let footer = format!("{} {}", passage.reference, passage.version);
+    let footer = format!("{} ({})", passage.reference, passage.version);
 
     // Label each slide with the verses on it. A piece of a split verse has
     // no number and belongs to the verse before it.
@@ -566,7 +566,7 @@ mod tests {
         let mut numbers = Vec::new();
         for s in &p.slides {
             let (lines, sz, _, footer) = text_of(s);
-            assert_eq!(footer, Some("Psalm 23 KJV"));
+            assert_eq!(footer, Some("Psalm 23 (KJV)"));
             assert_eq!(sz, size);
             assert!(sz >= MIN_SIZE);
             assert!(fits(lines, sz, &TextBox::SLIDE));

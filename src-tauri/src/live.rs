@@ -5,7 +5,6 @@
 
 use remnant_core::announcement_list::{self, AnnouncementList};
 use remnant_core::announcements;
-use remnant_core::bible::Bible;
 use remnant_core::ccli::{credit_line, UsageLog};
 use remnant_core::fit::TextBox;
 use remnant_core::freeform;
@@ -98,6 +97,22 @@ pub fn build_presentation(
             .unwrap_or_default();
         presentation.set_credit(credit_line(&song.credits, &license), placement);
     }
+    // A version from API.Bible carries its copyright line, placed as
+    // Settings says (0.10.0).
+    if let ItemRef::Passage {
+        reference,
+        bible: Some(bible),
+    } = item
+    {
+        if let Ok(shown) = crate::bible::passage_for(src, reference, Some(bible), false) {
+            let placement = if options.is_some_and(|o| o.hide_credit) {
+                CreditPlacement::Off
+            } else {
+                look.bible_credit_placement
+            };
+            presentation.set_credit(shown.copyright, placement);
+        }
+    }
     Ok(presentation)
 }
 
@@ -161,7 +176,7 @@ fn build_slides(
     style: &TextStyle,
     background: Option<&str>,
 ) -> Result<Presentation, String> {
-    let area = style.text_box(TextBox::SLIDE);
+    let area = style.text_box(TextBox::slide_for(src.look.screen_shape));
     let title = src.look.song_title;
     match item {
         ItemRef::DefaultSlide => {
@@ -202,12 +217,16 @@ fn build_slides(
                 .ok_or_else(|| format!("There is no hymn {number} in the hymnal."))?;
             Ok(song_slides_titled(song, &area, title))
         }
-        ItemRef::Passage { reference } => {
-            let mut passage = Bible::kjv().lookup(reference).map_err(|e| e.to_string())?;
-            if src.look.red_letters.on {
-                Bible::kjv().mark_red_letters(&mut passage);
-            }
-            Ok(passage_slides(&passage, &area))
+        ItemRef::Passage { reference, bible } => {
+            // The built-in KJV, or the version's text kept in the library
+            // (the KJV, with a notice, when it isn't kept or is too old).
+            let shown = crate::bible::passage_for(
+                src,
+                reference,
+                bible.as_deref(),
+                src.look.red_letters.on,
+            )?;
+            Ok(passage_slides(&shown.passage, &area))
         }
         ItemRef::Song { file } => {
             let song = src.songbook.get(file).ok_or_else(|| {
@@ -437,17 +456,31 @@ fn announcements_empty(src: &Src) -> bool {
     }
 }
 
+/// An item's slides for the studio, with a notice when a Bible version's
+/// text couldn't be used and the KJV is shown instead.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationView {
+    #[serde(flatten)]
+    pub presentation: Presentation,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notice: Option<String>,
+}
+
 /// The slides of an item, for the studio window to list and preview.
 #[tauri::command]
 pub async fn get_presentation(
     state: State<'_, AppState>,
     item: ItemRef,
     schedule_entry: Option<String>,
-) -> Result<Presentation, String> {
+) -> Result<PresentationView, String> {
     let inner = state.lock();
     let options = entry_options(&inner, schedule_entry.as_deref());
     let src = source_for(&inner, &item, schedule_entry.as_deref());
-    build_presentation(&src, &item, options.as_ref())
+    Ok(PresentationView {
+        presentation: build_presentation(&src, &item, options.as_ref())?,
+        notice: crate::bible::notice_for(&src, &item),
+    })
 }
 
 /// Whether an item is read from the open schedule's source (the open pack,
@@ -506,6 +539,12 @@ pub struct LiveView {
     pub black: bool,
     pub clear: bool,
     pub next: Option<NextView>,
+    /// Rehearsal mode: nothing goes to the sanctuary screen (0.10.0).
+    pub rehearsal: bool,
+    /// The message the speaker sees now (speaker view, 0.10.0).
+    pub speaker_message: String,
+    /// The screen's shape, for drawing the previews.
+    pub shape: remnant_core::look::ScreenShape,
 }
 
 /// The open schedule's entries, for Next and Previous. Announcements with
@@ -577,6 +616,9 @@ pub fn live_view_with(inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
         black: live.black,
         clear: live.clear,
         next,
+        rehearsal: inner.rehearsal,
+        speaker_message: inner.speaker_message.clone(),
+        shape: inner.schedule_src().look.screen_shape,
     }
 }
 
@@ -591,8 +633,12 @@ fn publish(app: &AppHandle, inner: &Inner) -> LiveView {
 fn publish_with(app: &AppHandle, inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
     changed();
     let view = live_view_with(inner, schedule);
-    let _ = app.emit_to(SANCTUARY, SHOW, &view.content);
+    // In rehearsal mode the sanctuary screen keeps what it had.
+    if !inner.rehearsal {
+        let _ = app.emit_to(SANCTUARY, SHOW, &view.content);
+    }
     let _ = app.emit_to(STUDIO, LIVE_CHANGED, &view);
+    crate::speaker::publish(app, &view);
     view
 }
 
@@ -600,7 +646,20 @@ fn publish_with(app: &AppHandle, inner: &Inner, schedule: &[ScheduleEntry]) -> L
 /// edited) without touching the sanctuary screen.
 pub fn refresh_studio(app: &AppHandle, inner: &Inner) {
     changed();
-    let _ = app.emit_to(STUDIO, LIVE_CHANGED, &live_view(inner));
+    let view = live_view(inner);
+    let _ = app.emit_to(STUDIO, LIVE_CHANGED, &view);
+    crate::speaker::publish(app, &view);
+}
+
+/// Something went live: notes it in the service log, and for a Bible
+/// version from API.Bible in its usage report. Neither happens in
+/// rehearsal mode, when nothing reaches the sanctuary screen.
+fn went_live(inner: &Inner, src: &Src, item: &ItemRef) {
+    if inner.rehearsal {
+        return;
+    }
+    crate::bible::note_shown(src, item);
+    crate::features::log_live(inner);
 }
 
 /// Counts changes to what is live or to the schedule, so the remote control
@@ -656,7 +715,11 @@ pub async fn go_live(
         return Err("That item has nothing to show.".into());
     }
     record_usage(&inner, &src, &item);
-    inner.live.go(item, presentation, slide, schedule_entry);
+    inner
+        .live
+        .go(item.clone(), presentation, slide, schedule_entry.clone());
+    let src = source_for(&inner, &item, schedule_entry.as_deref());
+    went_live(&inner, &src, &item);
     Ok(publish(&app, &inner))
 }
 
@@ -699,7 +762,8 @@ fn go_to_entry(
     record_usage(inner, &src, &item);
     inner
         .live
-        .go(item, presentation, slide, Some(entry.id.clone()));
+        .go(item.clone(), presentation, slide, Some(entry.id.clone()));
+    went_live(inner, &inner.schedule_src(), &item);
     Ok(())
 }
 
@@ -815,7 +879,36 @@ pub async fn get_live_view(state: State<'_, AppState>) -> Result<LiveView, Strin
 /// content even after being reopened.
 #[tauri::command]
 pub async fn get_live(state: State<'_, AppState>) -> Result<OutputContent, String> {
-    Ok(state.lock().live.content())
+    Ok(state.lock().sanctuary_content())
+}
+
+/// Turns rehearsal mode on or off (0.10.0). On: the sanctuary screen keeps
+/// what it shows, and Go live, Next and Previous show only in the studio.
+/// Off: the default slide goes live, on the sanctuary screen too, so the
+/// last rehearsed slide never appears there by surprise.
+#[tauri::command]
+pub async fn set_rehearsal(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    on: bool,
+) -> Result<LiveView, String> {
+    let mut inner = state.lock();
+    if on == inner.rehearsal {
+        return Ok(live_view(&inner));
+    }
+    if on {
+        inner.sanctuary_held = Some(inner.live.content());
+        inner.rehearsal = true;
+        return Ok(publish(&app, &inner));
+    }
+    inner.rehearsal = false;
+    inner.sanctuary_held = None;
+    let item = ItemRef::DefaultSlide;
+    let presentation = build_presentation(&inner.schedule_src(), &item, None)?;
+    if !presentation.slides.is_empty() {
+        inner.live.go(item, presentation, 0, None);
+    }
+    Ok(publish(&app, &inner))
 }
 
 #[cfg(test)]

@@ -50,7 +50,7 @@ pub fn list_displays(app: &AppHandle) -> Vec<DisplayInfo> {
 }
 
 /// True if the studio window is on `display`.
-fn studio_is_on(app: &AppHandle, display: &DisplayInfo) -> bool {
+pub fn studio_is_on(app: &AppHandle, display: &DisplayInfo) -> bool {
     app.get_webview_window(STUDIO)
         .and_then(|w| w.current_monitor().ok().flatten())
         .is_some_and(|m| {
@@ -82,7 +82,7 @@ fn get_or_create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 /// Puts the output window on `display`, covering all of it, and shows it.
-fn place_and_show(
+pub fn place_and_show(
     app: &AppHandle,
     window: &WebviewWindow,
     display: &DisplayInfo,
@@ -234,6 +234,7 @@ fn check(app: &AppHandle) {
             (None, None) => {}
         }
     }
+    notify |= crate::speaker::check(app, &displays);
     if notify {
         let _ = app.emit_to(STUDIO, DISPLAYS_CHANGED, ());
     }

@@ -3,13 +3,14 @@
 //! The text comes from `content/kjv/kjv.tsv` (see `content/kjv/SOURCE.md`)
 //! and is compiled into the app, so it is always present.
 
+pub mod api;
 pub mod books;
 pub mod reference;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub use books::{BookInfo, BOOKS};
 pub use reference::{parse_reference, Reference, ReferenceError};
@@ -30,7 +31,7 @@ pub struct Bible {
 }
 
 /// One verse, ready to show.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Verse {
     pub chapter: u32,

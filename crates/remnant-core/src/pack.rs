@@ -119,6 +119,32 @@ pub fn pack_files(root: &Path, schedule_file: &str) -> Result<Vec<String>, Strin
             }
         }
     }
+    // A reading in a version from API.Bible brings its kept text (never
+    // the church's key, so a pack can be shared): the pack then runs with
+    // no internet until the text is 30 days old.
+    for item in &items {
+        if let ItemRef::Passage {
+            reference,
+            bible: Some(bible),
+        } = item
+        {
+            let kept = crate::bible::Bible::kjv()
+                .locate(reference)
+                .ok()
+                .and_then(|span| {
+                    crate::bible::api::cache_path(
+                        root,
+                        bible,
+                        &crate::bible::api::passage_id(&span),
+                    )
+                });
+            if let Some(path) = kept.filter(|p| p.is_file()) {
+                if let Ok(rel) = path.strip_prefix(root) {
+                    files.insert(rel.to_string_lossy().replace('\\', "/"));
+                }
+            }
+        }
+    }
     let set_files = |item: &ItemRef| {
         let path = match item {
             ItemRef::Freeform { file } => freeform::set_path(&root.join(freeform::FOLDER), file),
@@ -405,6 +431,19 @@ pub fn bring_item_in(library: &Path, pack: &Path, item: &ItemRef) -> io::Result<
                 }
             }
             Ok(())
+        }
+        ItemRef::Passage {
+            reference,
+            bible: Some(bible),
+        } => {
+            let Ok(span) = crate::bible::Bible::kjv().locate(reference) else {
+                return Ok(());
+            };
+            let id = crate::bible::api::passage_id(&span);
+            if crate::bible::api::cache_path(library, bible, &id).is_none() {
+                return Ok(());
+            }
+            copy_in(library, pack, &format!("bible/{bible}/{id}.json"))
         }
         ItemRef::DefaultSlide | ItemRef::Passage { .. } => Ok(()),
     }

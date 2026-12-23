@@ -554,6 +554,7 @@ mod tests {
             "Scripture reading",
             Some(ItemRef::Passage {
                 reference: "Ps 23".into(),
+                bible: None,
             }),
         ));
         s

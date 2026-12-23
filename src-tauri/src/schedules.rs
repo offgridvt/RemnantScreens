@@ -215,6 +215,8 @@ pub async fn new_schedule(
     });
     sync::mark_open(&inner);
     refresh_studio(&app, &inner);
+    // Its Bible passages in other versions are fetched now if needed.
+    crate::bible::wake();
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
 
@@ -263,6 +265,8 @@ pub async fn open_schedule(
     });
     sync::mark_open(&inner);
     refresh_studio(&app, &inner);
+    // Its Bible passages in other versions are fetched now if needed.
+    crate::bible::wake();
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
 
@@ -297,6 +301,8 @@ pub async fn save_schedule(
         crate::packs::schedule_changed(&mut inner, &before, &file);
     }
     refresh_studio(&app, &inner);
+    // Its Bible passages in other versions are fetched now if needed.
+    crate::bible::wake();
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
 
