@@ -818,6 +818,20 @@ export interface CcliReportRow {
 export type FilePurpose = "background" | "logo" | "font" | "picture";
 
 /** What a library backup holds (Settings → Library → Back up library). */
+/** What the studio picks after the app closed by surprise (0.10.0). */
+export interface PickUp {
+  item: ItemRef | null;
+  entry: string | null;
+  slide: number;
+  message: string;
+}
+
+/** The automatic backups made before an update (0.10.0). */
+export interface AutoBackups {
+  folder: string;
+  backups: string[];
+}
+
 export interface BackupReport {
   files: number;
   bytes: number;
@@ -1031,6 +1045,11 @@ export const api = {
   /** Saves a sample hymn file, to show the hymn file format. */
   saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
   backupLibrary: (path: string) => invoke<BackupReport>("backup_library", { path }),
+  /** After a surprise close: what to pick again; given once, then null. */
+  takePickUp: () => invoke<PickUp | null>("take_pick_up"),
+  getAutoBackups: () => invoke<AutoBackups>("get_auto_backups"),
+  /** Opens the folder of automatic backups in Finder or File Explorer. */
+  showAutoBackups: () => invoke<void>("show_auto_backups"),
   openProblemPage: () => invoke<void>("open_problem_page"),
   openGuidesPage: () => invoke<void>("open_guides_page"),
   openBulletinTemplate: () => invoke<void>("open_bulletin_template"),

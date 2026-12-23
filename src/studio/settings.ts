@@ -15,7 +15,7 @@
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { api, type DisplayView, type ImportReport, type ScreenShape } from "../shared/api";
+import { api, type AutoBackups, type DisplayView, type ImportReport, type ScreenShape } from "../shared/api";
 import { ctx } from "./context";
 import { h, isoDate } from "./dom";
 import { searchHymns } from "./hymns";
@@ -30,6 +30,51 @@ import { checkForUpdates } from "./updates";
 import { noteProblem, problemText } from "./problems";
 
 let lastImport: ImportReport | null = null;
+
+/** The automatic backups made before an update, read once per visit. */
+let autoBackups: AutoBackups | null = null;
+const autoBackupsArea = h("div", { class: "auto-backups" });
+
+async function loadAutoBackups() {
+  try {
+    autoBackups = await api.getAutoBackups();
+  } catch {
+    autoBackups = null;
+  }
+  drawAutoBackups();
+}
+
+function drawAutoBackups() {
+  const newest = autoBackups?.backups[0];
+  autoBackupsArea.replaceChildren(
+    h("h4", {}, "Before an update"),
+    h(
+      "p",
+      { class: "hint" },
+      "When a new version of RemnantScreens first opens the library on this computer, it saves a backup first, without pictures, videos and fonts (an update never changes those). The last three are kept on this computer. To bring one back, unzip it, copy back the files you need, or choose the folder inside as the library.",
+    ),
+    newest ? h("p", { class: "hint" }, `Newest: ${newest}`) : h("p", { class: "hint" }, "None yet."),
+    h(
+      "button",
+      {
+        class: "btn",
+        onclick: async () => {
+          try {
+            await api.showAutoBackups();
+          } catch (e) {
+            ctx.fail(e);
+          }
+        },
+      },
+      "Show backups folder",
+    ),
+  );
+}
+
+function autoBackupsPart(): HTMLElement {
+  void loadAutoBackups();
+  return autoBackupsArea;
+}
 
 /** The pages of Settings, in the order of the menu on the left. */
 type SettingsPage = "library" | "screen" | "look" | "bible" | "service" | "log" | "autofill" | "remote" | "speaker" | "help";
@@ -240,6 +285,7 @@ export function settingsTab(): HTMLElement {
             },
             backingUp ? "Backing up…" : "Back up library…",
           ),
+          autoBackupsPart(),
         ),
       lib &&
         h(

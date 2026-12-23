@@ -289,6 +289,31 @@ pub async fn open_schedule(
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
 
+/// Opens a week's schedule again as the app starts, after it closed by
+/// surprise (see `recovery`). False when it can't be opened.
+pub fn reopen(inner: &mut Inner, file: &str) -> bool {
+    if inner.pack.is_some() || file.contains('/') || file.contains('\\') || file.starts_with('.') {
+        return false;
+    }
+    let Some(library) = inner.library.as_ref() else {
+        return false;
+    };
+    let path = library.schedules_dir().join(file);
+    let Ok(schedule) = Schedule::load(&path) else {
+        return false;
+    };
+    let also_open = sync::other_computer(inner, &path);
+    inner.schedule = Some(OpenSchedule {
+        file: file.to_string(),
+        template: false,
+        schedule,
+        also_open,
+    });
+    sync::mark_open(inner);
+    crate::bible::wake();
+    true
+}
+
 /// Saves the open schedule after an edit in the studio window. Entries
 /// without an id get one.
 #[tauri::command]

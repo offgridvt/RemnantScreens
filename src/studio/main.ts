@@ -371,7 +371,21 @@ renderTabs();
 renderTab(true);
 void ctx.refresh().then(async () => {
   if (ctx.overview?.library) await searchHymns("");
+  await pickUpAfterSurpriseClose();
 });
+
+/** After the app closed by surprise, the schedule is open again: pick
+ * what was on the screen, for the operator to send again with Go live. */
+async function pickUpAfterSurpriseClose() {
+  try {
+    const left = await api.takePickUp();
+    if (!left) return;
+    if (left.item) await ctx.select(left.item, left.slide, left.entry);
+    ctx.say(left.message);
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
 checkSoon();
 startRemoteBadge();
 loadSpeaker();

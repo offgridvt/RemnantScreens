@@ -632,6 +632,7 @@ fn publish(app: &AppHandle, inner: &Inner) -> LiveView {
 /// [`publish`] with the open schedule's entries already worked out.
 fn publish_with(app: &AppHandle, inner: &Inner, schedule: &[ScheduleEntry]) -> LiveView {
     changed();
+    crate::recovery::note(inner);
     let view = live_view_with(inner, schedule);
     // In rehearsal mode the sanctuary screen keeps what it had.
     if !inner.rehearsal {
@@ -647,6 +648,7 @@ fn publish_with(app: &AppHandle, inner: &Inner, schedule: &[ScheduleEntry]) -> L
 /// edited) without touching the sanctuary screen.
 pub fn refresh_studio(app: &AppHandle, inner: &Inner) {
     changed();
+    crate::recovery::note(inner);
     let view = live_view(inner);
     let _ = app.emit_to(STUDIO, LIVE_CHANGED, &view);
     crate::speaker::publish(app, &view);

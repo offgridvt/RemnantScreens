@@ -39,6 +39,7 @@ pub mod media;
 pub mod output;
 pub mod pack;
 pub mod picture_size;
+pub mod recovery;
 pub mod schedule;
 pub mod sermon;
 pub mod service_log;

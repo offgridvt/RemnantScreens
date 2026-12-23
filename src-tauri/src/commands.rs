@@ -209,6 +209,7 @@ pub async fn choose_library(
     crate::appearance::allow_library_files(&app, library.root());
     let mut inner = state.lock();
     load_library(&mut inner, library);
+    crate::recovery::note_version(&mut inner);
     state.save_computer_settings(&inner)?;
     Ok(opened)
 }

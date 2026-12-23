@@ -38,6 +38,10 @@ pub struct ComputerSettings {
     pub words_on_phones: bool,
     /// The speaker view (0.10.0): a third screen, a tablet page, or both.
     pub speaker: crate::speaker::SpeakerSettings,
+    /// The newest app version that has used the library on this computer
+    /// (0.10.0), so a newer one backs the library up first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_version: Option<String>,
 }
 
 impl ComputerSettings {
@@ -281,6 +285,7 @@ mod tests {
                 tablet_on: true,
                 ..Default::default()
             },
+            last_version: Some("0.10.0".into()),
         };
         s.save(&path).unwrap();
         assert_eq!(ComputerSettings::load(&path), s);

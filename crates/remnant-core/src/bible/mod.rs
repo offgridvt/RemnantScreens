@@ -233,7 +233,8 @@ impl Bible {
             .map_or(0, |c| c.len())
     }
 
-    /// Total number of verses (31,102 for the KJV).
+    /// Total number of verses (31,102 for the KJV; for the tests).
+    #[cfg(test)]
     pub fn total_verses(&self) -> usize {
         self.books.iter().flatten().map(|c| c.len()).sum()
     }

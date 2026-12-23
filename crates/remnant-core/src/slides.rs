@@ -183,7 +183,9 @@ pub fn default_slide_laid_out(
     }
 }
 
-/// Slides for a hymn or song: one size for the whole song.
+/// Slides for a hymn or song: one size for the whole song (for the tests;
+/// the app uses [`song_slides_titled`]).
+#[cfg(test)]
 pub fn song_slides(song: &Song, area: &TextBox) -> Presentation {
     song_slides_titled(song, area, false)
 }
