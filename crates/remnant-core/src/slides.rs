@@ -41,7 +41,7 @@ pub struct Slide {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Presentation {
-    /// Shown to the operator, e.g. "73 Holy, Holy, Holy" or "John 3:16–18 KJV".
+    /// Shown to the operator, e.g. "73 Holy, Holy, Holy" or "John 3:16–18 (KJV)".
     pub title: String,
     pub slides: Vec<Slide>,
 }
@@ -117,6 +117,27 @@ impl Presentation {
             }
         }
     }
+
+    /// A Bible version's copyright line on the first, the last or every
+    /// slide (0.10.0); never left off.
+    pub fn set_bible_credit(
+        &mut self,
+        credit: Option<String>,
+        placement: crate::look::BibleCreditPlacement,
+    ) {
+        use crate::look::BibleCreditPlacement as P;
+        let last = self.slides.len().saturating_sub(1);
+        for (i, slide) in self.slides.iter_mut().enumerate() {
+            if let OutputContent::Text { credit: c, .. } = &mut slide.content {
+                let here = match placement {
+                    P::First => i == 0,
+                    P::Last => i == last,
+                    P::Every => true,
+                };
+                *c = if here { credit.clone() } else { None };
+            }
+        }
+    }
 }
 
 /// The default slide in the standard layout. `logo` and `font` are full
@@ -183,7 +204,9 @@ pub fn default_slide_laid_out(
     }
 }
 
-/// Slides for a hymn or song: one size for the whole song.
+/// Slides for a hymn or song: one size for the whole song (for the tests;
+/// the app uses [`song_slides_titled`]).
+#[cfg(test)]
 pub fn song_slides(song: &Song, area: &TextBox) -> Presentation {
     song_slides_titled(song, area, false)
 }
@@ -279,7 +302,7 @@ pub fn passage_slides(passage: &Passage, area: &TextBox) -> Presentation {
         .collect();
     let pages = fit::group_verses(&lines, BIBLE_PREFERRED_SIZE, area);
     let size = fit::common_size(&pages, area);
-    let footer = format!("{} {}", passage.reference, passage.version);
+    let footer = format!("{} ({})", passage.reference, passage.version);
 
     // Label each slide with the verses on it. A piece of a split verse has
     // no number and belongs to the verse before it.
@@ -566,7 +589,7 @@ mod tests {
         let mut numbers = Vec::new();
         for s in &p.slides {
             let (lines, sz, _, footer) = text_of(s);
-            assert_eq!(footer, Some("Psalm 23 KJV"));
+            assert_eq!(footer, Some("Psalm 23 (KJV)"));
             assert_eq!(sz, size);
             assert!(sz >= MIN_SIZE);
             assert!(fits(lines, sz, &TextBox::SLIDE));

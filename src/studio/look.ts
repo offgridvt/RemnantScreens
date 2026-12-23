@@ -15,6 +15,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import {
   api,
   type ContentKind,
+  type BibleCreditPlacement,
   type CreditPlacement,
   type FilePurpose,
   type Look,
@@ -34,7 +35,7 @@ import { describeStyle, pxToPt, textStyleEditor } from "./text-style";
 import { defaultLayoutEditor, STARTING_LAYOUT } from "./default-layout";
 import { announcementTemplate, offeringTemplate, sermonStyleSelect, sermonTemplate, specialMusicTemplate } from "./template-settings";
 import { openSermonTemplate, sermonTemplateEditor } from "./freeform";
-import { onUndoKey, UNDO_KEYS, UNDO_STEPS, UndoHistory, undoTitle } from "./undo";
+import { onUndoKey, UndoHistory, undoTitle } from "./undo";
 
 let look: Look | null = null;
 let loadedFor: string | null = null;
@@ -123,7 +124,6 @@ function undoBar(): HTMLElement {
       { class: "btn small undo", disabled: undoSteps.size === 0, title: undoTitle(undoSteps.size), onclick: () => void undoLook() },
       "↶ Undo",
     ),
-    h("span", { class: "hint" }, `Puts back the last ${UNDO_STEPS} changes on this page (${UNDO_KEYS}).`),
   );
 }
 
@@ -375,6 +375,8 @@ function styleBody(kind: StyleKind): (HTMLElement | false)[] {
         background("bible"),
         text("bible"),
         placeSelect("Passage reference", SPOT_NAMES, l.bibleReference ?? "bottomCenter", (x, v) => (x.bibleReference = v)),
+        placeSelect("Copyright line of a version from API.Bible on", BIBLE_CREDIT_NAMES, (l.bibleCreditPlacement === "last" || l.bibleCreditPlacement === "every" ? l.bibleCreditPlacement : "first"), (x, v) => (x.bibleCreditPlacement = v)),
+        h("p", { class: "hint" }, "Versions added in Settings → Bible carry their publisher's copyright line; the built-in KJV has none. It can't be turned off, since the publishers ask for it."),
         redLettersRow(l.redLetters ?? { on: false, color: "#ff5c5c" }),
         transitionRow("bible"),
       ];
@@ -532,6 +534,12 @@ function redLettersRow(red: RedLetters): HTMLElement {
     ),
   );
 }
+
+const BIBLE_CREDIT_NAMES: [BibleCreditPlacement, string][] = [
+  ["first", "The first slide of each passage"],
+  ["last", "The last slide of each passage"],
+  ["every", "Every slide"],
+];
 
 const CREDIT_NAMES: [CreditPlacement, string][] = [
   ["first", "The first slide of each song"],

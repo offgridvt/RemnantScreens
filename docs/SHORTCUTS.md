@@ -17,7 +17,8 @@ There is no black screen key. B shows the default slide's background with no wor
 | Jump to verse 1 to 9 of the live song | 1 to 9 |
 | Find a hymn | Ctrl+F (Cmd+F on a Mac) |
 | Look up a Bible passage | Ctrl+L (Cmd+L on a Mac) |
-| Undo the last change in the freeform editor or Slide template formats (up to 5) | Ctrl+Z (Cmd+Z on a Mac) |
+| Undo the last change in the freeform editor or Slide template formats | Ctrl+Z (Cmd+Z on a Mac) |
+| Add a note to the service log about the slide that is live (when the service log is on) | N |
 
 Ctrl+Z (Cmd+Z) works only in the freeform editor (freeform slides, announcement pages and the freeform sermon template) and on Settings → Slide template formats, each with an **↶ Undo** button that does the same. While you are typing in a text box, it undoes the typing instead.
 

@@ -10,6 +10,9 @@
 }
 
 .stage {
+  /* Phones and tablets mustn't enlarge the slide's words on their own. */
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
   position: absolute;
   top: 0;
   left: 0;
@@ -109,13 +112,13 @@
   position: absolute;
   font-size: 48px;
   font-weight: 600;
-  opacity: 0.85;
 }
 
+/* Sizes are set from the words' size when drawn (0.10.0); these are the
+   fallbacks. Both take the words' color. */
 .slide-footer {
   position: absolute;
   font-size: 44px;
-  opacity: 0.9;
 }
 
 /* Six places for the hymn number and the Bible reference. The bottom ones
@@ -151,6 +154,11 @@
   left: 0;
   right: 0;
   text-align: center;
+}
+
+/* A reference with a copyright line under it (a Bible version, 0.10.0). */
+.slide-footer.above-credit {
+  bottom: 100px;
 }
 
 /* The CCLI credit line: the one piece of slide text allowed below 30 pt. */
@@ -287,6 +295,12 @@ img.default-slide-logo.placed {
 }
 .free-layer.free-text > .free-text {
   flex: 1;
+}
+/* Rich text: one block per line; a bullet hangs in front of its line.
+   An empty line keeps a full line's height on every browser, so lines
+   spaced apart on the screen are spaced the same on a phone or tablet. */
+.rich-line {
+  min-height: 1.2em;
 }
 /* Rich text: one block per line; a bullet hangs in front of its line. */
 .rich-bullet::before {

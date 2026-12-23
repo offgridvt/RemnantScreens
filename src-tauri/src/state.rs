@@ -33,6 +33,15 @@ pub struct ComputerSettings {
     /// The studio window's size when the app last closed on this computer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub studio_size: Option<crate::window_size::WindowSize>,
+    /// Words on phones (0.10.0): the live words on a page anyone on the
+    /// church's Wi-Fi can open, with no PIN. Off until turned on.
+    pub words_on_phones: bool,
+    /// The speaker view (0.10.0): a third screen, a tablet page, or both.
+    pub speaker: crate::speaker::SpeakerSettings,
+    /// The newest app version that has used the library on this computer
+    /// (0.10.0), so a newer one backs the library up first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_version: Option<String>,
 }
 
 impl ComputerSettings {
@@ -79,6 +88,17 @@ pub struct Inner {
     /// The pack open in the studio window, if any. Its schedule is
     /// `schedule`, and its parts come from the pack, not the library.
     pub pack: Option<OpenPack>,
+    /// Rehearsal mode (0.10.0): Go live shows only in the studio window.
+    /// Never remembered, so the app always starts out of it.
+    pub rehearsal: bool,
+    /// What the sanctuary screen kept showing when rehearsal mode began.
+    pub sanctuary_held: Option<remnant_core::output::OutputContent>,
+    /// The church's switches for the features of 0.10.0, from the library.
+    pub features: remnant_core::features::Features,
+    /// The operator's message to the speaker (speaker view only).
+    pub speaker_message: String,
+    /// The display the speaker window was last placed on.
+    pub speaker_placed_on: Option<DisplayInfo>,
 }
 
 /// A pack opened in the studio window: unpacked into a folder of its own
@@ -137,6 +157,15 @@ pub struct Src<'a> {
 }
 
 impl Inner {
+    /// What the sanctuary screen shows: what is live, or, in rehearsal
+    /// mode, what it kept showing when rehearsal began.
+    pub fn sanctuary_content(&self) -> remnant_core::output::OutputContent {
+        match (&self.sanctuary_held, self.rehearsal) {
+            (Some(held), true) => held.clone(),
+            _ => self.live.content(),
+        }
+    }
+
     /// The church's library, for the tabs and Settings.
     pub fn library_src(&self) -> Src<'_> {
         Src {
@@ -213,6 +242,7 @@ pub fn load_library(inner: &mut Inner, library: Library) {
     inner.hymnal = Hymnal::load(&library.hymnal_dir()).unwrap_or_default();
     inner.songbook = Songbook::load(&library.songs_dir()).unwrap_or_default();
     inner.look = Look::load(&library.look_path()).unwrap_or_default();
+    inner.features = remnant_core::features::Features::load(library.root());
     inner.computer.library_path = Some(library.root().to_path_buf());
     // A schedule belongs to the library it came from.
     crate::sync::release(inner);
@@ -250,6 +280,12 @@ mod tests {
                 width: 1280,
                 height: 800,
             }),
+            words_on_phones: true,
+            speaker: crate::speaker::SpeakerSettings {
+                screen_on: true,
+                ..Default::default()
+            },
+            last_version: Some("0.10.0".into()),
         };
         s.save(&path).unwrap();
         assert_eq!(ComputerSettings::load(&path), s);

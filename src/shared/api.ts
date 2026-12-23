@@ -348,13 +348,107 @@ export interface Overview {
     /** null until the operator has been asked on this computer. */
     enabled: boolean | null;
   };
+  /** The church's switches for the features of 0.10.0. */
+  features: Features;
+  /** The versions the church's API.Bible key allows (the KJV is built in and not listed). */
+  bibleVersions: BibleVersion[];
+  /** The default version's id; null for the built-in KJV. */
+  defaultBible: string | null;
+}
+
+/** Church-wide switches, off until turned on (settings/features.json). */
+export interface Features {
+  sabbathCheck: boolean;
+  serviceLog: boolean;
+  rehearsal: boolean;
+}
+
+/** A Bible version from API.Bible. */
+export interface BibleVersion {
+  id: string;
+  /** e.g. "NKJV" */
+  abbreviation: string;
+  name: string;
+  /** e.g. "English" */
+  language?: string;
+}
+
+/** Settings → Bible. The key never comes back, only its last characters. */
+export interface BibleView {
+  hasKey: boolean;
+  keyEnd: string;
+  /** Every version the key allows (often 250 or more). */
+  versions: BibleVersion[];
+  /** The ids the Bible tab offers beside the KJV. */
+  offered: string[];
+  defaultBible: string | null;
+}
+
+/** The screen's shape (0.10.0). */
+export type ScreenShape = "16:9" | "16:10" | "4:3";
+
+export interface LogEntry {
+  kind: "live" | "note";
+  /** HH:MM:SS, 24-hour. */
+  time: string;
+  part?: string;
+  what: string;
+  slide?: string;
+  note?: string;
+}
+
+export interface DayLog {
+  date: string;
+  entries: LogEntry[];
+}
+
+export interface CheckFinding {
+  /** The schedule part, to open it. */
+  entry: string | null;
+  part: string;
+  problem: string;
+}
+
+export interface CheckReport {
+  findings: CheckFinding[];
+  videos: { entry: string; part: string; path: string }[];
+}
+
+export interface SpeakerSettings {
+  screenOn: boolean;
+  display: SavedDisplay | null;
+  showNext: boolean;
+  clock24h: boolean;
+}
+
+export interface SpeakerInfo {
+  settings: SpeakerSettings;
+  showing: boolean;
+  /** The remote control is on, so its order of service can be hidden for the speaker. */
+  remoteOn: boolean;
+}
+
+/** What the speaker window shows. */
+export interface SpeakerView {
+  live: LiveView;
+  message: string;
+  showNext: boolean;
+  clock24h: boolean;
+  shape: ScreenShape;
+}
+
+export interface WordsInfo {
+  on: boolean;
+  address: string | null;
+  error: string | null;
 }
 
 /** Names something that can be shown. Saved in schedule files. */
 export type ItemRef =
   | { kind: "defaultSlide" }
   | { kind: "hymn"; number: number }
-  | { kind: "passage"; reference: string }
+  /** `bible` is the API.Bible version's id; none is the built-in KJV. */
+  | { kind: "passage"; reference: string; bible?: string }
   | { kind: "song"; file: string }
   | { kind: "announcements" }
   | { kind: "media"; path: string }
@@ -373,7 +467,7 @@ export function itemKey(item: ItemRef): string {
     case "hymn":
       return `hymn:${item.number}`;
     case "passage":
-      return `passage:${item.reference}`;
+      return `passage:${item.reference}|${item.bible ?? ""}`;
     case "song":
       return `song:${item.file}`;
     case "freeform":
@@ -405,6 +499,8 @@ export interface Slide {
 export interface Presentation {
   title: string;
   slides: Slide[];
+  /** Why a Bible version's text isn't used and the KJV is shown instead. */
+  notice?: string;
 }
 
 export interface NextView {
@@ -424,6 +520,12 @@ export interface LiveView {
   black: boolean;
   clear: boolean;
   next: NextView | null;
+  /** Rehearsal mode: nothing goes to the sanctuary screen. */
+  rehearsal: boolean;
+  /** The message the speaker sees now. */
+  speakerMessage: string;
+  /** The screen's shape, for drawing the previews. */
+  shape: ScreenShape;
 }
 
 export type LiveControl =
@@ -683,6 +785,10 @@ export interface Look {
   offeringLook: SermonLook;
   /** The special music slide's format (0.8.0), laid out the same way. */
   specialMusicLook: SermonLook;
+  /** Where a Bible version's copyright line goes (0.10.0). */
+  bibleCreditPlacement?: BibleCreditPlacement;
+  /** The screen's shape (0.10.0); missing is 16:9. */
+  screenShape?: ScreenShape;
 }
 
 /** An added song in the library's songs folder. */
@@ -696,6 +802,8 @@ export interface SongImport {
   failed: { file: string; problem: string }[];
 }
 
+/** Where a Bible version's copyright line goes; it can't be turned off (0.10.0). */
+export type BibleCreditPlacement = "first" | "last" | "every";
 export type CreditPlacement = "first" | "last" | "off";
 
 /** One song in the CCLI usage report. */
@@ -710,6 +818,20 @@ export interface CcliReportRow {
 export type FilePurpose = "background" | "logo" | "font" | "picture";
 
 /** What a library backup holds (Settings → Library → Back up library). */
+/** What the studio picks after the app closed by surprise (0.10.0). */
+export interface PickUp {
+  item: ItemRef | null;
+  entry: string | null;
+  slide: number;
+  message: string;
+}
+
+/** The automatic backups made before an update (0.10.0). */
+export interface AutoBackups {
+  folder: string;
+  backups: string[];
+}
+
 export interface BackupReport {
   files: number;
   bytes: number;
@@ -862,6 +984,29 @@ export const api = {
   liveControl: (control: LiveControl) => invoke<LiveView>("live_control", { control }),
   getLiveView: () => invoke<LiveView>("get_live_view"),
   getLive: () => invoke<OutputContent>("get_live"),
+  setRehearsal: (on: boolean) => invoke<LiveView>("set_rehearsal", { on }),
+  getBibleSettings: () => invoke<BibleView>("get_bible_settings"),
+  saveBibleKey: (key: string) => invoke<BibleView>("save_bible_key", { key }),
+  testBibleKey: () => invoke<BibleView>("test_bible_key"),
+  setDefaultBible: (bible: string | null) => invoke<BibleView>("set_default_bible", { bible }),
+  setOfferedBibles: (offered: string[]) => invoke<BibleView>("set_offered_bibles", { offered }),
+  /** Fetches a passage in a version and keeps it in the library (quick when already kept). */
+  fetchPassage: (reference: string, bible: string) => invoke<void>("fetch_passage", { reference, bible }),
+  getFeatures: () => invoke<Features>("get_features"),
+  saveFeatures: (features: Features) => invoke<Features>("save_features", { features }),
+  addLogNote: (note: string) => invoke<void>("add_log_note", { note }),
+  serviceLogDays: () => invoke<string[]>("service_log_days"),
+  getServiceLog: (date: string) => invoke<DayLog>("get_service_log", { date }),
+  saveServiceLog: (date: string, path: string) => invoke<void>("save_service_log", { date, path }),
+  sabbathCheck: () => invoke<CheckReport>("sabbath_check"),
+  getSpeakerView: () => invoke<SpeakerView>("get_speaker_view"),
+  getSpeaker: () => invoke<SpeakerInfo>("get_speaker"),
+  setSpeaker: (settings: SpeakerSettings) => invoke<SpeakerInfo>("set_speaker", { settings }),
+  setSpeakerMessage: (message: string) => invoke<void>("set_speaker_message", { message }),
+  setWordsOnPhones: (on: boolean) => invoke<string | null>("set_words_on_phones", { on }),
+  getWordsOnPhones: () => invoke<WordsInfo>("get_words_on_phones"),
+  saveWordsQr: (path: string) => invoke<void>("save_words_qr", { path }),
+  wordsQr: () => invoke<string>("words_qr"),
   getLook: () => invoke<Look>("get_look"),
   saveLook: (look: Look) => invoke<Look>("save_look", { look }),
   bringInFile: (path: string, purpose: FilePurpose) => invoke<string>("bring_in_file", { path, purpose }),
@@ -891,7 +1036,8 @@ export const api = {
   closePack: () => invoke<void>("close_pack"),
   /** Quits after the question about the pack's changes was answered. */
   quitApp: () => invoke<void>("quit_app"),
-  saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
+  /** `serviceLog` adds today's service log at the end (the operator ticks it). */
+  saveProblemReport: (path: string, serviceLog = false) => invoke<void>("save_problem_report", { path, serviceLog }),
   /** Asks GitHub for a newer version; null when this is the newest or GitHub can't be reached. */
   checkForUpdate: () => invoke<NewVersion | null>("check_for_update"),
   /** Opens the download page of the newer version found by the last check. */
@@ -899,6 +1045,11 @@ export const api = {
   /** Saves a sample hymn file, to show the hymn file format. */
   saveSampleHymn: (path: string) => invoke<void>("save_sample_hymn", { path }),
   backupLibrary: (path: string) => invoke<BackupReport>("backup_library", { path }),
+  /** After a surprise close: what to pick again; given once, then null. */
+  takePickUp: () => invoke<PickUp | null>("take_pick_up"),
+  getAutoBackups: () => invoke<AutoBackups>("get_auto_backups"),
+  /** Opens the folder of automatic backups in Finder or File Explorer. */
+  showAutoBackups: () => invoke<void>("show_auto_backups"),
   openProblemPage: () => invoke<void>("open_problem_page"),
   openGuidesPage: () => invoke<void>("open_guides_page"),
   openBulletinTemplate: () => invoke<void>("open_bulletin_template"),

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "speaker",
+  "description": "The speaker view window only listens for what is live and the operator's message.",
+  "windows": ["speaker"],
+  "permissions": ["core:event:default"]
+}

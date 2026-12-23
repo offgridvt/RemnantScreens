@@ -4,6 +4,10 @@
 // and of what comes next, Next and Previous, Background only, and the order
 // of service to jump to any part. It asks the app what is live about once a
 // second; nothing on this page can change the library.
+//
+// The order of service can be hidden (0.10.0), for the person speaking: the
+// page then fits an iPad on its side. A clock (no countdown) and the
+// operator's messages for the speaker show either way.
 
 import type { LiveView, OutputContent } from "../shared/api";
 import { plainText, Stage, useRemoteFiles } from "../shared/render";
@@ -21,6 +25,8 @@ interface RemoteState {
   live: LiveView;
   schedule: RemoteEntry[];
   scheduleTitle: string | null;
+  /** Settings → Speaker view's choices, for the layout with the order of service hidden. */
+  speaker?: { showNext: boolean; clock24h: boolean };
 }
 
 useRemoteFiles((path) => `/file?p=${encodeURIComponent(path)}`);
@@ -100,6 +106,7 @@ async function login() {
 function showSignIn() {
   stopPolling();
   state = null;
+  document.body.classList.remove("speaker-layout");
   app.replaceChildren(signIn);
   pinInput.focus();
 }
@@ -121,6 +128,59 @@ const backgroundButton = h(
 );
 const defaultButton = h("button", { class: "btn", onclick: () => void act("/api/default") }, "Default slide");
 const scheduleTitle = h("h2", {}, "Order of service");
+
+// ---------- hiding the order of service ----------
+
+// "Hide order of service" gives the person speaking a page with just the
+// slides, Previous and Next, a clock and the operator's messages, which
+// fits an iPad on its side with no scrolling (0.10.0). The phone remembers
+// the choice. The operator's message and the clock show either way.
+const LAYOUT_STORE = "remnantscreens-remote-layout";
+let sidebarHidden = false;
+try {
+  sidebarHidden = localStorage.getItem(LAYOUT_STORE) === "speaker";
+} catch {
+  // Private browsing: the order of service shows.
+}
+const clock = h("div", { class: "clock" });
+const speakerMessage = h("div", { class: "speaker-message", hidden: true, role: "status" });
+const sidebarButton = h("button", { class: "btn sidebar-toggle", onclick: () => setSidebarHidden(!sidebarHidden) });
+const layoutBar = h("div", { class: "layout-bar" }, sidebarButton, clock);
+
+function setSidebarHidden(hidden: boolean) {
+  sidebarHidden = hidden;
+  try {
+    localStorage.setItem(LAYOUT_STORE, hidden ? "speaker" : "remote");
+  } catch {
+    // Kept while the page is open.
+  }
+  drawLayout();
+  // The previews change size with the layout.
+  window.dispatchEvent(new Event("resize"));
+}
+
+function drawLayout() {
+  document.body.classList.toggle("speaker-layout", sidebarHidden);
+  sidebarButton.textContent = sidebarHidden ? "Show order of service" : "Hide order of service";
+  sidebarButton.setAttribute("aria-pressed", String(sidebarHidden));
+  const message = state?.live.speakerMessage ?? "";
+  speakerMessage.hidden = !message;
+  document.body.classList.toggle("has-message", !!message);
+  speakerMessage.textContent = message;
+  const showNext = !sidebarHidden || (state?.speaker?.showNext ?? true);
+  for (const el of [nextHeading, nextPreviewHost, nextCaption]) el.hidden = !showNext;
+  tick();
+}
+
+function tick() {
+  const d = new Date();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  clock.textContent = state?.speaker?.clock24h
+    ? `${String(d.getHours()).padStart(2, "0")}:${m}`
+    : `${d.getHours() % 12 === 0 ? 12 : d.getHours() % 12}:${m} ${d.getHours() < 12 ? "AM" : "PM"}`;
+}
+window.setInterval(tick, 1000);
+const nextHeading = h("h2", {}, "Next");
 const scheduleList = h("ol", { class: "schedule" });
 const liveStage = new Stage(livePreviewHost, true, false);
 const nextStage = new Stage(nextPreviewHost, true, false);
@@ -131,16 +191,26 @@ const remoteView = h(
   h(
     "section",
     { class: "main" },
+    layoutBar,
     statusLine,
-    h("h2", {}, "On the screen"),
-    livePreviewHost,
-    liveCaption,
-    h("div", { class: "row steps" }, prevButton, nextButton),
-    h("div", { class: "row" }, backgroundButton, defaultButton),
-    message,
-    h("h2", {}, "Next"),
-    nextPreviewHost,
-    nextCaption,
+    speakerMessage,
+    h(
+      "div",
+      { class: "now" },
+      h("h2", {}, "On the screen"),
+      livePreviewHost,
+      liveCaption,
+      h("div", { class: "row steps" }, prevButton, nextButton),
+    ),
+    h(
+      "div",
+      { class: "after" },
+      h("div", { class: "row" }, backgroundButton, defaultButton),
+      message,
+      nextHeading,
+      nextPreviewHost,
+      nextCaption,
+    ),
   ),
   h("section", { class: "side" }, scheduleTitle, scheduleList),
 );
@@ -189,6 +259,8 @@ function describe(content: OutputContent): string {
 
 function draw(s: RemoteState) {
   const live = s.live;
+  liveStage.setShape(live.shape);
+  nextStage.setShape(live.shape);
   liveStage.show(live.content);
   liveCaption.textContent = caption(live);
   nextStage.show(live.next?.content ?? { kind: "black" });
@@ -235,8 +307,12 @@ async function poll(full = false) {
     if (r.status === 204) return;
     if (!r.ok) throw new Error(await problemOf(r));
     const next = (await r.json()) as RemoteState;
-    if (!state || JSON.stringify(next) !== JSON.stringify(state)) draw(next);
+    const changed = !state || JSON.stringify(next) !== JSON.stringify(state);
     state = next;
+    if (changed) {
+      draw(next);
+      drawLayout();
+    }
   } catch (e) {
     if (e instanceof SignedOut) {
       showSignIn();
@@ -259,6 +335,7 @@ function stopPolling() {
 
 function showRemote() {
   app.replaceChildren(remoteView);
+  drawLayout();
   void poll(true);
   startPolling();
 }

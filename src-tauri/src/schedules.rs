@@ -98,6 +98,25 @@ fn describe(inner: &Inner, item: &ItemRef, options: &EntryOptions) -> Described 
         (ItemRef::Offering { .. } | ItemRef::SpecialMusic { .. }, Ok(p)) => {
             (Some(item.describe()), None, first(&p))
         }
+        // A Bible version whose text isn't kept yet shows the KJV for now.
+        (
+            ItemRef::Passage {
+                bible: Some(bible), ..
+            },
+            Ok(p),
+        ) if crate::bible::notice_for(&inner.schedule_src(), item).is_some() => {
+            let abbreviation = inner
+                .schedule_library()
+                .and_then(|l| remnant_core::bible::api::BibleSettings::load(l.root()).ok())
+                .map(|s| s.abbreviation(Some(bible)))
+                .unwrap_or_else(|| "version".into());
+            let thumb = first(&p);
+            (
+                Some(format!("{} · {abbreviation} text not saved yet", p.title)),
+                None,
+                thumb,
+            )
+        }
         (_, Ok(p)) if p.slides.is_empty() => {
             (Some(format!("{} (nothing typed yet)", p.title)), None, None)
         }
@@ -215,6 +234,8 @@ pub async fn new_schedule(
     });
     sync::mark_open(&inner);
     refresh_studio(&app, &inner);
+    // Its Bible passages in other versions are fetched now if needed.
+    crate::bible::wake();
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
 
@@ -263,7 +284,34 @@ pub async fn open_schedule(
     });
     sync::mark_open(&inner);
     refresh_studio(&app, &inner);
+    // Its Bible passages in other versions are fetched now if needed.
+    crate::bible::wake();
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
+}
+
+/// Opens a week's schedule again as the app starts, after it closed by
+/// surprise (see `recovery`). False when it can't be opened.
+pub fn reopen(inner: &mut Inner, file: &str) -> bool {
+    if inner.pack.is_some() || file.contains('/') || file.contains('\\') || file.starts_with('.') {
+        return false;
+    }
+    let Some(library) = inner.library.as_ref() else {
+        return false;
+    };
+    let path = library.schedules_dir().join(file);
+    let Ok(schedule) = Schedule::load(&path) else {
+        return false;
+    };
+    let also_open = sync::other_computer(inner, &path);
+    inner.schedule = Some(OpenSchedule {
+        file: file.to_string(),
+        template: false,
+        schedule,
+        also_open,
+    });
+    sync::mark_open(inner);
+    crate::bible::wake();
+    true
 }
 
 /// Saves the open schedule after an edit in the studio window. Entries
@@ -297,6 +345,8 @@ pub async fn save_schedule(
         crate::packs::schedule_changed(&mut inner, &before, &file);
     }
     refresh_studio(&app, &inner);
+    // Its Bible passages in other versions are fetched now if needed.
+    crate::bible::wake();
     view(&inner).ok_or_else(|| "The schedule did not open.".into())
 }
 

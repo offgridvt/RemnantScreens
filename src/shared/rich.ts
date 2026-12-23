@@ -25,7 +25,11 @@ export const BULLET = "• ";
 
 /** Reads marked text into lines of runs. */
 export function parseRich(text: string): RichLine[] {
-  return text.split("\n").map((raw) => {
+  // Text pasted from elsewhere can end its lines with a carriage return or
+  // a Unicode line or paragraph separator instead of "\n". Each browser
+  // draws those differently inside one line (the Mac's showed the empty
+  // lines, an iPad's dropped them), so every kind becomes its own line.
+  return text.replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g, "\n").split("\n").map((raw) => {
     let line = raw;
     let bullet = false;
     if (line.startsWith(BULLET)) {
@@ -119,7 +123,12 @@ export function drawRich(node: HTMLElement, text: string) {
   for (const line of parseRich(text)) {
     const row = document.createElement("div");
     row.className = line.bullet ? "rich-line rich-bullet" : "rich-line";
-    if (line.runs.length === 0) row.append(" ");
+    // An empty line (or one of spaces only) still takes a line's height.
+    if (line.runs.every((r) => r.text.trim() === "")) {
+      row.append("\u00a0");
+      node.append(row);
+      continue;
+    }
     for (const run of line.runs) {
       if (!run.bold && !run.italic && !run.underline) {
         row.append(run.text);

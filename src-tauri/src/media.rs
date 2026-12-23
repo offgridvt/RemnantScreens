@@ -302,7 +302,11 @@ pub async fn media_control(
         control,
         volume: inner.media_volume.unwrap_or(100),
     };
-    let _ = app.emit_to(SANCTUARY, MEDIA_CONTROL, &event);
+    // In rehearsal mode the sanctuary screen's own video is left alone
+    // (the volume still carries over).
+    if !inner.rehearsal || matches!(event.control, MediaControl::Volume { .. }) {
+        let _ = app.emit_to(SANCTUARY, MEDIA_CONTROL, &event);
+    }
     let _ = app.emit_to(STUDIO, MEDIA_CONTROL, &event);
     Ok(event.volume)
 }

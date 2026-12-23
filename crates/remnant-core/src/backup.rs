@@ -92,6 +92,139 @@ pub fn backup_library(root: &Path, dest: &Path) -> Result<BackupReport, String> 
     }
 }
 
+/// The start of every automatic backup's file name.
+pub const AUTO_PREFIX: &str = "RemnantScreens Library before ";
+
+/// Pictures, videos, sounds, PDFs and fonts: an update never changes them,
+/// so the automatic backup before an update leaves them out and stays small
+/// and quick.
+const MEDIA: &[&str] = &[
+    "jpg", "jpeg", "png", "gif", "webp", "heic", "bmp", "tif", "tiff", "mp4", "m4v", "mov", "webm",
+    "mkv", "avi", "mp3", "m4a", "aac", "wav", "ogg", "pdf", "ttf", "otf", "woff", "woff2", "zip",
+];
+
+/// Whether `current` is a later app version than `last` (`0.10.0` after
+/// `0.10.0-rc.1` after `0.9.0`). A version that can't be read counts as
+/// later, so a backup is made rather than missed.
+pub fn is_later_version(current: &str, last: &str) -> bool {
+    fn parse(v: &str) -> Option<(u64, u64, u64, Option<String>)> {
+        let (main, pre) = match v.trim().split_once('-') {
+            Some((m, p)) => (m, Some(p.to_string())),
+            None => (v.trim(), None),
+        };
+        let mut parts = main.split('.').map(|n| n.parse::<u64>());
+        let version = (
+            parts.next()?.ok()?,
+            parts.next()?.ok()?,
+            parts.next()?.ok()?,
+        );
+        parts
+            .next()
+            .is_none()
+            .then_some((version.0, version.1, version.2, pre))
+    }
+    let (Some(c), Some(l)) = (parse(current), parse(last)) else {
+        return current.trim() != last.trim();
+    };
+    match (c.0, c.1, c.2).cmp(&(l.0, l.1, l.2)) {
+        std::cmp::Ordering::Greater => true,
+        std::cmp::Ordering::Less => false,
+        // The same number: a release is later than its test builds, and a
+        // later test build (rc.2) than an earlier one (rc.1).
+        std::cmp::Ordering::Equal => match (&c.3, &l.3) {
+            (None, Some(_)) => true,
+            (Some(cp), Some(lp)) => {
+                pre_number(cp) > pre_number(lp) || (pre_number(cp) == pre_number(lp) && cp > lp)
+            }
+            _ => false,
+        },
+    }
+}
+
+/// The number at the end of a pre-release name (`rc.2` is 2).
+fn pre_number(pre: &str) -> u64 {
+    pre.rsplit(|c: char| !c.is_ascii_digit())
+        .next()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(0)
+}
+
+/// Saves the library at `root` as a zip in `dir` before a newer version of
+/// the app first uses it, named `RemnantScreens Library before <version>
+/// (<date>).zip`. It holds the library's settings, schedules, songs, slides
+/// and other files an update might change, and leaves out pictures, videos,
+/// sounds, PDFs and fonts, and files still in the cloud. Only the newest
+/// `keep` automatic backups in `dir` are kept. Returns the zip's path.
+pub fn auto_backup(root: &Path, dir: &Path, version: &str, keep: usize) -> Result<PathBuf, String> {
+    if !root.is_dir() {
+        return Err("The library folder can't be found.".into());
+    }
+    fs::create_dir_all(dir).map_err(|e| format!("Couldn't make the backups folder: {e}"))?;
+    let mut files = Vec::new();
+    collect(root, Path::new(""), &mut files)
+        .map_err(|e| format!("Couldn't read the library folder: {e}"))?;
+    files.retain(|rel| {
+        let media = rel
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| MEDIA.iter().any(|m| m.eq_ignore_ascii_case(e)));
+        !media && crate::sync::file_state(&root.join(rel)) == crate::sync::FileState::Present
+    });
+    files.sort();
+    let version: String = version
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-'))
+        .collect();
+    let days = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() / 86_400)
+        .unwrap_or(0) as i64;
+    let (y, m, d) = civil_from_days(days);
+    let dest = dir.join(format!("{AUTO_PREFIX}{version} ({y:04}-{m:02}-{d:02}).zip"));
+    let part = dest.with_extension("zip.part");
+    match write_zip(root, &files, &part) {
+        Ok(_) => fs::rename(&part, &dest).map_err(|e| {
+            let _ = fs::remove_file(&part);
+            format!("Couldn't save the backup: {e}")
+        })?,
+        Err(e) => {
+            let _ = fs::remove_file(&part);
+            return Err(format!("Couldn't save the backup: {e}"));
+        }
+    }
+    prune(dir, keep, &dest);
+    Ok(dest)
+}
+
+/// Deletes automatic backups in `dir` beyond the newest `keep` (never the
+/// one just made).
+fn prune(dir: &Path, keep: usize, newest: &Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut backups: Vec<(SystemTime, PathBuf)> = entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with(AUTO_PREFIX) && n.ends_with(".zip"))
+        })
+        .map(|p| {
+            let time = fs::metadata(&p)
+                .and_then(|m| m.modified())
+                .unwrap_or(UNIX_EPOCH);
+            (time, p)
+        })
+        .collect();
+    backups.sort_by_key(|b| std::cmp::Reverse(b.0));
+    for (_, path) in backups.into_iter().skip(keep.max(1)) {
+        if path != newest {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
 /// Every file under `dir` to back up, relative to the library.
 fn collect(dir: &Path, rel: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
@@ -230,6 +363,67 @@ mod tests {
         fs::write(root.join("media/.import-123/page-001.png"), b"half").unwrap();
         fs::write(root.join(".DS_Store"), b"mac").unwrap();
         tmp
+    }
+
+    #[test]
+    fn later_versions() {
+        assert!(is_later_version("0.10.0", "0.9.0"));
+        assert!(is_later_version("0.10.0-rc.1", "0.9.0"));
+        assert!(is_later_version("0.10.0", "0.10.0-rc.1"));
+        assert!(is_later_version("0.10.0-rc.10", "0.10.0-rc.2"));
+        assert!(is_later_version("1.0.0", "0.99.9"));
+        assert!(!is_later_version("0.9.0", "0.10.0"));
+        assert!(!is_later_version("0.10.0", "0.10.0"));
+        assert!(!is_later_version("0.10.0-rc.1", "0.10.0"));
+        assert!(is_later_version("0.10.0", "something else"));
+    }
+
+    #[test]
+    fn the_automatic_backup_leaves_out_pictures_and_keeps_the_newest() {
+        let tmp = library();
+        let root = tmp.path().join("lib");
+        let dir = tmp.path().join("backups");
+        let made = auto_backup(&root, &dir, "0.10.0-rc.1", 2).unwrap();
+        let name = made.file_name().unwrap().to_string_lossy().to_string();
+        assert!(
+            name.starts_with("RemnantScreens Library before 0.10.0-rc.1 ("),
+            "{name}"
+        );
+        let zip = zip::ZipArchive::new(File::open(&made).unwrap()).unwrap();
+        let mut names: Vec<String> = zip.file_names().map(|n| n.unwrap().to_string()).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "RemnantScreens Library/",
+                "RemnantScreens Library/library.json",
+                "RemnantScreens Library/schedules/2026-12-19 Sabbath.rsched",
+            ]
+        );
+        // Older automatic backups beyond the newest two are deleted; other
+        // files in the folder are left alone.
+        fs::write(
+            dir.join(format!("{AUTO_PREFIX}0.8.0 (2026-01-01).zip")),
+            b"old",
+        )
+        .unwrap();
+        fs::write(dir.join("notes.txt"), b"mine").unwrap();
+        let old = fs::File::options()
+            .write(true)
+            .open(dir.join(format!("{AUTO_PREFIX}0.8.0 (2026-01-01).zip")))
+            .unwrap();
+        old.set_modified(UNIX_EPOCH + std::time::Duration::from_secs(1_000_000))
+            .unwrap();
+        drop(old);
+        auto_backup(&root, &dir, "0.10.0", 2).unwrap();
+        let mut left: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        left.sort();
+        assert_eq!(left.len(), 3, "{left:?}");
+        assert!(left.iter().any(|n| n == "notes.txt"));
+        assert!(!left.iter().any(|n| n.contains("0.8.0")));
     }
 
     #[test]

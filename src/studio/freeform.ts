@@ -45,7 +45,7 @@ import { fullPath, pickFile } from "./look";
 import { choiceMenu, pickFromMedia } from "./media-picker";
 import { slideList } from "./slide-list";
 import { MAX_PT, MIN_CHOSEN_PT, ptToPx, pxToPt, smallSizeWarning } from "./text-style";
-import { onUndoKey, UNDO_KEYS, UNDO_STEPS, UndoHistory, undoTitle } from "./undo";
+import { onUndoKey, UNDO_KEYS, UndoHistory, undoTitle } from "./undo";
 
 let sets: FreeformSummary[] = [];
 /** The file of the set open in the editor, or null. */
@@ -443,8 +443,8 @@ function buildEditor() {
       "p",
       { class: "hint" },
       editingSermon
-        ? `Type [Sermon title] and [Speaker] in the text boxes where the sermon title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go, and Undo (${UNDO_KEYS}) puts back the last ${UNDO_STEPS}.`
-        : `Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go, and Undo (${UNDO_KEYS}) puts back the last ${UNDO_STEPS}.`,
+        ? `Type [Sermon title] and [Speaker] in the text boxes where the sermon title and the speaker's name go; each sermon's own words take their place. Drag a box to move it, or its corner to resize it. Changes are saved as you go, and Undo (${UNDO_KEYS}) puts back a change made by accident.`
+        : `Drag a box to move it, or its corner to resize it. Click the background to set the page's background, or to build the page on the default slide. Changes are saved as you go, and Undo (${UNDO_KEYS}) puts back a change made by accident.`,
     ),
   );
   drawAll();

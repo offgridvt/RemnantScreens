@@ -736,7 +736,13 @@ pub fn plan(
                 )),
             },
             FillKind::Passage => match passage(value) {
-                Some(reference) => changed.push((index, Some(ItemRef::Passage { reference }))),
+                Some(reference) => changed.push((
+                    index,
+                    Some(ItemRef::Passage {
+                        reference,
+                        bible: None,
+                    }),
+                )),
                 None => out.notes.push(format!(
                     "{part_name}: the app couldn't read \"{value}\" as a Bible reference, so the part is left as it is."
                 )),
@@ -1005,7 +1011,8 @@ Announcement #1,Label: text,,,\"Potluck: bring a dish\"\n";
         assert_eq!(
             by_label("Scripture reading"),
             Some(Some(ItemRef::Passage {
-                reference: "Matt. 6:25-33".into()
+                reference: "Matt. 6:25-33".into(),
+                bible: None,
             }))
         );
         assert_eq!(

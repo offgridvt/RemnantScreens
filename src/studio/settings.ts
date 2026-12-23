@@ -1,16 +1,21 @@
-// The Settings tab, in seven pages with a menu down the left:
+// The Settings tab, in ten pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
-//   Sanctuary screen: which display, and the test picture
+//   Sanctuary screen: which display, the screen's shape, and the test picture
 //   Slide template formats: the default slide, a group per slide style (its
 //     background, text formatting, credits, transition), the announcement
 //     and sermon templates, and fonts (look.ts)
-//   During the service: the Readings look-up page and the CCLI usage report
+//   Bible: the church's API.Bible key and default version (bible-settings.ts)
+//   During the service: the Readings look-up page, the CCLI usage report,
+//     and the Sabbath morning check, rehearsal mode and words on phones
+//     switches (service-tools.ts)
+//   Service log: its switch, and each day's log to read or save
 //   Auto-compile: Auto fill from the church's bulletin sheet (auto-fill-settings.ts)
 //   Remote control: the phone remote, its address, QR code and PIN
+//   Speaker view: a third display, a tablet, or both (speaker-settings.ts)
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { api, type DisplayView, type ImportReport } from "../shared/api";
+import { api, type AutoBackups, type DisplayView, type ImportReport, type ScreenShape } from "../shared/api";
 import { ctx } from "./context";
 import { h, isoDate } from "./dom";
 import { searchHymns } from "./hymns";
@@ -18,20 +23,71 @@ import { ccliSection } from "./ccli";
 import { forgetLookUndo, lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
 import { autoFillSection } from "./auto-fill-settings";
+import { bibleSection } from "./bible-settings";
+import { serviceLogSection, serviceSwitches } from "./service-tools";
+import { speakerSection } from "./speaker-settings";
 import { checkForUpdates } from "./updates";
 import { noteProblem, problemText } from "./problems";
 
 let lastImport: ImportReport | null = null;
 
+/** The automatic backups made before an update, read once per visit. */
+let autoBackups: AutoBackups | null = null;
+const autoBackupsArea = h("div", { class: "auto-backups" });
+
+async function loadAutoBackups() {
+  try {
+    autoBackups = await api.getAutoBackups();
+  } catch {
+    autoBackups = null;
+  }
+  drawAutoBackups();
+}
+
+function drawAutoBackups() {
+  const newest = autoBackups?.backups[0];
+  autoBackupsArea.replaceChildren(
+    h("h4", {}, "Before an update"),
+    h(
+      "p",
+      { class: "hint" },
+      "When a new version of RemnantScreens first opens the library on this computer, it saves a backup first, without pictures, videos and fonts (an update never changes those). The last three are kept on this computer. To bring one back, unzip it, copy back the files you need, or choose the folder inside as the library.",
+    ),
+    newest ? h("p", { class: "hint" }, `Newest: ${newest}`) : h("p", { class: "hint" }, "None yet."),
+    h(
+      "button",
+      {
+        class: "btn",
+        onclick: async () => {
+          try {
+            await api.showAutoBackups();
+          } catch (e) {
+            ctx.fail(e);
+          }
+        },
+      },
+      "Show backups folder",
+    ),
+  );
+}
+
+function autoBackupsPart(): HTMLElement {
+  void loadAutoBackups();
+  return autoBackupsArea;
+}
+
 /** The pages of Settings, in the order of the menu on the left. */
-type SettingsPage = "library" | "screen" | "look" | "service" | "autofill" | "remote" | "help";
+type SettingsPage = "library" | "screen" | "look" | "bible" | "service" | "log" | "autofill" | "remote" | "speaker" | "help";
 const PAGES: [SettingsPage, string][] = [
   ["library", "Library"],
   ["screen", "Sanctuary screen"],
   ["look", "Slide template formats"],
+  ["bible", "Bible"],
   ["service", "During the service"],
+  ["log", "Service log"],
   ["autofill", "Auto-compile"],
   ["remote", "Remote control"],
+  ["speaker", "Speaker view"],
   ["help", "Help and updates"],
 ];
 /** The page that is open; kept while the app runs, so Settings reopens on it. */
@@ -44,6 +100,9 @@ export function showSettingsPage(which: string) {
 }
 
 
+/** Whether the next problem report gets today's service log (0.10.0). */
+let reportWithLog = false;
+
 async function saveProblemReport() {
   const path = await save({
     title: "Save a problem report",
@@ -52,7 +111,7 @@ async function saveProblemReport() {
   });
   if (!path) return;
   try {
-    await api.saveProblemReport(path);
+    await api.saveProblemReport(path, reportWithLog);
     ctx.say("Problem report saved. Attach it on the report page.");
   } catch (e) {
     ctx.fail(e);
@@ -229,6 +288,7 @@ export function settingsTab(): HTMLElement {
             },
             backingUp ? "Backing up…" : "Back up library…",
           ),
+          autoBackupsPart(),
         ),
       lib &&
         h(
@@ -292,8 +352,12 @@ export function settingsTab(): HTMLElement {
           "Show test picture",
         ),
       ),
+      lib && screenShapeSection(),
     ],
     look: () => (lib ? [lookSection()] : [needLibrary]),
+    bible: () => (lib ? [bibleSection()] : [needLibrary]),
+    log: () => (lib ? [serviceLogSection()] : [needLibrary]),
+    speaker: () => [speakerSection()],
     service: () => [
       lib &&
         h(
@@ -309,6 +373,7 @@ export function settingsTab(): HTMLElement {
           h("button", { class: "btn", onclick: () => void saveChurch("The look-up page") }, "Save"),
         ),
       lib && ccliSection(),
+      ...(lib ? serviceSwitches() : []),
     ],
     autofill: () => (lib ? [autoFillSection()] : [needLibrary]),
     remote: () => [remoteSection()],
@@ -388,6 +453,21 @@ export function settingsTab(): HTMLElement {
           { class: "hint" },
           "Save a problem report, then describe what happened on the RemnantScreens page on GitHub and attach the report. The report holds the app's version, your computer's system and the app's own messages. It holds no songs, schedules or names, and nothing is sent until you attach it yourself.",
         ),
+        ctx.overview?.features.serviceLog
+          ? h(
+              "label",
+              { class: "check" },
+              h("input", {
+                type: "checkbox",
+                checked: reportWithLog,
+                onchange: (e: Event) => (reportWithLog = (e.target as HTMLInputElement).checked),
+              }),
+              " Add today's service log to the report",
+            )
+          : null,
+        ctx.overview?.features.serviceLog
+          ? h("p", { class: "hint" }, "Ticked, the report also lists what went live today, with the times and notes, but not the church's name. GitHub issues are public, so read the file before you attach it.")
+          : null,
         h(
           "div",
           { class: "row" },
@@ -443,6 +523,46 @@ export function settingsTab(): HTMLElement {
   };
   show(page);
   return h("div", { class: "settings" }, menu, content);
+}
+
+const SHAPES: [ScreenShape, string][] = [
+  ["16:9", "16:9, widescreen (most TVs and projectors)"],
+  ["16:10", "16:10 (many projectors)"],
+  ["4:3", "4:3 (older projectors and TVs)"],
+];
+
+/** The shape of the church's screens (0.10.0), kept with the look in the
+ * library so both computers lay slides out the same. */
+function screenShapeSection(): HTMLElement {
+  const box = h(
+    "select",
+    {
+      onchange: async (e: Event) => {
+        const shape = (e.target as HTMLSelectElement).value as ScreenShape;
+        try {
+          const look = await api.getLook();
+          look.screenShape = shape;
+          await api.saveLook(look);
+          ctx.say(`The screen shape is ${shape} now. Slides are laid out for it.`, "ok");
+        } catch (err) {
+          ctx.fail(err);
+        }
+        await ctx.refresh();
+      },
+    },
+    ...SHAPES.map(([value, label]) => h("option", { value, selected: (ctx.live?.shape ?? "16:9") === value }, label)),
+  );
+  return h(
+    "section",
+    {},
+    h("h3", {}, "Screen shape"),
+    h("label", {}, "The sanctuary screen is", box),
+    h(
+      "p",
+      { class: "hint" },
+      "Most screens are 16:9. On a 16:10 or 4:3 screen, slides fill the screen with no black bars: words are fitted to the narrower screen, and freeform pages, templates and the default slide's own layout are moved in proportion. They are still laid out on a 16:9 page in the editors, so check them in the Next preview. Show the test picture to see the screen's shape. Saved in the library.",
+    ),
+  );
 }
 
 /**

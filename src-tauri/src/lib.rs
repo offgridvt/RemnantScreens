@@ -12,21 +12,30 @@
 //! - `sync`: safety checks for a library shared between computers.
 //! - `log`: the app's own log file, for problem reports.
 //! - `crash`: opt-in crash reports through Sentry.
+//! - `bible`: Bible versions from API.Bible (0.10.0).
+//! - `features`: the Sabbath morning check and the service log (0.10.0).
+//! - `speaker`: the speaker view on a third display or a tablet (0.10.0).
+//! - `recovery`: picking up after a surprise close, and the library backup
+//!   before an update (0.10.0).
 
 mod appearance;
 mod auto_fill;
+mod bible;
 mod commands;
 mod content;
 mod crash;
+mod features;
 mod freeform;
 mod live;
 mod log;
 mod media;
 mod output_window;
 mod packs;
+mod recovery;
 mod remote;
 mod reports;
 mod schedules;
+mod speaker;
 mod state;
 mod sync;
 mod updates;
@@ -61,10 +70,20 @@ pub fn run() {
                 let mut inner = state.lock();
                 if let Some(path) = inner.computer.library_path.clone() {
                     if let Ok(library) = Library::open(&path) {
+                        // A newer version backs the library up before it
+                        // reads or changes anything in it.
+                        if let Some(dir) = recovery::backups_dir(app.handle()) {
+                            recovery::backup_if_updated(&mut inner, library.root(), &dir);
+                            if let Err(e) = state.save_computer_settings(&inner) {
+                                log::warn(&format!("could not save computer settings: {e}"));
+                            }
+                        }
                         appearance::allow_library_files(app.handle(), library.root());
                         load_library(&mut inner, library);
                     }
                 }
+                // After a surprise close, the schedule opens again.
+                recovery::start(&mut inner, recovery::file_in(&config_dir));
                 // The maintainer's choice: the screen starts on the default slide.
                 live::start_on_default_slide(&mut inner);
                 // Restore the output on the saved display; the watcher opens
@@ -85,6 +104,7 @@ pub fn run() {
             output_window::start_watcher(app.handle().clone());
             let remote = app.state::<AppState>().lock().computer.remote.clone();
             remote::start(app.handle(), &remote);
+            bible::start(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -131,6 +151,28 @@ pub fn run() {
             live::live_control,
             live::get_live_view,
             live::get_live,
+            live::set_rehearsal,
+            bible::get_bible_settings,
+            bible::save_bible_key,
+            bible::test_bible_key,
+            bible::set_default_bible,
+            bible::set_offered_bibles,
+            bible::fetch_passage,
+            features::get_features,
+            features::save_features,
+            features::add_log_note,
+            features::service_log_days,
+            features::get_service_log,
+            features::save_service_log,
+            features::sabbath_check,
+            speaker::get_speaker_view,
+            speaker::get_speaker,
+            speaker::set_speaker,
+            speaker::set_speaker_message,
+            remote::set_words_on_phones,
+            remote::get_words_on_phones,
+            remote::words_qr,
+            remote::save_words_qr,
             remote::get_remote,
             remote::set_remote,
             remote::new_remote_pin,
@@ -212,6 +254,9 @@ pub fn run() {
             packs::save_pack,
             packs::close_pack,
             packs::quit_app,
+            recovery::take_pick_up,
+            recovery::get_auto_backups,
+            recovery::show_auto_backups,
         ])
         .build(tauri::generate_context!())
         .expect("error while running RemnantScreens")
@@ -239,6 +284,8 @@ pub fn run() {
                 if let Some(state) = app.try_state::<AppState>() {
                     sync::release(&state.lock());
                 }
+                // A normal quit: the next start doesn't pick anything up.
+                recovery::finish();
             }
         });
 }

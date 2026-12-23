@@ -70,6 +70,15 @@ impl TextBox {
         max_size: 96,
     };
 
+    /// The slide text area on a screen of `shape`: 120 px in from each
+    /// side, as on the 16:9 stage.
+    pub fn slide_for(shape: crate::look::ScreenShape) -> TextBox {
+        TextBox {
+            width: (shape.stage_width() - 240) as f64,
+            ..TextBox::SLIDE
+        }
+    }
+
     /// The same area with a different largest size (for the tests).
     #[cfg(test)]
     pub fn with_max(self, max_size: u32) -> TextBox {

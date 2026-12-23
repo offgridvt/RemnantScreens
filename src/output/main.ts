@@ -3,7 +3,7 @@
 
 import { emitTo } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { api, type MediaEvent, type OutputContent, youtubeStateOf } from "../shared/api";
+import { api, type MediaEvent, type OutputContent, type ScreenShape, youtubeStateOf } from "../shared/api";
 import { Stage } from "../shared/render";
 import "./output.css";
 
@@ -17,6 +17,12 @@ for (const type of ["contextmenu", "selectstart", "dragstart"]) {
 
 void getCurrentWebviewWindow().listen<OutputContent>("output-show", (event) => {
   stage.show(event.payload);
+});
+
+// The screen's shape (0.10.0) comes before each change, so a new shape is
+// in place before the slide is drawn.
+void getCurrentWebviewWindow().listen<ScreenShape>("screen-shape", (event) => {
+  stage.setShape(event.payload);
 });
 
 // Play, pause, restart and volume for a live video.
@@ -41,5 +47,11 @@ api
   .then((percent) => stage.setVolume(percent))
   .catch(() => {})
   .finally(() => {
-    api.getLive().then((content) => stage.show(content), () => stage.show({ kind: "black" }));
+    api
+      .getLiveView()
+      .then((view) => stage.setShape(view.shape))
+      .catch(() => {})
+      .finally(() => {
+        api.getLive().then((content) => stage.show(content), () => stage.show({ kind: "black" }));
+      });
   });

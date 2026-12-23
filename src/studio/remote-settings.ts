@@ -8,11 +8,18 @@ import { ask, save } from "@tauri-apps/plugin-dialog";
 import { api, type RemoteInfo } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
+import { FIXED_ADDRESS_NOTE } from "./service-tools";
 
 let info: RemoteInfo | null = null;
 /** The QR code picture while it is shown; null while it is hidden. */
 let qr: string | null = null;
 const section = h("section", {});
+
+/** Whether the remote control is on, so a phone or tablet can show the
+ * speaker layout (and the message bar under Live is worth showing). */
+export function remoteIsOn(): boolean {
+  return !!info?.on;
+}
 
 /** The remote's address and PIN for the status bar; empty while it is off. */
 export const remoteBadge = h("div", { class: "remote-badge", hidden: true });
@@ -249,6 +256,7 @@ function draw() {
           { class: "hint" },
           "The first time a phone connects, your computer may ask whether RemnantScreens can accept connections. Choose Allow. Only phones that enter the PIN can change the slides, and they can't change the library. Turn this off when it isn't needed.",
         ),
+        h("p", { class: "hint" }, FIXED_ADDRESS_NOTE),
       ),
         ]),
   );

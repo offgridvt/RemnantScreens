@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use remnant_core::auto_fill::{self, AutoFillSettings, FillPlan, Sheet};
 use remnant_core::bible::Bible;
+use remnant_core::items::ItemRef;
 use remnant_core::schedule::Schedule;
 use serde::Serialize;
 use tauri::State;
@@ -193,7 +194,20 @@ pub async fn auto_fill_plan(
             r.trim().to_string()
         })
     };
-    auto_fill::plan(&sheet, &settings, &schedule, &has_hymn, &passage)
+    let mut plan = auto_fill::plan(&sheet, &settings, &schedule, &has_hymn, &passage)?;
+    // The sheet names no version: a reading comes in the default one from
+    // Settings → Bible (0.10.0).
+    let default_bible = inner.library.as_ref().and_then(|l| {
+        remnant_core::bible::api::BibleSettings::load(l.root())
+            .ok()
+            .and_then(|s| s.default_version().map(str::to_string))
+    });
+    for part in &mut plan.parts {
+        if let Some(ItemRef::Passage { bible, .. }) = &mut part.item {
+            *bible = default_bible.clone();
+        }
+    }
+    Ok(plan)
 }
 
 /// Notes in the log that a part of the studio couldn't be drawn, so a

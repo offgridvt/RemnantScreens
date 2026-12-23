@@ -6,7 +6,7 @@ RemnantScreens is a Tauri 2 app: the engine is a Rust crate (`crates/remnant-cor
 
 ## Build from source
 
-You need Rust (stable) and Node.js 20 or newer, plus the platform tools listed in [AGENTS.md](AGENTS.md#setup-build-run-and-test).
+You need Rust (stable) and Node.js 20.19 or newer, plus the platform tools listed in [AGENTS.md](AGENTS.md#setup-build-run-and-test).
 
 ```sh
 npm ci
@@ -35,9 +35,9 @@ npm run tauri build        # build an installable app
 
 ## Where it stands
 
-Version 0.9.0 (beta) is the newest release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest). Everything a normal Sabbath service needs is in place, and the first church ran its first Sabbath service with it on 2026-12-19. The maintainer has done the checks by hand for every version up to 0.9.0.
+Version 0.10.0 (beta) is the newest release on the [Releases page](https://github.com/offgridvt/RemnantScreens/releases/latest). Everything a normal Sabbath service needs is in place, and the first church ran its first Sabbath service with it on 2026-12-19. The maintainer has done the checks by hand for every version up to 0.10.0.
 
-Version 0.9.0 adds Undo to the freeform editor and Slide template formats, shows licenses and credits in Settings, gives YouTube a simpler Live preview and steadier controls, reads fewer files while moving through the service, and is the first release under the GNU GPL v3. Version 0.8.0 added an offering slide and a special music slide, each with its own format in Settings and filled by Auto fill from the bulletin sheet; puts the remote control's order of service on the left on a tablet on its side; and makes Esc send the default slide, with Background only on B. Version 0.7.1 marks what the operator picks in blue, so gold means only live. Version 0.7.0 added typed announcements laid out by the app, a sermon slide, Auto fill of a week's schedule from the church's bulletin sheet, and YouTube controls under the Live screen. Version 0.6.0 let a freeform or announcement page be built on the default slide and added a fade for the season's photo; 0.5.x added the Bible browser and speed fixes, and 0.4.x added packs and the night blue and dawn gold look. Everything is in [CHANGELOG.md](CHANGELOG.md), and the details are in [docs/STATUS.md](docs/STATUS.md).
+Version 0.10.0 adds Bible versions from API.Bible with the church's own free key (KJV stays built in), six features each off until turned on in Settings (a Sabbath morning check, rehearsal mode, a service log, words on phones, a speaker view on the remote or a third screen, and 16:10 and 4:3 screens), a backup of the library before an update, and picking up where the service was after a surprise close. Version 0.9.0 added Undo to the freeform editor and Slide template formats, showed licenses and credits in Settings, gave YouTube a simpler Live preview and steadier controls, read fewer files while moving through the service, and was the first release under the GNU GPL v3. Version 0.8.0 added an offering slide and a special music slide, each with its own format in Settings and filled by Auto fill from the bulletin sheet; puts the remote control's order of service on the left on a tablet on its side; and makes Esc send the default slide, with Background only on B. Version 0.7.1 marks what the operator picks in blue, so gold means only live. Version 0.7.0 added typed announcements laid out by the app, a sermon slide, Auto fill of a week's schedule from the church's bulletin sheet, and YouTube controls under the Live screen. Version 0.6.0 let a freeform or announcement page be built on the default slide and added a fade for the season's photo; 0.5.x added the Bible browser and speed fixes, and 0.4.x added packs and the night blue and dawn gold look. Everything is in [CHANGELOG.md](CHANGELOG.md), and the details are in [docs/STATUS.md](docs/STATUS.md).
 
 ## Keyboard shortcuts
 

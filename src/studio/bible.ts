@@ -1,11 +1,17 @@
-// The Bible tab: look up a passage in the built-in KJV by reference, or
-// browse to it: the books in Bible order, then a book's chapters, then a
+// The Bible tab: look up a passage by reference, or browse to it: the books in Bible order, then a book's chapters, then a
 // chapter's verses. The passage is split into slides between verses (never
 // below 30 pt), and the reference is on every slide. A chapter or verse
 // button can be dragged into the order of service: a chapter adds the whole
 // chapter, a marked verse the marked passage, any other verse that verse.
+//
+// Versions (0.10.0): the KJV is built in. With the church's API.Bible key
+// in Settings → Bible, the box to the right of the search picks another
+// version for this session; the app starts on the default from Settings
+// again each time it opens. A passage part of the order of service shows
+// its own version there, and picking another fetches that part again in
+// the new version.
 
-import { api, type BibleSpan, type BookOutline } from "../shared/api";
+import { api, type BibleSpan, type BookOutline, type ItemRef } from "../shared/api";
 import { ctx } from "./context";
 import { h } from "./dom";
 import { draggable } from "./drag";
@@ -16,6 +22,30 @@ import { slideList } from "./slide-list";
 const OLD_TESTAMENT_BOOKS = 39;
 
 let typed = "";
+/** The version picked for this session: an API.Bible id, null for the
+ * KJV, or undefined for the default from Settings. */
+let sessionVersion: string | null | undefined = undefined;
+
+/** The version new lookups use. */
+function currentVersion(): string | null {
+  const versions = ctx.overview?.bibleVersions ?? [];
+  const picked = sessionVersion === undefined ? (ctx.overview?.defaultBible ?? null) : sessionVersion;
+  // A version the key no longer allows falls back to the KJV.
+  return picked && versions.some((v) => v.id === picked) ? picked : null;
+}
+
+/** A passage item in the version that is picked now. */
+function passageItem(reference: string): ItemRef {
+  const bible = currentVersion();
+  return bible ? { kind: "passage", reference, bible } : { kind: "passage", reference };
+}
+
+/** The selected passage's part of the order of service, if it came from one. */
+function selectedPart() {
+  const s = ctx.selection;
+  if (!s || s.item.kind !== "passage" || !s.scheduleEntry || !ctx.schedule) return null;
+  return ctx.schedule.schedule.entries.find((e) => e.id === s.scheduleEntry) ?? null;
+}
 let outline: BookOutline[] | null = null;
 // What the browser shows: a book (0 is Genesis) and one of its chapters.
 let book: number | null = null;
@@ -42,7 +72,7 @@ let span: BibleSpan | null = null;
 async function lookUp() {
   const reference = typed.trim();
   if (!reference) return;
-  await ctx.select({ kind: "passage", reference });
+  await ctx.select(passageItem(reference));
   if (ctx.selection) ctx.say("");
 }
 
@@ -157,10 +187,59 @@ const browser = h(
   books,
   h("div", { class: "bible-pick" }, chapterCaption, chapters, verseCaption, verses, body),
 );
+/** The version box to the right of the search (0.10.0). */
+const versionBox = h("select", {
+  class: "bible-version",
+  title: "The Bible version to look up in. Settings → Bible chooses the one the app starts with.",
+  "aria-label": "Bible version",
+  onchange: (e: Event) => void pickVersion((e.target as HTMLSelectElement).value),
+}) as HTMLSelectElement;
+
+/** Fills the version box; it shows the selected part's version when a
+ * passage part of the order of service is picked. */
+function drawVersionBox() {
+  const versions = ctx.overview?.bibleVersions ?? [];
+  const part = selectedPart();
+  const shown = part?.item?.kind === "passage" ? (part.item.bible ?? null) : currentVersion();
+  const options: [string, string][] = [["", "KJV"], ...versions.map((v): [string, string] => [v.id, v.abbreviation])];
+  if (shown && !versions.some((v) => v.id === shown)) options.push([shown, "Other version"]);
+  const key = JSON.stringify(options);
+  if (versionBox.dataset.options !== key) {
+    versionBox.dataset.options = key;
+    versionBox.replaceChildren(
+      ...options.map(([id, label]) => {
+        const name = versions.find((v) => v.id === id)?.name ?? (id ? label : "King James Version (built in)");
+        return h("option", { value: id, title: name }, label);
+      }),
+    );
+  }
+  versionBox.value = shown ?? "";
+  versionBox.hidden = versions.length === 0;
+}
+
+/** Another version: for a passage part of the order of service, the part
+ * is changed to it and fetched again; otherwise it is used for lookups
+ * until the app closes. */
+async function pickVersion(id: string) {
+  const bible = id || null;
+  const part = selectedPart();
+  const schedule = ctx.schedule?.schedule;
+  if (part && part.item?.kind === "passage" && schedule) {
+    const item: ItemRef = bible ? { kind: "passage", reference: part.item.reference, bible } : { kind: "passage", reference: part.item.reference };
+    const entries = schedule.entries.map((e) => (e.id === part.id ? { ...e, item } : e));
+    await ctx.saveSchedule({ ...schedule, entries });
+    await ctx.select(item, 0, part.id);
+    return;
+  }
+  sessionVersion = bible;
+  if (typed.trim()) await lookUp();
+  else ctx.changed();
+}
+
 const view = h(
   "div",
   { class: "column fill" },
-  h("div", { class: "row" }, input, h("button", { class: "btn", onclick: () => void lookUp() }, "Look up")),
+  h("div", { class: "row bible-search" }, input, versionBox, h("button", { class: "btn", onclick: () => void lookUp() }, "Look up")),
   browser,
 );
 
@@ -195,7 +274,7 @@ function numberButton(n: number, classes: string, onclick: (e: MouseEvent) => vo
   const button = h("button", { class: classes, onclick, title: "Click to see it, drag into the order of service to add it" }, String(n));
   return draggable(button, () => {
     const r = reference();
-    return { kind: "item", item: { kind: "passage", reference: r }, label: r };
+    return { kind: "item", item: passageItem(r), label: r };
   });
 }
 
@@ -221,6 +300,7 @@ function verseReference(name: string, c: number, v: number, lastVerse: number): 
 export function bibleTab(): HTMLElement {
   loadOutline();
   followSelection();
+  drawVersionBox();
   bookItems.forEach((li, i) => li.classList.toggle("selected", i === book));
 
   const info = (book !== null && outline?.[book]) || null;
@@ -292,7 +372,7 @@ export function bibleTab(): HTMLElement {
       ? slideList("")
       : emptyState(
           "bible",
-          "The King James Version is built in. Pick a book and a chapter, or type a reference above and press Enter. Long passages are split between verses onto several slides.",
+          "The King James Version is built in; other versions can be added in Settings → Bible. Pick a book and a chapter, or type a reference above and press Enter. Long passages are split between verses onto several slides.",
         ),
   );
   return view;

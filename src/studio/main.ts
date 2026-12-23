@@ -6,7 +6,7 @@
 //
 // Layout (plan, "Studio window layout"):
 //
-//   toolbar: display status | output on/off | Default slide | Background only | Clear text
+//   toolbar: Rehearsal (when on in Settings) | display status | output on/off | Default slide | Background only | Clear text
 //   +------------------+---------------------------+-----------------+
 //   | Order of service | Library (tabs, search,    | Live            |
 //   |                  |  slides of the selection) +-----------------+
@@ -33,6 +33,8 @@ import { reloadWritings, writingsTab } from "./writings";
 import { checkSoon, updateAsk } from "./updates";
 import { remoteBadge, startRemoteBadge } from "./remote-settings";
 import { loadAutoFill } from "./auto-fill-settings";
+import { drawNote, drawRehearsal, noteArea, openNote, rehearsalBanner, rehearsalButton } from "./service-tools";
+import { drawBar, loadSpeaker, speakerBar } from "./speaker-settings";
 import { forgetLookUndo } from "./look";
 import { icon, type IconName } from "./icons";
 import "./studio.css";
@@ -106,9 +108,12 @@ const videoBar = videoControls(livePreview);
 ctx.setMessageElement(message);
 
 app.append(
+  rehearsalBanner,
   h(
     "header",
     { class: "toolbar" },
+    // At the far left, well away from Default slide (0.10.0).
+    rehearsalButton,
     h("div", { class: "status" }, statusDot, statusText),
     outputButton,
     h("span", { class: "spacer" }),
@@ -132,6 +137,8 @@ app.append(
       h("h2", {}, "Next"),
       nextPreviewHost,
       nextCaption,
+      // Kept at the bottom, out of the way of Next and Previous (0.10.0).
+      h("div", { class: "live-extras" }, speakerBar, noteArea),
     ),
   ),
   h("footer", { class: "status-bar" }, message, remoteBadge),
@@ -239,6 +246,8 @@ function renderLive(view: LiveView | null) {
   if (drawnLive !== undefined && view === drawnLive) return;
   drawnLive = view;
   const content = view?.content ?? { kind: "black" };
+  livePreview.setShape(view?.shape);
+  nextPreview.setShape(view?.shape);
   livePreview.show(content);
   let caption: string;
   if (view?.black) caption = "Black screen";
@@ -341,6 +350,9 @@ ctx.onChange(() => {
   renderStatus();
   renderCrashAsk();
   renderLive(ctx.live);
+  drawRehearsal();
+  drawNote();
+  drawBar();
   renderTab();
 });
 
@@ -353,15 +365,31 @@ installShortcuts({
     setTab("bible");
     focusBibleSearch();
   },
+  note: () => openNote(),
 });
 
 renderTabs();
 renderTab(true);
 void ctx.refresh().then(async () => {
   if (ctx.overview?.library) await searchHymns("");
+  await pickUpAfterSurpriseClose();
 });
+
+/** After the app closed by surprise, the schedule is open again: pick
+ * what was on the screen, for the operator to send again with Go live. */
+async function pickUpAfterSurpriseClose() {
+  try {
+    const left = await api.takePickUp();
+    if (!left) return;
+    if (left.item) await ctx.select(left.item, left.slide, left.entry);
+    ctx.say(left.message);
+  } catch (e) {
+    ctx.fail(e);
+  }
+}
 checkSoon();
 startRemoteBadge();
+loadSpeaker();
 // Auto-compile is kept in the library: read it again when another library opens.
 let autoFillLibrary: string | null = null;
 ctx.onChange(() => {

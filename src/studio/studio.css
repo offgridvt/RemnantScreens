@@ -1616,7 +1616,9 @@ input.narrow-text { width: 10em; }
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.number-grid button:hover {
+/* No hover frame while something is dragged over the grid, so only the
+   picked verses look marked (0.10.0). */
+body:not(.is-dragging) .number-grid button:hover {
   border-color: var(--select);
 }
 .number-grid button.selected {
@@ -1887,4 +1889,195 @@ textarea {
   .settings-page {
     min-height: 0;
   }
+}
+
+/* The Bible tab's search row (0.10.0): a shorter search box with the
+   version box to its right. */
+/* The search box, the version box and Look up are one height. */
+.bible-search {
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+/* The search box takes all the width the version box (when there is
+   one) and Look up leave. */
+.bible-search .search {
+  flex: 1 1 auto;
+  min-width: 8em;
+}
+.bible-search .btn {
+  flex: 0 0 auto;
+}
+.bible-version {
+  flex: 0 0 auto;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--item);
+  color: inherit;
+  max-width: 9em;
+  /* The Mac draws its own small select box, which ignores the row's
+     height; drawn here instead, with its own arrow. */
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 6px;
+}
+
+/* ---------- 0.10.0: opt-in features ---------- */
+
+/* The Live column keeps the Note button and the speaker's message bar at
+   its bottom, out of the way of Previous and Next. */
+.live-column {
+  display: flex;
+  flex-direction: column;
+}
+.live-column > * {
+  flex-shrink: 0;
+}
+.live-extras {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.note-area {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+/* With Keep a service log off, there is no Note button. */
+.note-area[hidden] {
+  display: none;
+}
+/* The note box floats above the button and covers nothing else. */
+.note-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: min(320px, 100%);
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+}
+.note-pop[hidden] {
+  display: none;
+}
+.note-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--item);
+  color: inherit;
+  resize: vertical;
+  margin-bottom: 6px;
+}
+.note-for {
+  margin: 0 0 6px;
+}
+.speaker-bar .row {
+  flex-wrap: nowrap;
+}
+.speaker-message-input {
+  flex: 1;
+  min-width: 0;
+}
+.speaker-sent {
+  margin: 4px 0 0;
+}
+
+/* Rehearsal mode: a bar across the top, and a dashed edge round Live. */
+.rehearsal-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--select-soft);
+  color: var(--text);
+  border-bottom: 2px solid var(--select);
+}
+.rehearsal-banner[hidden] {
+  display: none;
+}
+body.rehearsing .live-preview {
+  outline: 3px dashed var(--select);
+  outline-offset: 2px;
+}
+
+/* The Sabbath morning check above the order of service. */
+.sabbath-check {
+  margin: 6px 0;
+}
+.check-panel {
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--item);
+}
+.check-panel[hidden] {
+  display: none;
+}
+.check-head {
+  justify-content: space-between;
+  align-items: center;
+}
+.check-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.check-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.check-item:hover:not(:disabled) {
+  background: var(--select-soft);
+}
+
+/* Settings: QR codes, the service log, the Bible key. */
+img.qr {
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin-top: 8px;
+  background: #fff;
+}
+.service-log {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.service-log th,
+.service-log td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.service-log tr.log-note td {
+  background: var(--accent-soft);
+}
+.bible-key {
+  width: 100%;
+  max-width: 28em;
+  box-sizing: border-box;
 }

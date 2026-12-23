@@ -24,10 +24,10 @@ serde.workspace = true
 serde_json.workspace = true
 # Random PINs and sign-in tokens for the remote control page. Already in
 # the dependency tree through Tauri.
-getrandom = "0.3"
+getrandom = "0.4"
 # The remote control's QR code. Only the code itself; the picture is drawn
 # here (SVG to show, PNG to save).
-qrcode = { version = "0.14", default-features = false }
+qrcode = { version = "0.15", default-features = false }
 # Asking GitHub for the newest release (src/updates.rs). Already in the
 # dependency tree through the crash reports.
 ureq = { version = "3", default-features = false, features = ["rustls"] }

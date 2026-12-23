@@ -23,6 +23,9 @@ pub const STUDIO: &str = "studio";
 pub const DISPLAYS_CHANGED: &str = "displays-changed";
 /// Event sent to the output window with new content to show.
 pub const SHOW: &str = "output-show";
+/// Event sent to the output window with the screen's shape, before each
+/// change (0.10.0).
+pub const SCREEN_SHAPE: &str = "screen-shape";
 /// Event sent to the studio window whenever what is live changes.
 pub const LIVE_CHANGED: &str = "live-changed";
 /// Event sent to both windows to play, pause or restart the live video or
@@ -50,7 +53,7 @@ pub fn list_displays(app: &AppHandle) -> Vec<DisplayInfo> {
 }
 
 /// True if the studio window is on `display`.
-fn studio_is_on(app: &AppHandle, display: &DisplayInfo) -> bool {
+pub fn studio_is_on(app: &AppHandle, display: &DisplayInfo) -> bool {
     app.get_webview_window(STUDIO)
         .and_then(|w| w.current_monitor().ok().flatten())
         .is_some_and(|m| {
@@ -82,7 +85,7 @@ fn get_or_create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 }
 
 /// Puts the output window on `display`, covering all of it, and shows it.
-fn place_and_show(
+pub fn place_and_show(
     app: &AppHandle,
     window: &WebviewWindow,
     display: &DisplayInfo,
@@ -234,6 +237,7 @@ fn check(app: &AppHandle) {
             (None, None) => {}
         }
     }
+    notify |= crate::speaker::check(app, &displays);
     if notify {
         let _ = app.emit_to(STUDIO, DISPLAYS_CHANGED, ());
     }

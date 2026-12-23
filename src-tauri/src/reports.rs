@@ -77,16 +77,49 @@ fn problem_report(app: &AppHandle) -> String {
     )
 }
 
-/// Saves a problem report as a text file where the operator chose.
+/// Saves a problem report as a text file where the operator chose. With
+/// `service_log` (0.10.0; the operator ticks it, off by default), today's
+/// service log is added at the end, without the church's name: what went
+/// live and when, and the notes, which often say what went wrong. It is
+/// the one piece of church content a report can hold, and only because the
+/// operator asked for it and reads the file before attaching it.
 #[tauri::command]
-pub async fn save_problem_report(app: AppHandle, path: PathBuf) -> Result<(), String> {
+pub async fn save_problem_report(
+    app: AppHandle,
+    path: PathBuf,
+    service_log: Option<bool>,
+) -> Result<(), String> {
     let is_txt = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("txt"));
     if !is_txt {
         return Err("The report can only be saved as a .txt file.".into());
     }
-    write_atomic(&path, problem_report(&app).as_bytes()).map_err(|e| e.to_string())
+    let mut report = problem_report(&app);
+    if service_log == Some(true) {
+        report.push_str(&todays_service_log(&app));
+    }
+    write_atomic(&path, report.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Today's service log as text for a problem report, or a line saying why
+/// there is none.
+fn todays_service_log(app: &AppHandle) -> String {
+    let root = {
+        let state = app.state::<crate::state::AppState>();
+        let inner = state.lock();
+        inner.library.as_ref().map(|l| l.root().to_path_buf())
+    };
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let text = match root {
+        None => "(no library is open)\n".to_string(),
+        Some(root) => match remnant_core::service_log::load_day(&root, &date) {
+            Ok(day) if !day.entries.is_empty() => day.to_text(""),
+            Ok(_) => "(nothing was logged today)\n".to_string(),
+            Err(e) => format!("({e})\n"),
+        },
+    };
+    format!("\nService log, added by the operator:\n{text}")
 }
 
 /// Percent-encodes text for a web address.

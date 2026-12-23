@@ -326,6 +326,7 @@ mod tests {
                 "Reading",
                 ItemRef::Passage {
                     reference: "Ps 23".into(),
+                    bible: None,
                 },
             ),
         ];

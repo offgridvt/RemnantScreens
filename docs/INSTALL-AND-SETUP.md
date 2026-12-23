@@ -2,7 +2,7 @@
 
 This guide takes a church from nothing to a computer that is ready for its first service. Do it once on each computer that will run RemnantScreens, a week or more before the first service, so there is time to try everything.
 
-It is written for version 0.9.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
+It is written for version 0.10.0. It is also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki) with the volunteer guide and the shortcuts; in the app, **Settings → Help and updates → User guides** opens it. If a button in the app has a different name from the one here, the app is newer than the guide; please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed.
 
 Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the step-by-step procedures for each week.
 
@@ -28,6 +28,10 @@ Once the computer is set up, the [volunteer guide](VOLUNTEER-GUIDE.md) has the s
 17. [A computer that only runs packs](#17-a-computer-that-only-runs-packs)
 18. [Updating to a new version](#18-updating-to-a-new-version)
 19. [Checklist](#19-checklist)
+20. [Bible versions from API.Bible](#20-bible-versions-from-apibible) (optional)
+21. [Sabbath morning check, rehearsal mode, service log and words on phones](#21-sabbath-morning-check-rehearsal-mode-service-log-and-words-on-phones) (optional)
+22. [Speaker view](#22-speaker-view) (optional)
+23. [A 16:10 or 4:3 screen](#23-a-1610-or-43-screen)
 
 ## 1. What you need
 
@@ -213,7 +217,7 @@ If the toolbar says *Sanctuary display not connected*, check the cable and that 
 
 ## 10. The look of the slides
 
-Click **Settings → Slide template formats** (called *Look of the slides* before 0.7.0). Each change is saved in the library straight away, so both computers use it. If something changes by accident, **↶ Undo** at the top of the page puts back the last change, up to the last 5; **Ctrl+Z** (⌘Z on a Mac) does the same when no text box is clicked. Leaving the page empties the list.
+Click **Settings → Slide template formats** (called *Look of the slides* before 0.7.0). Each change is saved in the library straight away, so both computers use it. If something changes by accident, **↶ Undo** at the top of the page puts it back; **Ctrl+Z** (⌘Z on a Mac) does the same when no text box is clicked. Leaving the page empties the list.
 
 1. **Default slide.** Shown before and after the service and between items, and whenever someone presses D.
    - **Season's photo:** click **Choose…** and pick a picture, such as a seasonal photo.
@@ -225,7 +229,7 @@ Click **Settings → Slide template formats** (called *Look of the slides* befor
    - **Transition:** how the default slide comes on (cut or fade, and how many seconds).
 2. **Slide styles.** One group for each kind of slide. Click a group to open it; everything for that kind of slide is inside:
    - **Hymns and songs:** **Background** (a picture or video; a video keeps playing through a whole hymn), **Text formatting** (font, color, lining up and size), the song's name on its first slide, where the hymn number goes, which slide the song credit line goes on, and **Transition**.
-   - **Bible passages:** **Background**, **Text formatting**, where the passage reference goes, the words of Jesus in red, and **Transition**.
+   - **Bible passages:** **Background**, **Text formatting**, where the passage reference goes, which slide a version's copyright line goes on (for versions from API.Bible, see [section 20](#20-bible-versions-from-apibible)), the words of Jesus in red (built-in KJV only), and **Transition**.
    - **Announcements:** **Background**, **Announcements are** (**Typed in, laid out for you**, or **Freeform pages, laid out by hand**), and **Transition**. For typed announcements, the **Announcement template** sets how they look, with a preview: drag the dashed box for the area they fill, then pick the font, the color, lining up, shadow, the size and the space between announcements. Each announcement's own bold, italic and underline are kept, and a picture or QR code beside the words takes half the width. The announcements themselves are typed in the Announcements tab.
    - **Sermon:** the slide with the sermon title and the speaker. **Template** is **Standard (on the default slide)**, with a dashed box for the title and one for the speaker to drag and resize on the preview, their size, lining up, bold and italic, the font, the colors, the shadow, and which of the default slide's **Logo**, **Heading** and **Wording** show (each where the default slide puts it, so move the title and speaker clear of them); or **Freeform (my own page)**: click **Edit the sermon page…** and lay out one page in the freeform editor, where *[Sermon title]* and *[Speaker]* in a text box mark where each sermon's words go, then click **Done**. **Background** (none uses the season's photo) and **Transition** are here too. Each week's title and speaker are typed on the *Sermon* part of the schedule.
    - **Offering** and **Special music:** the slides with **Offering** and what the offering is for, and **Special Music** and the performer. Each has its own **Background** (none uses the season's photo) and the same layout as the standard sermon template: a dashed box for the heading and one for its line to drag and resize on the preview, their size, lining up, bold and italic, the font, the colors, the shadow, and which of the default slide's **Logo**, **Heading** and **Wording** show. They use the default slide's transition. Each week's words are typed on the part or filled by Auto fill.
@@ -259,6 +263,10 @@ The remote control lets someone at the front, such as the speaker, move the slid
 On a phone, or a tablet held upright, the order of service is further down the page. On a tablet on its side, such as an iPad, it is on the left, as in the studio window, with the slides and buttons on the right.
 
 Save the phone's page as a bookmark or to the home screen for next week. The address stays the same unless the computer's network address changes. **Save QR code picture…** saves the code as a picture to print or keep.
+
+**Keep the address the same.** Most routers give a computer an address that can change now and then, without notice, and a bookmark or printed QR code then stops working. In the router's settings, give the church computer a fixed address: the setting is usually called *DHCP reservation*, *address reservation*, or a *fixed* or *static IP address*, and asks for the computer's name or its MAC address. Whoever looks after the church's network can do this once.
+
+**For the person speaking** (0.10.0): tap **Hide order of service** at the top of the remote. The slide on the screen, Previous and Next, the next slide and a clock then fit an iPad on its side with no scrolling (see [section 22](#22-speaker-view)). **Show order of service** brings it back, and the phone remembers which it had. It still needs the PIN. Messages from the operator show in red at the top either way.
 
 Keep the PIN within the team. **New PIN** makes a new one and signs out every phone. Phones that know the PIN can only move through the service; they can't change the library.
 
@@ -370,7 +378,7 @@ A little after RemnantScreens opens, it checks whether a newer version is out. I
 - **Mac:** download the new `.dmg`, drag RemnantScreens to Applications and choose **Replace**. Then allow it once with **Open Anyway**, as in step 3.
 - **Windows:** download and run the new `-setup.exe`. Click **More info → Run anyway** if Windows asks.
 
-The library and settings stay as they are.
+The library and settings stay as they are. Even so, the first time the new version opens the library on a computer, it saves a backup of it first, by itself: the settings, schedules, hymns, songs and slides, without pictures, videos and fonts, which an update never changes. The last three are kept on that computer (Mac: `~/Library/Application Support/org.remnantscreens.app/library-backups`; Windows: `%APPDATA%\org.remnantscreens.app\library-backups`). **Settings → Library → Show backups folder** opens the folder. To bring one back, see [SOP 8 of the volunteer guide](VOLUNTEER-GUIDE.md#bring-a-backup-back); because it has no pictures or videos, copy back only the files you need, or ask on GitHub Discussions first.
 
 ## 19. Checklist
 
@@ -387,8 +395,79 @@ Before the first service, check that:
 - [ ] Auto fill fills a test week's schedule from the bulletin sheet (if you use one).
 - [ ] A backup is saved outside the library folder.
 - [ ] If a computer will run packs, a test pack opens on it and shows on its sanctuary screen.
-- [ ] A volunteer has practiced a whole service with the [volunteer guide](VOLUNTEER-GUIDE.md).
+- [ ] If you use other Bible versions, the API.Bible key is saved and a passage in each version shows (see [section 20](#20-bible-versions-from-apibible)).
+- [ ] A volunteer has practiced a whole service with the [volunteer guide](VOLUNTEER-GUIDE.md) (rehearsal mode, [section 21](#21-sabbath-morning-check-rehearsal-mode-service-log-and-words-on-phones), lets them practice without the sanctuary screen).
 
 To read this guide, the volunteer guide or the shortcuts from the app: **Settings → Help and updates → User guides** opens them on the wiki in your web browser. **Licenses and credits** on the same page shows RemnantScreens' license and the notices of the software it is built with.
 
-Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached.
+Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached. If the church keeps a service log, you can tick **Add today's service log to the report** first: it adds what went live today, with the times and notes (no church name), which often shows what went wrong. GitHub issues are public, so read the file before you attach it.
+
+## 20. Bible versions from API.Bible
+
+The King James Version is built into RemnantScreens and needs nothing. To show other versions, such as the NKJV, NIV or NASB, each church uses its own free key from [API.Bible](https://api.bible), a service of the American Bible Society. The free **Starter** plan allows 5,000 look-ups a month, the public domain versions, and up to 3 copyrighted versions of your choice. A church needs one key, used on all of its computers. Read API.Bible's terms when you sign up; they are API.Bible's, not RemnantScreens'.
+
+### Sign up and choose your versions
+
+1. Open [api.bible](https://api.bible) in your web browser and sign up for a free account with the church's email address. Choose the free **Starter** plan.
+2. API.Bible asks for a name for your app (the screenshots show *RemnantScreens*). Any name will do.
+3. Your **Dashboard** opens. It shows the **API Endpoint** and your **API Key**, with a copy button beside it. The Usage part shows the **Starter** plan and how many of the 5,000 monthly look-ups have been used.
+
+   ![The API.Bible dashboard, with the API key hidden](images/install-guide/api-bible-dashboard.png)
+
+4. Click **Plan**. The Starter plan is **$0 / month**, with 5,000 API calls a month.
+
+   ![The Plan tab: the Starter plan at $0 a month](images/install-guide/api-bible-plan.png)
+
+5. Click **Edit Plan**. The **Edit Bible Licenses** page opens. Under **Additional Bibles** you can add up to 3 copyrighted versions at no cost. Search for a version, or look through the pages of the list, and click its **+** button to add it. The bar shows how many are chosen (**3 of 3 Bibles chosen** when you have all three). An added version's button turns into a red **×**, which takes it off again.
+
+   ![Edit Bible Licenses: up to 3 additional free versions](images/install-guide/api-bible-edit-plan.png)
+
+   ![The list of versions, with three added (red ×) and the rest to add (+)](images/install-guide/api-bible-add-versions.png)
+
+6. Back on **Plan**, **Additional Bibles (3)** lists the versions you chose.
+
+   ![The three versions chosen, on the Plan tab](images/install-guide/api-bible-versions.png)
+
+7. On the **Dashboard**, click the copy button beside **API Key**. Keep the key private: anyone with it can use the church's 5,000 look-ups. If it gets out, **Options → Regenerate API Key…** makes a new one (then paste the new one into RemnantScreens, below).
+
+   ![The API key's Options menu](images/install-guide/api-bible-key-options.png)
+
+### Put the key into RemnantScreens
+
+1. Click **Settings → Bible**.
+2. Paste the key into **Key** and click **Save and test**. RemnantScreens asks API.Bible which versions the key may use, and says so when it is accepted. The key is saved in the library, so every computer that opens the library has it. It is never put in a pack.
+3. Under **Versions in the Bible tab**, tick the versions to offer. A Starter key allows 250 or more (the public domain ones and your three), so type in the box to find one, such as *NKJV*. The ticked ones are listed first.
+4. Choose the **Default version**. The Bible tab starts on it each time the app opens, and Auto fill uses it for the Scripture reading. **KJV** keeps the built-in King James Version as the default.
+5. Click the **Bible** tab. A box to the right of the search shows the version. Look up a passage in each version you ticked and check it.
+
+Each slide shows the version after the reference, such as *John 3:16 (NKJV)*. A version from API.Bible also carries its publisher's copyright line, on the first slide, the last slide or every slide, as **Settings → Slide template formats → Bible passages** says. Unlike a song's credit line, it can't be hidden on one part: the publisher asks for it on its text.
+
+**Without internet.** A passage is saved in the library when it is looked up, and the app fetches the passages in an open schedule by itself when the computer is online, so they show with no internet during the service. API.Bible asks that saved text be fetched again at least every 30 days; the app does that by itself whenever the computer is online. If a passage's saved text is more than 30 days old and can't be fetched again (no internet), or was never saved on this computer, the slides show the KJV instead and the studio window says so. Open the schedule on an online computer during the week, or run the [Sabbath morning check](#21-sabbath-morning-check-rehearsal-mode-service-log-and-words-on-phones), to be sure.
+
+**Usage reports.** API.Bible asks apps that show Scripture to report each time a passage is shown. RemnantScreens sends only a usage code from API.Bible and random numbers for the computer and the session: no names, church details or schedules. Reports wait on the computer while it is offline and go when the internet is back.
+
+To stop using API.Bible, click **Remove key** in Settings → Bible. Parts of the schedule in other versions then show the KJV.
+
+## 21. Sabbath morning check, rehearsal mode, service log and words on phones
+
+These are off until you turn them on. The first three are in the library, so every computer of the church gets them; words on phones belongs to one computer.
+
+- **Sabbath morning check** (Settings → During the service): a **Sabbath morning check** button above the order of service. It looks the open schedule over and lists parts with nothing in them (fine for a prayer or a heading), pictures and videos missing or still in the cloud, videos that won't play on this computer, Bible text not saved yet, and YouTube videos when there is no internet. Click a line to open that part.
+- **Rehearsal mode** (Settings → During the service): a **Rehearsal** button at the far left of the toolbar. While it is on, a bar across the top says so, and Go live, Next and Previous show only in the studio window; the sanctuary screen keeps what it shows, and nothing goes in the service log. **Stop rehearsal** puts the default slide on the sanctuary screen. The app always opens with rehearsal mode off.
+- **Service log** (Settings → Service log): each time something goes live (except the default slide) the log notes the time and what it was. The **Note** button at the bottom of Live and Next (or the **N** key) opens a small box to note something about the slide that is live, such as *Verse 3 words were late*; press Enter to save it. With the service log off, the Note button isn't there and N does nothing. The log is kept in the library, one day each, so it can be read on another computer later in the week: choose the day under Settings → Service log, or **Save as text…**.
+- **Words on phones** (Settings → During the service): the words of the slide on the sanctuary screen, in large print, on any phone on the church's Wi-Fi, with no PIN. Tick it, then share the address, **Show QR code**, or **Save QR code picture…** to put the code on a slide, in the bulletin or on the pews. The code holds no PIN. The page only shows words; it can't change anything. It uses the remote control's port ([section 12](#12-remote-control-from-a-phone-or-tablet)), whether or not the remote is on, and the same network advice applies.
+
+## 22. Speaker view
+
+The speaker view shows the person speaking the slide on the screen now, the next slide, a plain clock (no countdown) and a message that only they see. There are two ways to show it, and a church can use either or both:
+
+- **On a phone or tablet:** turn on the remote control ([section 12](#12-remote-control-from-a-phone-or-tablet)), open it on the speaker's phone or tablet with the PIN or QR code, and tap **Hide order of service** at the top. The slide on the screen, the next slide, Previous and Next and the clock then fit the screen of a tablet on its side; the operator's messages show in red at the top, with the order of service shown or hidden.
+- **On a third display:** in **Settings → Speaker view**, tick **Show the speaker view on a third display**, then click **Use for speaker** next to the display in front of the speaker. It needs a display of its own: not the sanctuary display, and not the one the studio window is on. Like the sanctuary output, it comes back by itself when its display is plugged in again.
+
+Under **What it shows** in Settings → Speaker view: whether the next slide shows, and a 12-hour or 24-hour clock. These are kept on this computer.
+
+While the remote control or the third display is on, a box at the bottom of the Live column takes a message: type it and press Enter or **Send**, and it shows in large white letters on red at the top of the remote, and in the speaker view on a third display, until you click **Clear**. It doesn't show on the sanctuary screen or the words page.
+
+## 23. A 16:10 or 4:3 screen
+
+Most screens are 16:9 and need nothing. For a 16:10 or 4:3 projector or TV, click **Settings → Sanctuary screen** and choose it under **Screen shape**. Slides then fill the screen with no black bars: words are fitted to the narrower screen, and freeform pages, templates and the default slide's own layout are moved in proportion. They are still laid out on a 16:9 page in the editors, so check them in the Next preview, and show the test picture to check the screen. The shape is saved in the library.

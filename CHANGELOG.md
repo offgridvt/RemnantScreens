@@ -8,6 +8,34 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-23
+
+### Added
+
+- **Bible versions from API.Bible.** A church can paste its own free [API.Bible](https://api.bible) key in the new **Settings → Bible** page, test it, tick the versions to offer (the Starter plan has the public domain versions and up to 3 more, such as the NKJV, NIV and NASB) and choose the default version. The Bible tab has a version box between the search bar and Look up, the three together as wide as the tab and the same height; a version picked there lasts until the app is closed. Slides show the version after the reference, such as *John 3:16 (NKJV)*, with the version's copyright line, on the first, the last or every slide (Settings → Slide template formats → Bible passages); unlike a song's credit, it can't be turned off or hidden on one part. Auto fill uses the default version. A Bible part in the order of service shows its version; picking it opens the Bible tab with that version, and choosing another fetches its slides again. Passages are kept in the library and fetched again before they are 30 days old; if one can't be fetched, its slides show the KJV and the status bar says why. The key is saved in the library, never in a pack. As API.Bible's terms ask, the app reports which passages were shown on the sanctuary screen, with no names or church details, saving the reports until there is internet. The KJV is still built in and needs no key or internet. The install and setup guide has a new section on getting a key, with pictures.
+- **Sabbath morning check** (off until turned on in **Settings → During the service**). A button above the order of service looks the service over: empty parts, pictures and videos missing or still in the cloud, videos that won't play, Bible text not saved yet, and YouTube videos with no internet. Each line opens its part.
+- **Rehearsal mode** (off until turned on in **Settings → During the service**). A **Rehearsal** button in the toolbar keeps Go live, Next and Previous in the studio window; the sanctuary screen keeps what it showed until rehearsal stops, when the default slide goes up.
+- **Service log** (off until turned on in **Settings → Service log**). Each part that goes live, except the default slide, is noted with the time. A **Note** button at the bottom of Live and Next (or **N**) opens a small box for a note about the slide on the screen; with the service log off, the button and the key aren't there. The log is kept in the library, a file per day, and can be read and saved as text on any computer under Settings → Service log.
+- **Words on phones** (off until turned on in **Settings → During the service**). Anyone on the church's Wi-Fi can open a page, with no PIN, that shows the words on the sanctuary screen in large print, with a QR code to share. It uses the remote control's port and can't change anything.
+- **Speaker view.** The remote control can hide its order of service (**Hide order of service**), for the person speaking: the slide on the screen, the next slide, Previous and Next and a plain clock (no countdown) then fit a tablet on its side with no scrolling. Short messages from the operator, typed in a box under Live and Next, show in red at the top of the remote, with the order of service shown or hidden. It needs the remote's PIN. The new **Settings → Speaker view** page can also show a speaker view on a third display, and sets whether the next slide shows and the clock's kind.
+- **16:10 and 4:3 screens.** **Settings → Sanctuary screen** has a screen shape: 16:9 (as before), 16:10 or 4:3. Slides fill the screen with no black bars; words are fitted to the narrower screen, and freeform pages, templates and the default slide's layout move in proportion. Nothing in an existing library changes, and it still shows as before on a 16:9 screen.
+
+- **A backup before an update.** The first time a new version opens the library on a computer, it saves a backup first, without pictures, videos and fonts (an update never changes them), keeping the last three on that computer. **Settings → Library → Show backups folder** opens them. Nothing is asked of the operator.
+- **Picking up after a surprise close.** If RemnantScreens closes without quitting (a crash, a force quit or a power cut), the next start opens the same schedule again and picks what was on the sanctuary screen, slide and all, for the operator to send again with Enter or Go live. The sanctuary screen shows the default slide meanwhile, as always.
+
+### Changed
+
+- **Undo no longer says how many changes it keeps.** Settings → Slide template formats no longer says "Puts back the last 5 changes on this page", and the guides don't give a number.
+- **The Bible slides' footer names the version**, such as *Psalm 23 (KJV)*.
+- **Two engine functions only the tests use** (`song_slides` and `Bible::total_verses`) are now built for the tests only, the last of the unused code a December review found. Nothing changes in the app.
+- **The hymn title, hymn number and Bible reference follow the words.** On a song or Bible slide they now take the words' color (they were a little faded) and grow and shrink with the words' size, so changing Text formatting changes them too.
+- **Save the words page's QR code** as a picture, to print or put in the bulletin, and a note in Settings on giving the church computer a fixed address in the router, so bookmarks and printed codes keep working.
+- **A problem report can carry today's service log**, when the operator ticks it, to show what went live and when. It leaves out the church's name, and the operator reads the file before attaching it.
+- **The Rehearsal button is at the far left of the toolbar**, away from Default slide.
+- **Dragging verses into the order of service** no longer frames the verse numbers passed over on the way.
+- **Empty lines in freeform text keep their height** on every phone and tablet (the remote on an iPad showed the lines closer together than the screen).
+- Newer versions of the libraries and build tools the app is made with (the Rust libraries for zip files, the remote control's QR code and PIN; Vite 8 and TypeScript 7 for the web UI; the GitHub build actions). Nothing should look or work differently.
+
 ## 0.9.0 - 2026-12-20
 
 Undo in the slide editors, and the first release under the GNU GPL v3. It also brings the changes made as 0.8.1 and 0.8.2, which weren't released on their own: licenses and credits in the app, a simpler YouTube Live preview and steadier YouTube controls, and fewer file reads when moving through the service.

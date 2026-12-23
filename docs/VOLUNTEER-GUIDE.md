@@ -2,7 +2,7 @@
 
 Step-by-step procedures (SOPs) for the people who prepare and run the slides each week with RemnantScreens. No experience with the app is needed. Each procedure can be printed on its own and kept by the computer.
 
-It is written for version 0.9.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
+It is written for version 0.10.0. The guides are also on the [RemnantScreens wiki](https://github.com/offgridvt/RemnantScreens/wiki), which **Settings → Help and updates → User guides** opens. If a button has a different name in the app, please [report it](https://github.com/offgridvt/RemnantScreens/issues) so the guide can be fixed. Setting up a new computer is in [Installing and setting up RemnantScreens](INSTALL-AND-SETUP.md).
 
 **To print:** the [volunteer quick start guide](https://github.com/offgridvt/RemnantScreens/raw/main/docs/quick-start/RemnantScreens-Volunteer-Quick-Start.pdf) (a PDF of 4 pages) sums up each SOP, to print and keep beside the studio computer. Its QR codes open the matching sections of this guide on a phone.
 
@@ -166,9 +166,14 @@ _**Rename** and **Delete** are next to each schedule in the list._
 4. In the Order of service panel, click today's schedule (the dates show as MM/DD/YYYY). If the service comes as a pack, click **Open a pack…** instead and choose the pack ([SOP 9](#sop-9-pack-a-service)).
 5. Read any yellow warning at the top of the schedule:
    - *A file this service needs is not ready on this computer* means a picture, video or song is still in the cloud or missing. Click **Download now**, wait a minute, then **Check again**. If a file is missing, tell the person who prepared the schedule.
-6. Click through each part and check its slides one more time.
-7. If you use the remote control, connect the phone now ([SOP 7](#sop-7-remote-control-from-a-phone-or-tablet)).
-8. If you use a clicker, plug it in and press it once with the studio window in front to check it moves the slides. Then press **D** to go back to the default slide.
+6. If the church turned on the **Sabbath morning check** (in **Settings → During the service**), click it above the Order of service. It lists anything to look at: an empty part, a picture or video that is missing or still in the cloud, a video that won't play, Bible text that isn't saved on this computer yet, or a YouTube video with no internet. Click a line to open that part. An empty part is fine for a prayer or a heading.
+7. Click through each part and check its slides one more time.
+8. If you use the remote control, connect the phone now ([SOP 7](#sop-7-remote-control-from-a-phone-or-tablet)).
+9. If you use a clicker, plug it in and press it once with the studio window in front to check it moves the slides. Then press **D** to go back to the default slide.
+
+### Practicing (rehearsal mode)
+
+If the church turned on rehearsal mode (in **Settings → During the service**), a **Rehearsal** button is at the far left of the toolbar. Click it to practice the service: **Go live**, **Next** and **Previous** then show only in the studio window, and the sanctuary screen keeps whatever it showed. A bar across the top says *Rehearsal mode* while it is on. Click **Stop rehearsal** when you are done: the default slide goes on the sanctuary screen. RemnantScreens always opens with rehearsal mode off.
 
 ### During the service
 
@@ -195,6 +200,9 @@ _**Rename** and **Delete** are next to each schedule in the list._
    ![The Live preview showing a box that reads YouTube video, playing on the sanctuary screen, with Pause, Restart, Captions and Volume under it](images/volunteer-guide/sop3-video-controls.png)
 
    _A YouTube video just put live: the Live preview shows a box, and the controls are under it. The slider and the time show once the video is playing._
+
+7. **Notes:** if the church keeps a service log (**Settings → Service log**), each part that goes live is written down with the time. To note something about the slide that is live, such as *verse 3 came up late*, click **Note** at the bottom of the Live and Next column, or press **N**. A small box opens; type the note and press Enter. Esc closes it without saving. The service keeps running while it is open.
+8. **Speaker view:** if the speaker uses the remote's **Speaker view** on a phone or tablet, or the church shows a speaker view on a third screen, a box under the Live and Next column sends the speaker a short message, such as *5 minutes*. Type it and press Enter or **Send**; only the speaker sees it. **Clear** takes it away.
 
 Stay calm if something goes wrong: press **D** and the screen shows the default slide while you sort it out.
 
@@ -282,6 +290,10 @@ Only add songs the church has the right to show (for example under its CCLI lice
 2. Type the reference, such as `John 3:16-18`, `Ps 23` or `1 Cor 13:4-7`, and press Enter or click **Look up**.
 3. The slides show in the middle. A long passage is split between verses onto several slides.
 4. Put it in the schedule, or press Enter / **Go live** to show it now.
+
+**Other versions:** if the church added Bible versions from API.Bible (set up in [section 20 of Installing and setting up](INSTALL-AND-SETUP.md#20-bible-versions-from-apibible)), a box to the right of the search bar shows the version, such as **KJV**. Pick another version there before you look up a passage. Your choice lasts until RemnantScreens is closed; it then opens with the church's default version again. The slides show the version after the reference, such as *John 3:16 (NKJV)*, with the version's copyright line.
+
+In the Order of service, a Bible part shows its version. Click the part and the Bible tab opens with the box set to that version; pick another version in the box to change that part, and its slides are fetched again. A passage needs the internet the first time it is looked up in a version. After that it is kept in the library and updated by itself, so the service doesn't need the internet. If a passage can't be fetched, its slides show the King James Version and the status bar says why.
 
    ![The Bible tab with John 3:16-18 looked up: the book list, chapter 3 and verses 16 to 18 marked, and the passage below](images/volunteer-guide/sop5-bible-lookup.png)
 
@@ -392,7 +404,7 @@ The **Freeform** tab is for a set of slides you design yourself, such as a progr
    ![The freeform editor with a page holding two lines of text and a picture, its Layers list, and the settings for the picked text](images/volunteer-guide/sop6-freeform-editor.png)
 
    _The freeform editor: the page, its **Layers** list, and the settings for the text box you clicked._
-6. **↶ Undo** (after **+ YouTube**) puts back the last change, up to the last 5: a box moved or resized by accident, a deleted layer, a new color or the words of a text box. **Ctrl+Z** (⌘Z on a Mac) does the same, except while you are typing in a text box, where it undoes the typing. Pressing **Done** empties the list, so undo before you finish.
+6. **↶ Undo** (after **+ YouTube**) puts back the last change: a box moved or resized by accident, a deleted layer, a new color or the words of a text box. **Ctrl+Z** (⌘Z on a Mac) does the same, except while you are typing in a text box, where it undoes the typing. Pressing **Done** empties the list, so undo before you finish.
 7. Click **Done**. Changes are saved as you go.
 
 Put it in the schedule like any other item. To change it later, pick it in the list and click **Edit**. **Copy** makes a copy of the whole set, and **Delete** removes it (it asks first, and names any schedule that uses it).
@@ -437,7 +449,8 @@ The remote control lets someone else, such as the speaker, move the slides from 
 4. Give the phone to the speaker and show them:
    - **Next ▶** and **◀ Previous** move the slides;
    - **Background only** and **Default slide** do the same as on the computer;
-   - tapping a part of the **Order of service** goes to it. On a phone, or a tablet held upright, it is further down; on a tablet on its side it is on the left, as in the studio window, with the slides and buttons on the right.
+   - tapping a part of the **Order of service** goes to it. On a phone, or a tablet held upright, it is further down; on a tablet on its side it is on the left, as in the studio window, with the slides and buttons on the right;
+   - **Hide order of service** at the top leaves the slides, Previous and Next and a clock, fitted to a tablet on its side; **Show order of service** brings it back. Your messages for the speaker show in red at the top either way.
 
    ![Three phone screens: the PIN page, the remote with the slide on the screen and its buttons, and the order of service further down](images/volunteer-guide/sop7-phone-remote.png)
 
@@ -453,6 +466,10 @@ If the phone says *Can't reach the church computer*, check that it is on the sam
 ![The remote page on a phone with the message Can't reach the church computer. Trying again](images/volunteer-guide/sop7-cant-reach.png)
 
 _The message at the top of the remote when the phone can't reach the computer._
+
+### Words on phones
+
+If the church turned it on (**Settings → During the service**), anyone on the church's Wi-Fi can follow the words on the sanctuary screen in large print on their own phone, with no PIN. Show the QR code from Settings, or save it as a picture with **Save QR code picture…** to print it for the pews or put it in the bulletin. The page can't change anything.
 
 ---
 
@@ -481,6 +498,8 @@ The library holds everything: hymns, songs, schedules, templates, pictures, vide
 If the status bar names files that couldn't be read, they are probably still in the cloud. Make the library folder available offline (see [Installing and setting up](INSTALL-AND-SETUP.md#a-cloud-folder-google-drive-onedrive-dropbox)), wait for the files to download, and back up again.
 
 Keep two or three recent backups, and delete older ones.
+
+**Automatic backups.** When a new version of RemnantScreens first opens the library on a computer, it saves a backup by itself, before anything else. It holds the settings, schedules, hymns, songs and slides, but not the pictures, videos and fonts (an update never changes those), so it doesn't replace your own backups. The last three are kept on that computer: **Settings → Library → Show backups folder** opens them.
 
 ### Bring a backup back
 
@@ -611,10 +630,13 @@ When the church reports its song use to CCLI:
 | A hymn isn't in the Hymns tab | Check the number. If it is not in the hymnal files, add it as a song (SOP 4). |
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |
 | A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. If the time under the Live preview says *YouTube hasn't sent the time*, check that the sanctuary output is on. If it says *YouTube can't play on this computer right now*, quit RemnantScreens and open it again. |
-| Something on a freeform or announcement page, or in Slide template formats, was moved or changed by accident | Click **↶ Undo**, or press Ctrl+Z (⌘Z on a Mac) with no text box clicked, before you leave the editor or the Settings page. It puts back up to the last 5 changes. |
+| Something on a freeform or announcement page, or in Slide template formats, was moved or changed by accident | Click **↶ Undo**, or press Ctrl+Z (⌘Z on a Mac) with no text box clicked, before you leave the editor or the Settings page. |
 | The phone can't reach the computer | Same Wi-Fi, not mobile data, not guest Wi-Fi. See SOP 7. |
+| A Bible passage shows in the King James Version, not the version chosen | The passage isn't saved on this computer yet, or it is more than 30 days old and couldn't be fetched again. Connect the computer to the internet and pick the part again. Keep KJV for today if there is no internet. |
+| Go live doesn't change the sanctuary screen | Rehearsal mode may be on (a bar across the top says so). Click **Stop rehearsal**. |
 | The words are too small or the wrong color | **Settings → Slide template formats → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
+| RemnantScreens closed by itself, or the computer restarted, during the service | Open it again. The sanctuary screen shows the default slide, the schedule opens again, and what was on the screen is picked, with a message in the status bar. Press **Enter** or click **Go live** to show it again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
 | A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#18-updating-to-a-new-version)). |
 | A freeform or announcement page says *The picture … is missing* | The picture was deleted from the Media tab or the library. Click **Choose another…** on the page and pick a picture from the Media tab or the computer. |
@@ -643,4 +665,4 @@ After the service:
    _Choose where to save the report._
 2. Click **Open the report page**, describe what happened and what you were doing, and attach the report file.
 
-The report holds the app's version, the computer's system and the app's own messages. It holds no songs, schedules or names.
+The report holds the app's version, the computer's system and the app's own messages. It holds no songs, schedules or names, unless you tick **Add today's service log to the report** (shown when the church keeps a service log): then it also lists what went live today, with the times and notes, but not the church's name. GitHub issues are public, so read the file before you attach it.

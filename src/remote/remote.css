@@ -38,6 +38,14 @@
   box-sizing: border-box;
 }
 
+/* Safari on an iPad enlarges small-looking text on its own ("text
+   autosizing"), which upset the scaled-down slide previews: a freeform
+   page's lines came out crowded together. The page sets its own sizes. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -213,4 +221,125 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 10px 4px 2px;
+}
+
+/* ---------- hiding the order of service (0.10.0) ---------- */
+
+.layout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 2px;
+}
+
+.sidebar-toggle {
+  padding: 8px 14px;
+}
+
+.clock {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The operator's message for the speaker: a strong red, unlike anything
+   else on the page, so it catches the eye. */
+.speaker-message {
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #c81e1e;
+  color: #ffffff;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  box-shadow: 0 0 0 3px rgb(200 30 30 / 30%);
+}
+
+/* With the order of service hidden: one column on a phone held upright. */
+body.speaker-layout .remote-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.speaker-layout .remote-view > .side {
+  display: none;
+}
+
+/* On a tablet (or phone) on its side, the whole page fits the screen with
+   no scrolling: the slide on the screen on the left, as large as the
+   height allows, and the rest on the right. */
+@media (orientation: landscape) {
+  body.speaker-layout .remote-view {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 10px;
+  }
+  body.speaker-layout .remote-view > .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 30%);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "bar bar"
+      "status status"
+      "message message"
+      "now after";
+    column-gap: 16px;
+    min-height: 0;
+    height: 100%;
+  }
+  body.speaker-layout .layout-bar {
+    grid-area: bar;
+  }
+  body.speaker-layout .main > .status {
+    grid-area: status;
+  }
+  body.speaker-layout .speaker-message {
+    grid-area: message;
+    margin-top: 6px;
+  }
+  body.speaker-layout .now {
+    grid-area: now;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  body.speaker-layout .after {
+    grid-area: after;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.speaker-layout h2 {
+    margin: 8px 0 4px;
+  }
+  /* The preview's width follows the height left for it (16:9), so the
+     buttons under it stay on the screen. */
+  body.speaker-layout .now .preview.live {
+    width: min(100%, calc((100vh - 230px) * 16 / 9));
+    width: min(100%, calc((100dvh - 230px) * 16 / 9));
+    margin: 0 auto;
+  }
+  body.speaker-layout.has-message .now .preview.live {
+    width: min(100%, calc((100vh - 300px) * 16 / 9));
+    width: min(100%, calc((100dvh - 300px) * 16 / 9));
+  }
+  body.speaker-layout .now .caption {
+    text-align: center;
+  }
+  body.speaker-layout .now .steps {
+    margin-top: 8px;
+  }
+  body.speaker-layout .now .btn.big {
+    padding: 14px 16px;
+  }
+  body.speaker-layout .after .preview.next {
+    width: 100%;
+  }
+  body.speaker-layout .after .row {
+    margin-top: 8px;
+  }
+}
+
+[hidden] {
+  display: none !important;
 }
