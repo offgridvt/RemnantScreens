@@ -92,6 +92,8 @@ pub struct BibleView {
     pub has_key: bool,
     pub key_end: String,
     pub versions: Vec<BibleVersion>,
+    /// The ids of the versions the Bible tab offers.
+    pub offered: Vec<String>,
     pub default_bible: Option<String>,
 }
 
@@ -109,6 +111,7 @@ fn view(settings: &BibleSettings) -> BibleView {
         has_key: !key.is_empty(),
         key_end: end,
         versions: settings.versions.clone(),
+        offered: settings.offered.clone(),
         default_bible: settings.default_version().map(str::to_string),
     }
 }
@@ -138,12 +141,16 @@ pub async fn save_bible_key(state: State<'_, AppState>, key: String) -> Result<B
     if key.is_empty() {
         settings.api_key.clear();
         settings.versions.clear();
+        settings.offered.clear();
         settings.default_bible = None;
         settings.save(&root)?;
         return Ok(view(&settings));
     }
     let versions = list_versions(key.clone()).await?;
     settings.api_key = key;
+    settings
+        .offered
+        .retain(|id| versions.iter().any(|v| &v.id == id));
     settings.versions = versions;
     settings.save(&root)?;
     wake();
@@ -158,7 +165,30 @@ pub async fn test_bible_key(state: State<'_, AppState>) -> Result<BibleView, Str
     if !settings.has_key() {
         return Err("Paste the church's API.Bible key first.".into());
     }
-    settings.versions = list_versions(settings.api_key.clone()).await?;
+    let versions = list_versions(settings.api_key.clone()).await?;
+    settings
+        .offered
+        .retain(|id| versions.iter().any(|v| &v.id == id));
+    settings.versions = versions;
+    settings.save(&root)?;
+    Ok(view(&settings))
+}
+
+/// Sets which versions the Bible tab offers beside the KJV.
+#[tauri::command]
+pub async fn set_offered_bibles(
+    state: State<'_, AppState>,
+    offered: Vec<String>,
+) -> Result<BibleView, String> {
+    let root = library_root(&state)?;
+    let mut settings = BibleSettings::load(&root)?;
+    let mut kept: Vec<String> = Vec::new();
+    for id in offered {
+        if settings.versions.iter().any(|v| v.id == id) && !kept.contains(&id) {
+            kept.push(id);
+        }
+    }
+    settings.offered = kept;
     settings.save(&root)?;
     Ok(view(&settings))
 }
@@ -188,6 +218,10 @@ pub async fn set_default_bible(
                 "That version isn't one the church's key allows. Press Test to see the list again."
                     .into(),
             );
+        }
+        // The default is always one of the versions offered.
+        if !settings.offered.contains(id) {
+            settings.offered.push(id.clone());
         }
     }
     settings.default_bible = bible;

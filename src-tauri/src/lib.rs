@@ -143,6 +143,7 @@ pub fn run() {
             bible::save_bible_key,
             bible::test_bible_key,
             bible::set_default_bible,
+            bible::set_offered_bibles,
             bible::fetch_passage,
             features::get_features,
             features::save_features,

@@ -50,6 +50,9 @@ pub struct BibleVersion {
     pub abbreviation: String,
     /// The full name, e.g. "New King James Version".
     pub name: String,
+    /// The language's name, e.g. "English".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub language: String,
 }
 
 /// Settings → Bible, kept in the library as `settings/bible.json`.
@@ -60,8 +63,13 @@ pub struct BibleSettings {
     /// logged, and left out of packs.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub api_key: String,
-    /// The versions the key allows, as of the last Test.
+    /// The versions the key allows, as of the last Test. A Starter key
+    /// allows 250 or more (public domain and Creative Commons ones, and the
+    /// church's few copyrighted picks), so the church ticks the ones to offer.
     pub versions: Vec<BibleVersion>,
+    /// The ids of the versions the Bible tab offers beside the KJV.
+    #[serde(default)]
+    pub offered: Vec<String>,
     /// The version used when none is chosen: an id from `versions`. `None`
     /// is the built-in KJV.
     pub default_bible: Option<String>,
@@ -104,10 +112,17 @@ impl BibleSettings {
         }
     }
 
-    /// The default version, if it is still one the key allows.
+    /// The default version, if it is still one the key allows and is offered.
     pub fn default_version(&self) -> Option<&str> {
         let id = self.default_bible.as_deref()?;
-        self.versions.iter().any(|v| v.id == id).then_some(id)
+        self.offered_versions().any(|v| v.id == id).then_some(id)
+    }
+
+    /// The versions the Bible tab offers beside the KJV, in list order.
+    pub fn offered_versions(&self) -> impl Iterator<Item = &BibleVersion> {
+        self.versions
+            .iter()
+            .filter(|v| self.offered.iter().any(|o| o == &v.id))
     }
 }
 
@@ -115,9 +130,17 @@ impl BibleSettings {
 /// name. Each version's short name is its local one (e.g. "KJV" rather
 /// than "engKJV") when there is one.
 pub fn read_versions(json: &str) -> Result<Vec<BibleVersion>, String> {
+    #[derive(Deserialize, Default)]
+    #[serde(rename_all = "camelCase")]
+    struct Language {
+        #[serde(default)]
+        name: String,
+    }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Raw {
+        #[serde(default)]
+        language: Option<Language>,
         id: String,
         #[serde(default)]
         abbreviation: String,
@@ -153,6 +176,10 @@ pub fn read_versions(json: &str) -> Result<Vec<BibleVersion>, String> {
                 id: r.id.trim().to_string(),
                 abbreviation,
                 name,
+                language: r
+                    .language
+                    .map(|l| l.name.trim().to_string())
+                    .unwrap_or_default(),
             }
         })
         .collect();
@@ -567,7 +594,7 @@ mod tests {
     #[test]
     fn versions_are_read_and_sorted() {
         let json = r#"{"data":[
-            {"id":"b2","abbreviation":"engWEB","abbreviationLocal":"WEB","name":"World English Bible","nameLocal":"World English Bible"},
+            {"id":"b2","abbreviation":"engWEB","abbreviationLocal":"WEB","name":"World English Bible","nameLocal":"World English Bible","language":{"id":"eng","name":"English"}},
             {"id":"a1","abbreviation":"engKJV","abbreviationLocal":"","name":"King James Version"},
             {"id":"","abbreviation":"X"}
         ]}"#;
@@ -576,6 +603,7 @@ mod tests {
         assert_eq!(v[0].abbreviation, "engKJV");
         assert_eq!(v[1].abbreviation, "WEB");
         assert_eq!(v[1].name, "World English Bible");
+        assert_eq!(v[1].language, "English");
         assert!(read_versions("[]").is_err());
     }
 
@@ -588,10 +616,15 @@ mod tests {
             id: "a1".into(),
             abbreviation: "SMP".into(),
             name: "Sample".into(),
+            language: String::new(),
         });
         s.default_bible = Some("a1".into());
         assert_eq!(s.abbreviation(Some("a1")), "SMP");
+        // Only an offered version can be the default.
+        assert_eq!(s.default_version(), None);
+        s.offered.push("a1".into());
         assert_eq!(s.default_version(), Some("a1"));
+        assert_eq!(s.offered_versions().count(), 1);
         s.default_bible = Some("gone".into());
         assert_eq!(s.default_version(), None);
         let json = serde_json::to_string(&BibleSettings::default()).unwrap();

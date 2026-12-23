@@ -10,6 +10,10 @@ import { h } from "./dom";
 
 let info: BibleView | null = null;
 let busy = false;
+/** What is typed in the filter over the list of versions. */
+let filter = "";
+/** The most versions listed at once; the filter finds the rest. */
+const LIST_LIMIT = 60;
 const section = h("section", {});
 const keyInput = h("input", {
   type: "password",
@@ -44,9 +48,84 @@ async function act(work: () => Promise<BibleView>, done: string) {
   await ctx.refresh();
 }
 
+/** Ticks or unticks a version for the Bible tab. */
+function offer(id: string, on: boolean) {
+  const now = info?.offered ?? [];
+  const next = on ? [...now, id] : now.filter((x) => x !== id);
+  void act(() => api.setOfferedBibles(next), on ? "The Bible tab offers that version now." : "The Bible tab no longer offers that version.");
+}
+
+/** The versions the key allows, with a tick for each one the Bible tab
+ * offers. A Starter key allows 250 or more, so a filter narrows the list;
+ * the ticked ones are always listed first. */
+function versionList(): HTMLElement {
+  const b = info!;
+  const ticked = b.versions.filter((v) => b.offered.includes(v.id));
+  const row = (v: (typeof b.versions)[number]) =>
+    h(
+      "li",
+      {},
+      h(
+        "label",
+        { class: "check" },
+        h("input", {
+          type: "checkbox",
+          checked: b.offered.includes(v.id),
+          disabled: busy,
+          onchange: (e: Event) => offer(v.id, (e.target as HTMLInputElement).checked),
+        }),
+        " ",
+        h("strong", {}, v.abbreviation),
+        ` ${v.name}${v.language ? ` (${v.language})` : ""}`,
+      ),
+    );
+  const results = h("div", {});
+  const drawResults = () => {
+    const now = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const found = b.versions.filter((v) => {
+      if (b.offered.includes(v.id)) return false;
+      const text = `${v.abbreviation} ${v.name} ${v.language ?? ""}`.toLowerCase();
+      return now.every((w) => text.includes(w));
+    });
+    const shown = found.slice(0, LIST_LIMIT);
+    results.replaceChildren(
+      ...[
+        h("ul", { class: "list compact" }, ...shown.map(row)),
+        found.length > shown.length ? h("p", { class: "hint" }, `${found.length - shown.length} more; type in the box to find one.`) : null,
+      ].filter((x): x is NonNullable<typeof x> => !!x),
+    );
+  };
+  const filterBox = h("input", {
+    type: "search",
+    class: "search",
+    placeholder: "Find a version, e.g. NKJV or English",
+    value: filter,
+    oninput: (e: Event) => {
+      filter = (e.target as HTMLInputElement).value;
+      drawResults();
+    },
+  });
+  drawResults();
+  return h(
+    "div",
+    { class: "bible-version-list" },
+    ticked.length > 0
+      ? h("ul", { class: "list compact" }, ...ticked.map(row))
+      : h("p", { class: "hint" }, "Tick the versions to offer in the Bible tab, such as the ones the church picked on API.Bible."),
+    b.versions.length > ticked.length
+      ? h(
+          "div",
+          {},
+          filterBox,
+          results,
+        )
+      : null,
+  );
+}
+
 function draw() {
   const b = info;
-  const versions = b?.versions ?? [];
+  const versions = (b?.versions ?? []).filter((v) => b?.offered.includes(v.id));
   const defaultBox = h(
     "select",
     {
@@ -107,9 +186,9 @@ function draw() {
           "Remove key",
         ),
     ),
-    h("h3", {}, "Versions"),
-    versions.length > 0
-      ? h("ul", { class: "list compact" }, ...versions.map((v) => h("li", {}, h("strong", {}, v.abbreviation), ` ${v.name}`)))
+    h("h3", {}, "Versions in the Bible tab"),
+    b && b.versions.length > 0
+      ? versionList()
       : h("p", { class: "hint" }, "Save a key to see the versions it allows."),
     h("label", {}, "Default version", defaultBox),
     h(

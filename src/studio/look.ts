@@ -34,7 +34,7 @@ import { describeStyle, pxToPt, textStyleEditor } from "./text-style";
 import { defaultLayoutEditor, STARTING_LAYOUT } from "./default-layout";
 import { announcementTemplate, offeringTemplate, sermonStyleSelect, sermonTemplate, specialMusicTemplate } from "./template-settings";
 import { openSermonTemplate, sermonTemplateEditor } from "./freeform";
-import { onUndoKey, UNDO_KEYS, UNDO_STEPS, UndoHistory, undoTitle } from "./undo";
+import { onUndoKey, UndoHistory, undoTitle } from "./undo";
 
 let look: Look | null = null;
 let loadedFor: string | null = null;
@@ -123,7 +123,6 @@ function undoBar(): HTMLElement {
       { class: "btn small undo", disabled: undoSteps.size === 0, title: undoTitle(undoSteps.size), onclick: () => void undoLook() },
       "↶ Undo",
     ),
-    h("span", { class: "hint" }, `Puts back the last ${UNDO_STEPS} changes on this page (${UNDO_KEYS}).`),
   );
 }
 

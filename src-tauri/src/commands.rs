@@ -64,8 +64,8 @@ pub struct Overview {
     pub crash_reports: CrashReports,
     /// The church's switches for the features of 0.10.0.
     pub features: remnant_core::features::Features,
-    /// The Bible versions the church's API.Bible key allows (the KJV,
-    /// built in, is not listed), and the default one (`None`: the KJV).
+    /// The Bible versions the Bible tab offers (the KJV, built in, is not
+    /// listed), and the default one (`None`: the KJV).
     pub bible_versions: Vec<remnant_core::bible::api::BibleVersion>,
     pub default_bible: Option<String>,
 }
@@ -136,7 +136,7 @@ pub async fn get_overview(app: AppHandle, state: State<'_, AppState>) -> Result<
             enabled: inner.computer.crash_reports,
         },
         features: inner.features.clone(),
-        bible_versions: bible.versions.clone(),
+        bible_versions: bible.offered_versions().cloned().collect(),
         default_bible: bible.default_version().map(str::to_string),
     })
 }

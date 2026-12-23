@@ -55,7 +55,7 @@ export const UNDO_KEYS = MAC ? "Cmd+Z" : "Ctrl+Z";
 
 /** The Undo button's tooltip: how many changes it can undo. */
 export function undoTitle(count: number): string {
-  if (count === 0) return `Nothing to undo yet. Undo puts back up to the last ${UNDO_STEPS} changes (${UNDO_KEYS}).`;
+  if (count === 0) return `Nothing to undo yet (${UNDO_KEYS}).`;
   return `Undo the last change (${UNDO_KEYS}). ${count === 1 ? "1 change" : `${count} changes`} can be undone.`;
 }
 

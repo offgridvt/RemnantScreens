@@ -369,13 +369,18 @@ export interface BibleVersion {
   /** e.g. "NKJV" */
   abbreviation: string;
   name: string;
+  /** e.g. "English" */
+  language?: string;
 }
 
 /** Settings → Bible. The key never comes back, only its last characters. */
 export interface BibleView {
   hasKey: boolean;
   keyEnd: string;
+  /** Every version the key allows (often 250 or more). */
   versions: BibleVersion[];
+  /** The ids the Bible tab offers beside the KJV. */
+  offered: string[];
   defaultBible: string | null;
 }
 
@@ -970,6 +975,7 @@ export const api = {
   saveBibleKey: (key: string) => invoke<BibleView>("save_bible_key", { key }),
   testBibleKey: () => invoke<BibleView>("test_bible_key"),
   setDefaultBible: (bible: string | null) => invoke<BibleView>("set_default_bible", { bible }),
+  setOfferedBibles: (offered: string[]) => invoke<BibleView>("set_offered_bibles", { offered }),
   /** Fetches a passage in a version and keeps it in the library (quick when already kept). */
   fetchPassage: (reference: string, bible: string) => invoke<void>("fetch_passage", { reference, bible }),
   getFeatures: () => invoke<Features>("get_features"),
