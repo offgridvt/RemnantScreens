@@ -8,6 +8,8 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-23
+
 ### Added
 
 - **Bible versions from API.Bible.** A church can paste its own free [API.Bible](https://api.bible) key in the new **Settings → Bible** page, test it, tick the versions to offer (the Starter plan has the public domain versions and up to 3 more, such as the NKJV, NIV and NASB) and choose the default version. The Bible tab has a version box between the search bar and Look up, the three together as wide as the tab and the same height; a version picked there lasts until the app is closed. Slides show the version after the reference, such as *John 3:16 (NKJV)*, with the version's copyright line, on the first, the last or every slide (Settings → Slide template formats → Bible passages); unlike a song's credit, it can't be turned off or hidden on one part. Auto fill uses the default version. A Bible part in the order of service shows its version; picking it opens the Bible tab with that version, and choosing another fetches its slides again. Passages are kept in the library and fetched again before they are 30 days old; if one can't be fetched, its slides show the KJV and the status bar says why. The key is saved in the library, never in a pack. As API.Bible's terms ask, the app reports which passages were shown on the sanctuary screen, with no names or church details, saving the reports until there is internet. The KJV is still built in and needs no key or internet. The install and setup guide has a new section on getting a key, with pictures.
