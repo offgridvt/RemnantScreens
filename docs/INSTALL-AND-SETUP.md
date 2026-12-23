@@ -472,6 +472,8 @@ The speaker view shows the person speaking the slide on the screen now, the next
 - **On a phone or tablet:** turn on the remote control ([section 12](#12-remote-control-from-a-phone-or-tablet)), open it on the speaker's phone or tablet with the PIN or QR code, and tap **Hide order of service** at the top. The slide on the screen, the next slide, Previous and Next and the clock then fit the screen of a tablet on its side; the operator's messages show in red at the top, with the order of service shown or hidden.
 - **On a third display:** in **Settings → Speaker view**, tick **Show the speaker view on a third display**, then click **Use for speaker** next to the display in front of the speaker. It needs a display of its own: not the sanctuary display, and not the one the studio window is on. Like the sanctuary output, it comes back by itself when its display is plugged in again.
 
+![The remote on an iPad on its side with the order of service hidden: Show order of service and the clock at the top, a message for the speaker in white on red, the slide on the screen with Previous and Next under it, and Background only, Default slide and the next slide on the right](images/install-guide/ipad-remote-speaker.png)
+
 Under **What it shows** in Settings → Speaker view: whether the next slide shows, and a 12-hour or 24-hour clock. These are kept on this computer.
 
 While the remote control or the third display is on, a box at the bottom of the Live column takes a message: type it and press Enter or **Send**, and it shows in large white letters on red at the top of the remote, and in the speaker view on a third display, until you click **Clear**. It doesn't show on the sanctuary screen or the words page.

@@ -454,6 +454,8 @@ The remote control lets someone else, such as the speaker, move the slides from 
    - tapping a part of the **Order of service** goes to it. On a phone, or a tablet held upright, it is further down; on a tablet on its side it is on the left, as in the studio window, with the slides and buttons on the right;
    - **Hide order of service** at the top leaves the slides, Previous and Next and a clock, fitted to a tablet on its side; **Show order of service** brings it back. Your messages for the speaker show in red at the top either way.
 
+     ![The remote on an iPad with the order of service hidden and a message for the speaker in red at the top](images/install-guide/ipad-remote-speaker.png)
+
    ![Three phone screens: the PIN page, the remote with the slide on the screen and its buttons, and the order of service further down](images/volunteer-guide/sop7-phone-remote.png)
 
    _On the phone: the PIN page (left), and the remote with the order of service further down (middle and right)._
