@@ -100,6 +100,9 @@ export function showSettingsPage(which: string) {
 }
 
 
+/** Whether the next problem report gets today's service log (0.10.0). */
+let reportWithLog = false;
+
 async function saveProblemReport() {
   const path = await save({
     title: "Save a problem report",
@@ -108,7 +111,7 @@ async function saveProblemReport() {
   });
   if (!path) return;
   try {
-    await api.saveProblemReport(path);
+    await api.saveProblemReport(path, reportWithLog);
     ctx.say("Problem report saved. Attach it on the report page.");
   } catch (e) {
     ctx.fail(e);
@@ -450,6 +453,21 @@ export function settingsTab(): HTMLElement {
           { class: "hint" },
           "Save a problem report, then describe what happened on the RemnantScreens page on GitHub and attach the report. The report holds the app's version, your computer's system and the app's own messages. It holds no songs, schedules or names, and nothing is sent until you attach it yourself.",
         ),
+        ctx.overview?.features.serviceLog
+          ? h(
+              "label",
+              { class: "check" },
+              h("input", {
+                type: "checkbox",
+                checked: reportWithLog,
+                onchange: (e: Event) => (reportWithLog = (e.target as HTMLInputElement).checked),
+              }),
+              " Add today's service log to the report",
+            )
+          : null,
+        ctx.overview?.features.serviceLog
+          ? h("p", { class: "hint" }, "Ticked, the report also lists what went live today, with the times and notes, but not the church's name. GitHub issues are public, so read the file before you attach it.")
+          : null,
         h(
           "div",
           { class: "row" },

@@ -596,12 +596,12 @@ function entryRow(entry: ScheduleEntry, index: number): HTMLElement {
         { class: "btn small", title: "Move down", disabled: index === count - 1, onclick: () => void edit((s) => move(s, index, 1)) },
         "↓",
       ),
-      (entry.item?.kind === "hymn" || entry.item?.kind === "song" || (entry.item?.kind === "passage" && !!entry.item.bible)) &&
+      (entry.item?.kind === "hymn" || entry.item?.kind === "song") &&
         h(
           "button",
           {
             class: "btn small",
-            title: entry.item?.kind === "passage" ? "Show or leave off the version's copyright line on this passage's slides" : "Show or leave off the small credit line on this song's slides",
+            title: "Show or leave off the small credit line on this song's slides",
             onclick: () =>
               void edit((s) => {
                 const e = s.entries[index];

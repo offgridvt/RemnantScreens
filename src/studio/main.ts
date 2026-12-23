@@ -6,7 +6,7 @@
 //
 // Layout (plan, "Studio window layout"):
 //
-//   toolbar: display status | output on/off | Default slide | Background only | Clear text
+//   toolbar: Rehearsal (when on in Settings) | display status | output on/off | Default slide | Background only | Clear text
 //   +------------------+---------------------------+-----------------+
 //   | Order of service | Library (tabs, search,    | Live            |
 //   |                  |  slides of the selection) +-----------------+
@@ -112,10 +112,11 @@ app.append(
   h(
     "header",
     { class: "toolbar" },
+    // At the far left, well away from Default slide (0.10.0).
+    rehearsalButton,
     h("div", { class: "status" }, statusDot, statusText),
     outputButton,
     h("span", { class: "spacer" }),
-    rehearsalButton,
     defaultButton,
     backgroundButton,
     clearButton,

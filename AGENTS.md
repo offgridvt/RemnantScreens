@@ -20,7 +20,7 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `src/output/` | The sanctuary output page. It only draws what it is sent. |
 | `src/remote/` | The remote control page for a phone or tablet (`remote.html`). |
 | `src/words/` | The words-on-phones page (`words.html`), served by the remote's server. |
-| `src/speaker/` | The speaker view (`speaker.html`), in a third window or on a tablet. |
+| `src/speaker/` | The speaker view in a window on a third display (`speaker.html`); on a phone or tablet it is the remote's speaker layout. |
 | `src/shared/` | Code both pages use: typed command wrappers (`api.ts`) and the slide renderer (`render.ts`, `slide.css`). |
 | `content/kjv/` | The built-in KJV text (`kjv.tsv`), the red letter marks (`kjv-red.tsv`) and where they came from (`SOURCE.md`). |
 | `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |
@@ -63,7 +63,7 @@ AI agents usually can't use a Mac. Test what you can on Linux, say in `docs/STAT
 4. **Text is never smaller than 30 pt** on the 1920 × 1080 stage (40 px). Long text splits onto more slides instead. The only exceptions are the CCLI credit line, the superscript Bible verse numbers, and a size the operator fixes on purpose, which may go down to 12 pt with a warning in the studio (the maintainer's choice, 2026-12-13). The app never picks a size under 30 pt by itself.
 5. **One font size per song.** Every slide of a song uses the size that fits its longest section.
 6. **No copyrighted hymn or song text in this repository**, not even in tests. Use the public-domain samples in `samples/hymnal/` or make up text. The app never ships a hymnal; each church imports its own.
-7. **Never put church content in crash or bug reports** (song text, announcements, schedules, file names). Technical details only.
+7. **Never put church content in crash or bug reports** (song text, announcements, schedules, file names). Technical details only. The one exception is today's service log in a problem report, added only when the operator ticks it (the maintainer's choice, 0.10.0), without the church's name; crash reports never carry it.
 8. **Library files stay plain and portable.** They sync through iCloud, OneDrive and the like, so write them atomically (temp file, then rename), store paths relative to the library, and never keep a live database in the library folder.
 9. **No hymnal, logo or church trademark ships in the app.** Each church adds its own. Describe the app as presentation software for churches, without naming a denomination.
 10. **This repository is public.** Never commit secrets (the Sentry DSN, keys, tokens) or personal details: no names, email addresses, phone numbers or descriptions of anyone's own computers in code, docs, tests, commit messages or pull requests. Refer to "the maintainer" and "the first church", and use made-up names in tests.

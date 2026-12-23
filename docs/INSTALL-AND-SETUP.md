@@ -264,6 +264,10 @@ On a phone, or a tablet held upright, the order of service is further down the p
 
 Save the phone's page as a bookmark or to the home screen for next week. The address stays the same unless the computer's network address changes. **Save QR code picture…** saves the code as a picture to print or keep.
 
+**Keep the address the same.** Most routers give a computer an address that can change now and then, without notice, and a bookmark or printed QR code then stops working. In the router's settings, give the church computer a fixed address: the setting is usually called *DHCP reservation*, *address reservation*, or a *fixed* or *static IP address*, and asks for the computer's name or its MAC address. Whoever looks after the church's network can do this once.
+
+**Speaker view** (0.10.0): tap **Speaker view** at the top of the remote for a layout for the person speaking. It hides the order of service and shows the slide on the screen, the next slide, Previous and Next, a clock and the operator's messages (see [section 22](#22-speaker-view)). Tap **Remote** to go back. The phone remembers which one it had. It still needs the PIN.
+
 Keep the PIN within the team. **New PIN** makes a new one and signs out every phone. Phones that know the PIN can only move through the service; they can't change the library.
 
 If the phone says *Can't reach the church computer*:
@@ -396,7 +400,7 @@ Before the first service, check that:
 
 To read this guide, the volunteer guide or the shortcuts from the app: **Settings → Help and updates → User guides** opens them on the wiki in your web browser. **Licenses and credits** on the same page shows RemnantScreens' license and the notices of the software it is built with.
 
-Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached.
+Something not working? **Settings → Help and updates → Save problem report…**, then **Open the report page** and describe what happened, with the report attached. If the church keeps a service log, you can tick **Add today's service log to the report** first: it adds what went live today, with the times and notes (no church name), which often shows what went wrong. GitHub issues are public, so read the file before you attach it.
 
 ## 20. Bible versions from API.Bible
 
@@ -436,7 +440,7 @@ The King James Version is built into RemnantScreens and needs nothing. To show o
 4. Choose the **Default version**. The Bible tab starts on it each time the app opens, and Auto fill uses it for the Scripture reading. **KJV** keeps the built-in King James Version as the default.
 5. Click the **Bible** tab. A box to the right of the search shows the version. Look up a passage in each version you ticked and check it.
 
-Each slide shows the version after the reference, such as *John 3:16 (NKJV)*. A version from API.Bible also carries its publisher's copyright line, on the first slide unless you change it in **Settings → Slide template formats → Bible passages**. A passage in the order of service can hide it with **Hide credit**, like a song's credit line.
+Each slide shows the version after the reference, such as *John 3:16 (NKJV)*. A version from API.Bible also carries its publisher's copyright line, on the first slide unless you change it in **Settings → Slide template formats → Bible passages**. Unlike a song's credit line, it can't be hidden on one part: the publisher asks for it on its text.
 
 **Without internet.** A passage is saved in the library when it is looked up, and the app fetches the passages in an open schedule by itself when the computer is online, so they show with no internet during the service. API.Bible asks that saved text be fetched again at least every 30 days; the app does that by itself whenever the computer is online. If a passage's saved text is more than 30 days old and can't be fetched again (no internet), or was never saved on this computer, the slides show the KJV instead and the studio window says so. Open the schedule on an online computer during the week, or run the [Sabbath morning check](#21-sabbath-morning-check-rehearsal-mode-service-log-and-words-on-phones), to be sure.
 
@@ -449,19 +453,20 @@ To stop using API.Bible, click **Remove key** in Settings → Bible. Parts of th
 These are off until you turn them on. The first three are in the library, so every computer of the church gets them; words on phones belongs to one computer.
 
 - **Sabbath morning check** (Settings → During the service): a **Sabbath morning check** button above the order of service. It looks the open schedule over and lists parts with nothing in them (fine for a prayer or a heading), pictures and videos missing or still in the cloud, videos that won't play on this computer, Bible text not saved yet, and YouTube videos when there is no internet. Click a line to open that part.
-- **Rehearsal mode** (Settings → During the service): a **Rehearsal** button in the toolbar. While it is on, a bar across the top says so, and Go live, Next and Previous show only in the studio window; the sanctuary screen keeps what it shows, and nothing goes in the service log. **Stop rehearsal** puts the default slide on the sanctuary screen. The app always opens with rehearsal mode off.
+- **Rehearsal mode** (Settings → During the service): a **Rehearsal** button at the far left of the toolbar. While it is on, a bar across the top says so, and Go live, Next and Previous show only in the studio window; the sanctuary screen keeps what it shows, and nothing goes in the service log. **Stop rehearsal** puts the default slide on the sanctuary screen. The app always opens with rehearsal mode off.
 - **Service log** (Settings → Service log): each time something goes live (except the default slide) the log notes the time and what it was. The **Note** button at the bottom of Live and Next (or the **N** key) opens a small box to note something about the slide that is live, such as *Verse 3 words were late*; press Enter to save it. The log is kept in the library, one day each, so it can be read on another computer later in the week: choose the day under Settings → Service log, or **Save as text…**.
-- **Words on phones** (Settings → During the service): the words of the slide on the sanctuary screen, in large print, on any phone on the church's Wi-Fi, with no PIN. Tick it, then share the address or **Show QR code** (on a slide or in the bulletin, say). The page only shows words; it can't change anything. It uses the remote control's port ([section 12](#12-remote-control-from-a-phone-or-tablet)), whether or not the remote is on, and the same network advice applies.
+- **Words on phones** (Settings → During the service): the words of the slide on the sanctuary screen, in large print, on any phone on the church's Wi-Fi, with no PIN. Tick it, then share the address, **Show QR code**, or **Save QR code picture…** to put the code on a slide, in the bulletin or on the pews. The code holds no PIN. The page only shows words; it can't change anything. It uses the remote control's port ([section 12](#12-remote-control-from-a-phone-or-tablet)), whether or not the remote is on, and the same network advice applies.
 
 ## 22. Speaker view
 
-The speaker view shows the person speaking the slide on the screen now, the next slide, a plain clock and a message that only they see. It is off until you turn it on in **Settings → Speaker view**, on this computer only:
+The speaker view shows the person speaking the slide on the screen now, the next slide, a plain clock (no countdown) and a message that only they see. There are two ways to show it, and a church can use either or both:
 
-- **Speaker screen:** tick **Show the speaker view on a third display**, then click **Use for speaker** next to the display in front of the speaker. It needs a display of its own: not the sanctuary display, and not the one the studio window is on. Like the sanctuary output, it comes back by itself when its display is plugged in again.
-- **Speaker tablet:** tick **Show the speaker view on a tablet on the church's Wi-Fi**, then open the address on the tablet or scan **Show QR code**. It needs no PIN: the address carries its own key. **New key** takes the page off every tablet that has it. It uses the remote control's port, like words on phones.
-- **What it shows:** whether the next slide shows, and a 12-hour or 24-hour clock.
+- **On a phone or tablet:** turn on the remote control ([section 12](#12-remote-control-from-a-phone-or-tablet)), open it on the speaker's phone or tablet with the PIN or QR code, and tap **Speaker view** at the top. It hides the order of service and adds the clock and the messages; Previous and Next still move the slides.
+- **On a third display:** in **Settings → Speaker view**, tick **Show the speaker view on a third display**, then click **Use for speaker** next to the display in front of the speaker. It needs a display of its own: not the sanctuary display, and not the one the studio window is on. Like the sanctuary output, it comes back by itself when its display is plugged in again.
 
-While the speaker view is on, a box at the bottom of the Live column takes a message: type it and press Enter or **Send**, and it shows in large letters on the speaker's screen until you click **Clear**. Only the speaker sees it.
+Under **What it shows** in Settings → Speaker view: whether the next slide shows, and a 12-hour or 24-hour clock. These are kept on this computer.
+
+While the remote control or the third display is on, a box at the bottom of the Live column takes a message: type it and press Enter or **Send**, and it shows in large letters in the speaker view until you click **Clear**. Only the speaker sees it: not the sanctuary screen, the remote's own layout or words on phones.
 
 ## 23. A 16:10 or 4:3 screen
 

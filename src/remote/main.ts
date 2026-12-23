@@ -4,6 +4,10 @@
 // and of what comes next, Next and Previous, Background only, and the order
 // of service to jump to any part. It asks the app what is live about once a
 // second; nothing on this page can change the library.
+//
+// Speaker view (0.10.0) is a second layout of the same page, for the person
+// speaking: the order of service is hidden, and a clock (no countdown) and
+// the operator's messages show. The phone remembers which layout it had.
 
 import type { LiveView, OutputContent } from "../shared/api";
 import { plainText, Stage, useRemoteFiles } from "../shared/render";
@@ -21,6 +25,8 @@ interface RemoteState {
   live: LiveView;
   schedule: RemoteEntry[];
   scheduleTitle: string | null;
+  /** Settings → Speaker view's choices, for the speaker layout. */
+  speaker?: { showNext: boolean; clock24h: boolean };
 }
 
 useRemoteFiles((path) => `/file?p=${encodeURIComponent(path)}`);
@@ -100,6 +106,7 @@ async function login() {
 function showSignIn() {
   stopPolling();
   state = null;
+  document.body.classList.remove("speaker-layout");
   app.replaceChildren(signIn);
   pinInput.focus();
 }
@@ -121,6 +128,57 @@ const backgroundButton = h(
 );
 const defaultButton = h("button", { class: "btn", onclick: () => void act("/api/default") }, "Default slide");
 const scheduleTitle = h("h2", {}, "Order of service");
+
+// ---------- the speaker layout ----------
+
+const LAYOUT_STORE = "remnantscreens-remote-layout";
+let speakerLayout = false;
+try {
+  speakerLayout = localStorage.getItem(LAYOUT_STORE) === "speaker";
+} catch {
+  // Private browsing: the remote layout.
+}
+const clock = h("div", { class: "clock" });
+const speakerMessage = h("div", { class: "speaker-message", hidden: true });
+const remoteTab = h("button", { class: "layout-tab", onclick: () => setLayout(false) }, "Remote");
+const speakerTab = h("button", { class: "layout-tab", onclick: () => setLayout(true) }, "Speaker view");
+const layoutBar = h("div", { class: "layout-bar" }, h("div", { class: "layout-tabs" }, remoteTab, speakerTab), clock);
+
+function setLayout(speaker: boolean) {
+  speakerLayout = speaker;
+  try {
+    localStorage.setItem(LAYOUT_STORE, speaker ? "speaker" : "remote");
+  } catch {
+    // Kept while the page is open.
+  }
+  drawLayout();
+}
+
+function drawLayout() {
+  document.body.classList.toggle("speaker-layout", speakerLayout);
+  remoteTab.classList.toggle("on", !speakerLayout);
+  speakerTab.classList.toggle("on", speakerLayout);
+  remoteTab.setAttribute("aria-pressed", String(!speakerLayout));
+  speakerTab.setAttribute("aria-pressed", String(speakerLayout));
+  const message = state?.live.speakerMessage ?? "";
+  speakerMessage.hidden = !speakerLayout || !message;
+  speakerMessage.textContent = message;
+  const showNext = !speakerLayout || (state?.speaker?.showNext ?? true);
+  for (const el of [nextHeading, nextPreviewHost, nextCaption]) el.hidden = !showNext;
+  tick();
+}
+
+function tick() {
+  clock.hidden = !speakerLayout;
+  if (!speakerLayout) return;
+  const d = new Date();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  clock.textContent = state?.speaker?.clock24h
+    ? `${String(d.getHours()).padStart(2, "0")}:${m}`
+    : `${d.getHours() % 12 === 0 ? 12 : d.getHours() % 12}:${m} ${d.getHours() < 12 ? "AM" : "PM"}`;
+}
+window.setInterval(tick, 1000);
+const nextHeading = h("h2", {}, "Next");
 const scheduleList = h("ol", { class: "schedule" });
 const liveStage = new Stage(livePreviewHost, true, false);
 const nextStage = new Stage(nextPreviewHost, true, false);
@@ -131,14 +189,16 @@ const remoteView = h(
   h(
     "section",
     { class: "main" },
+    layoutBar,
     statusLine,
+    speakerMessage,
     h("h2", {}, "On the screen"),
     livePreviewHost,
     liveCaption,
     h("div", { class: "row steps" }, prevButton, nextButton),
     h("div", { class: "row" }, backgroundButton, defaultButton),
     message,
-    h("h2", {}, "Next"),
+    nextHeading,
     nextPreviewHost,
     nextCaption,
   ),
@@ -237,8 +297,12 @@ async function poll(full = false) {
     if (r.status === 204) return;
     if (!r.ok) throw new Error(await problemOf(r));
     const next = (await r.json()) as RemoteState;
-    if (!state || JSON.stringify(next) !== JSON.stringify(state)) draw(next);
+    const changed = !state || JSON.stringify(next) !== JSON.stringify(state);
     state = next;
+    if (changed) {
+      draw(next);
+      drawLayout();
+    }
   } catch (e) {
     if (e instanceof SignedOut) {
       showSignIn();
@@ -261,6 +325,7 @@ function stopPolling() {
 
 function showRemote() {
   app.replaceChildren(remoteView);
+  drawLayout();
   void poll(true);
   startPolling();
 }

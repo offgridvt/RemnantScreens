@@ -335,6 +335,28 @@ function drawWords() {
             },
             wordsQr ? "Hide QR code" : "Show QR code",
           ),
+          h(
+            "button",
+            {
+              class: "btn",
+              onclick: async () => {
+                const path = await save({
+                  title: "Save the QR code",
+                  defaultPath: "RemnantScreens words QR code.png",
+                  filters: [{ name: "PNG picture", extensions: ["png"] }],
+                });
+                if (!path) return;
+                try {
+                  await api.saveWordsQr(path);
+                  ctx.say("QR code saved. It holds no PIN, so it can go on a slide, in the bulletin or on the pews.", "ok");
+                } catch (e) {
+                  ctx.fail(e);
+                }
+              },
+            },
+            "Save QR code picture…",
+          ),
+          h("p", { class: "hint" }, FIXED_ADDRESS_NOTE),
           wordsQr ? h("img", { class: "qr", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wordsQr)}`, alt: "QR code for the words page" }) : null,
         )
       : w?.on
@@ -375,6 +397,10 @@ export function serviceSwitches(): HTMLElement[] {
     wordsSection,
   ];
 }
+
+/** Settings' note on keeping the computer's address the same (0.10.0). */
+export const FIXED_ADDRESS_NOTE =
+  "A printed QR code or saved bookmark keeps working only while this computer's address stays the same. Most routers hand out addresses that can change now and then without notice, so in the router's settings (often called DHCP reservation, or a fixed or static IP address) give this computer a fixed address on the church's Wi-Fi.";
 
 // ---------- Settings → Service log ----------
 

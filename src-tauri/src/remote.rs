@@ -88,8 +88,7 @@ fn new_token() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// A random id of 32 hex digits (API.Bible's usage reports, the speaker
-/// page's key).
+/// A random id of 32 hex digits (API.Bible's usage reports).
 pub fn random_hex() -> String {
     let mut bytes = [0u8; 16];
     random(&mut bytes);
@@ -129,29 +128,28 @@ pub struct RemoteInfo {
 }
 
 /// Whether the remote control's own pages answer (the server may also be
-/// running for words on phones or the speaker's tablet).
+/// running for words on phones).
 static REMOTE_ON: AtomicBool = AtomicBool::new(false);
 /// Whether the words on phones page answers.
 static WORDS_ON: AtomicBool = AtomicBool::new(false);
 
 /// Starts, restarts or stops the server to match this computer's settings:
-/// it runs while the remote, words on phones or the speaker's tablet page
-/// is on, all on the remote's port.
+/// it runs while the remote or words on phones is on, both on the remote's
+/// port.
 pub fn refresh_server(app: &AppHandle) {
-    let (remote, words, speaker) = {
+    let (remote, words) = {
         let state = app.state::<AppState>();
         let inner = state.lock();
         (
             inner.computer.remote.clone(),
             inner.computer.words_on_phones,
-            inner.computer.speaker.tablet_on,
         )
     };
     let remote_on = remote.on && remote.pin.len() >= 4;
     REMOTE_ON.store(remote_on, Ordering::SeqCst);
     WORDS_ON.store(words, Ordering::SeqCst);
     let settings = RemoteSettings {
-        on: remote_on || words || speaker,
+        on: remote_on || words,
         ..remote
     };
     apply(app, &settings);
@@ -488,7 +486,7 @@ fn answer(app: &AppHandle, mut stream: TcpStream, peer: SocketAddr, generation: 
         return;
     }
     if request.method == "GET" && request.path == "/file" {
-        if signed_in(&request) || speaker_key_ok(app, &request) {
+        if signed_in(&request) {
             send_file(app, &mut stream, &request);
         } else {
             send(
@@ -502,16 +500,6 @@ fn answer(app: &AppHandle, mut stream: TcpStream, peer: SocketAddr, generation: 
     send(&mut stream, response);
 }
 
-/// True when the request carries the speaker tablet page's key.
-fn speaker_key_ok(app: &AppHandle, request: &Request) -> bool {
-    let Some(key) = request.query_value("k") else {
-        return false;
-    };
-    let state = app.state::<AppState>();
-    let inner = state.lock();
-    crate::speaker::tablet_key_ok(&inner, &key)
-}
-
 fn route(app: &AppHandle, request: &Request) -> Response {
     let remote_on = REMOTE_ON.load(Ordering::SeqCst);
     let words_on = WORDS_ON.load(Ordering::SeqCst);
@@ -519,18 +507,6 @@ fn route(app: &AppHandle, request: &Request) -> Response {
         // Words on phones: read-only, no PIN.
         ("GET", "/words") if words_on => page(app, "words.html"),
         ("GET", "/api/words") if words_on => words(app, request),
-        // The speaker's tablet: read-only, with the key from its address.
-        ("GET", "/speaker") => page(app, "speaker.html"),
-        ("GET", "/api/speaker") => {
-            if speaker_key_ok(app, request) {
-                speaker(app, request)
-            } else {
-                Response::problem(
-                    "401 Unauthorized",
-                    "This speaker page's key isn't right. Scan the QR code in Settings → Speaker view again.",
-                )
-            }
-        }
         ("GET", "/") | ("GET", "/remote") if !remote_on && words_on => page(app, "words.html"),
         ("GET", "/") | ("GET", "/remote") if !remote_on => Response::new(
             "404 Not Found",
@@ -727,6 +703,16 @@ struct RemoteState {
     live: LiveView,
     schedule: Vec<RemoteEntry>,
     schedule_title: Option<String>,
+    /// For the speaker layout (0.10.0): Settings → Speaker view's choices.
+    /// The operator's message is `live.speakerMessage`.
+    speaker: SpeakerChoices,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SpeakerChoices {
+    show_next: bool,
+    clock_24h: bool,
 }
 
 fn state(app: &AppHandle, request: &Request) -> Response {
@@ -754,6 +740,10 @@ fn state(app: &AppHandle, request: &Request) -> Response {
         live,
         schedule,
         schedule_title: inner.schedule.as_ref().map(|s| s.schedule.title.clone()),
+        speaker: SpeakerChoices {
+            show_next: inner.computer.speaker.show_next,
+            clock_24h: inner.computer.speaker.clock_24h,
+        },
     };
     drop(inner);
     Response::json(&body).header("Cache-Control: no-store".into())
@@ -836,27 +826,6 @@ fn words_of(content: &remnant_core::output::OutputContent) -> Vec<String> {
     }
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct SpeakerState {
-    version: u64,
-    #[serde(flatten)]
-    view: crate::speaker::SpeakerView,
-}
-
-fn speaker(app: &AppHandle, request: &Request) -> Response {
-    let version = live::version();
-    if request.query_value("since").and_then(|v| v.parse().ok()) == Some(version) {
-        return Response::new("204 No Content", "text/plain", Vec::new())
-            .header("Cache-Control: no-store".into());
-    }
-    let app_state = app.state::<AppState>();
-    let inner = app_state.lock();
-    let view = crate::speaker::speaker_view(&inner);
-    drop(inner);
-    Response::json(&SpeakerState { version, view }).header("Cache-Control: no-store".into())
-}
-
 // ---------- the page and library files ----------
 
 fn page(app: &AppHandle, path: &str) -> Response {
@@ -870,9 +839,9 @@ fn page(app: &AppHandle, path: &str) -> Response {
         Some("css") => "text/css",
         _ => "",
     };
-    // The app's own pages are never served here: only the remote, words
-    // and speaker pages and the scripts and styles under assets/.
-    let served_page = matches!(path, "remote.html" | "words.html" | "speaker.html");
+    // The app's own pages are never served here: only the remote and words
+    // pages and the scripts and styles under assets/.
+    let served_page = matches!(path, "remote.html" | "words.html");
     if !safe || wanted_type.is_empty() || (wanted_type == "text/html" && !served_page) {
         return Response::new("404 Not Found", "text/plain", "Not found\n");
     }
@@ -1245,6 +1214,28 @@ pub async fn words_qr(state: State<'_, AppState>) -> Result<String, String> {
     };
     let address = words_address(&remote, on).ok_or("Turn on words on phones first.")?;
     qr_svg_for(&address)
+}
+
+/// Saves the words page's QR code as a PNG picture at `path` (0.10.0), to
+/// print for the pews or put in the bulletin. It holds no PIN.
+#[tauri::command]
+pub async fn save_words_qr(state: State<'_, AppState>, path: PathBuf) -> Result<(), String> {
+    let is_png = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    if !is_png {
+        return Err("The QR code can only be saved as a .png picture.".into());
+    }
+    let (on, remote) = {
+        let inner = state.lock();
+        (
+            inner.computer.words_on_phones,
+            inner.computer.remote.clone(),
+        )
+    };
+    let address = words_address(&remote, on).ok_or("Turn on words on phones first.")?;
+    let (width, dark) = qr_squares(&address)?;
+    remnant_core::library::write_atomic(&path, &qr_png(width, &dark)?).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

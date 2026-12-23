@@ -17,7 +17,7 @@ _What the congregation sees: one clean slide, here the first verse of a hymn ove
 | **Price** | Free, for any church, forever |
 | **License** | Free and open source ([GNU GPL v3](LICENSE)): use it, share it, change it, and it stays free |
 | **Runs on** | Mac (Apple silicon and Intel) and Windows; a Linux build comes with each release too |
-| **Screens** | Two: the studio window for the operator and the sanctuary screen (projector or TV), in 16:9, 16:10 or 4:3. An optional speaker view on a third screen or a tablet |
+| **Screens** | Two: the studio window for the operator and the sanctuary screen (projector or TV), in 16:9, 16:10 or 4:3. An optional speaker view on the remote or a third screen |
 | **Bible** | King James Version built in, works without internet. Other versions, such as the NKJV or NIV, with the church's own free API.Bible key |
 | **Hymns** | The church's own hymnal, brought in from plain text files |
 | **Your data** | Stays in a library folder the church owns, on the computer or in a cloud folder |
@@ -96,7 +96,7 @@ _The remote on a phone: what is on the screen, Previous and Next, and the order 
 - **On a tablet on its side**, the order of service is on the left, as in the studio window.
 - **Protected by a PIN**, off until turned on, and only on the local network.
 - **Words on phones**, if the church turns it on: anyone on the church Wi-Fi can follow the words on the screen in large print on their own phone. It shows only the words and can't change anything.
-- **Speaker view**, if the church turns it on: the slide on the screen, the next slide and a clock for the speaker, on a tablet or a third screen, with short messages from the operator that only the speaker sees.
+- **Speaker view** on the remote: one tap hides the order of service and shows the speaker a clock and short messages from the operator that only the speaker sees, with Previous and Next. It can also show on a third screen.
 
 ## Prepare at home, run at church
 

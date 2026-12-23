@@ -2,19 +2,14 @@
 // the sanctuary screen now, the next slide, a plain clock, and a message
 // from the operator that only the speaker sees. No countdown.
 //
-// The same page runs in two places:
-//   - in the app's speaker window on a third display, where what is live
-//     arrives as events from the app;
-//   - on a tablet on the church's Wi-Fi, served by the app's small web
-//     server (see src-tauri/src/remote.rs), which it asks about once a
-//     second, with the key from the address the QR code in Settings opens.
+// It runs in the app's speaker window on a third display, where what is
+// live arrives as events from the app. On a phone or tablet the speaker
+// view is the remote control's speaker layout instead (src/remote).
 
 import type { LiveView, ScreenShape, SpeakerView } from "../shared/api";
-import { plainText, Stage, useRemoteFiles } from "../shared/render";
+import { plainText, Stage } from "../shared/render";
 import { h } from "../studio/dom";
 import "./speaker.css";
-
-const inApp = "__TAURI_INTERNALS__" in window;
 
 const app = document.getElementById("app")!;
 const clock = h("div", { class: "clock" });
@@ -102,78 +97,15 @@ async function runInApp() {
   void win.listen<LiveView>("live-changed", (e) => {
     drawLive(e.payload, e.payload.shape ?? shape);
     drawMessage(e.payload.speakerMessage);
+    // Settings → Speaker view's choices may have changed too.
+    void api.getSpeakerView().then((view) => {
+      clock24h = view.clock24h;
+      tick();
+      nextColumn.hidden = !view.showNext;
+      document.body.classList.toggle("no-next", !view.showNext);
+    }).catch(() => {});
   });
   void win.listen<string>("speaker-message", (e) => drawMessage(e.payload));
 }
 
-// ---------- on a tablet ----------
-
-const KEY_STORE = "remnantscreens-speaker-key";
-
-function tabletKey(): string {
-  // The QR code opens the page with the key after a "#", which the browser
-  // keeps to itself. It is kept on the tablet and taken out of the address.
-  const fromLink = new URLSearchParams(location.hash.slice(1)).get("key");
-  if (fromLink) {
-    try {
-      localStorage.setItem(KEY_STORE, fromLink);
-    } catch {
-      // Private browsing: the key lasts while the page is open.
-    }
-    history.replaceState(null, "", location.pathname + location.search);
-    return fromLink;
-  }
-  try {
-    return localStorage.getItem(KEY_STORE) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function runOnTablet() {
-  const key = tabletKey();
-  useRemoteFiles((path) => `/file?p=${encodeURIComponent(path)}&k=${encodeURIComponent(key)}`);
-  let version: number | null = null;
-  let polls = 0;
-  const showStatus = (text: string) => {
-    status.hidden = !text;
-    status.textContent = text;
-  };
-  if (!key) {
-    showStatus("Scan the QR code in RemnantScreens, Settings → Speaker view, to open this page.");
-    return;
-  }
-  const poll = async () => {
-    polls += 1;
-    const since = version !== null && polls % 10 !== 0 ? `&since=${version}` : "";
-    try {
-      const r = await fetch(`/api/speaker?k=${encodeURIComponent(key)}${since}`, { cache: "no-store" });
-      if (r.status === 204) {
-        showStatus("");
-        return;
-      }
-      if (!r.ok) {
-        const j = (await r.json().catch(() => ({}))) as { error?: string };
-        showStatus(j.error ?? "The speaker view is off on the church computer.");
-        return;
-      }
-      const view = (await r.json()) as SpeakerView & { version: number };
-      version = view.version;
-      showStatus("");
-      drawView(view);
-    } catch {
-      showStatus("Can't reach the church computer. Trying again…");
-    }
-  };
-  void poll();
-  window.setInterval(() => void poll(), 1000);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      version = null;
-      void poll();
-    }
-  });
-}
-
-if (inApp) void runInApp();
-else runOnTablet();
+void runInApp();

@@ -214,3 +214,65 @@ h2 {
   letter-spacing: 0.05em;
   padding: 10px 4px 2px;
 }
+
+/* ---------- the speaker layout (0.10.0) ---------- */
+
+.layout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 2px;
+}
+
+.layout-tabs {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.layout-tab {
+  font: inherit;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--panel);
+  color: var(--text);
+  touch-action: manipulation;
+}
+
+.layout-tab.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.clock {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The operator's message: large, so it can be read at a glance. */
+.speaker-message {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Speaker view: no order of service, one column at any size. */
+body.speaker-layout .remote-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.speaker-layout .remote-view > .side {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}

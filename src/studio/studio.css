@@ -1616,7 +1616,9 @@ input.narrow-text { width: 10em; }
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.number-grid button:hover {
+/* No hover frame while something is dragged over the grid, so only the
+   picked verses look marked (0.10.0). */
+body:not(.is-dragging) .number-grid button:hover {
   border-color: var(--select);
 }
 .number-grid button.selected {

@@ -173,7 +173,7 @@ _**Rename** and **Delete** are next to each schedule in the list._
 
 ### Practicing (rehearsal mode)
 
-If the church turned on rehearsal mode (in **Settings → During the service**), a **Rehearsal** button is in the toolbar. Click it to practice the service: **Go live**, **Next** and **Previous** then show only in the studio window, and the sanctuary screen keeps whatever it showed. A bar across the top says *Rehearsal mode* while it is on. Click **Stop rehearsal** when you are done: the default slide goes on the sanctuary screen. RemnantScreens always opens with rehearsal mode off.
+If the church turned on rehearsal mode (in **Settings → During the service**), a **Rehearsal** button is at the far left of the toolbar. Click it to practice the service: **Go live**, **Next** and **Previous** then show only in the studio window, and the sanctuary screen keeps whatever it showed. A bar across the top says *Rehearsal mode* while it is on. Click **Stop rehearsal** when you are done: the default slide goes on the sanctuary screen. RemnantScreens always opens with rehearsal mode off.
 
 ### During the service
 
@@ -202,7 +202,7 @@ If the church turned on rehearsal mode (in **Settings → During the service**),
    _A YouTube video just put live: the Live preview shows a box, and the controls are under it. The slider and the time show once the video is playing._
 
 7. **Notes:** if the church keeps a service log (**Settings → Service log**), each part that goes live is written down with the time. To note something about the slide that is live, such as *verse 3 came up late*, click **Note** at the bottom of the Live and Next column, or press **N**. A small box opens; type the note and press Enter. Esc closes it without saving. The service keeps running while it is open.
-8. **Speaker view:** if the church shows the speaker their own view (on a third screen or a tablet, set up in **Settings → Speaker view**), a box under the Live and Next column sends the speaker a short message, such as *5 minutes*. Type it and press Enter or **Send**; only the speaker sees it. **Clear** takes it away.
+8. **Speaker view:** if the speaker uses the remote's **Speaker view** on a phone or tablet, or the church shows a speaker view on a third screen, a box under the Live and Next column sends the speaker a short message, such as *5 minutes*. Type it and press Enter or **Send**; only the speaker sees it. **Clear** takes it away.
 
 Stay calm if something goes wrong: press **D** and the screen shows the default slide while you sort it out.
 
@@ -449,7 +449,8 @@ The remote control lets someone else, such as the speaker, move the slides from 
 4. Give the phone to the speaker and show them:
    - **Next ▶** and **◀ Previous** move the slides;
    - **Background only** and **Default slide** do the same as on the computer;
-   - tapping a part of the **Order of service** goes to it. On a phone, or a tablet held upright, it is further down; on a tablet on its side it is on the left, as in the studio window, with the slides and buttons on the right.
+   - tapping a part of the **Order of service** goes to it. On a phone, or a tablet held upright, it is further down; on a tablet on its side it is on the left, as in the studio window, with the slides and buttons on the right;
+   - **Speaker view** at the top hides the order of service and shows a clock and your messages, with Previous and Next still there. **Remote** goes back.
 
    ![Three phone screens: the PIN page, the remote with the slide on the screen and its buttons, and the order of service further down](images/volunteer-guide/sop7-phone-remote.png)
 
@@ -466,12 +467,9 @@ If the phone says *Can't reach the church computer*, check that it is on the sam
 
 _The message at the top of the remote when the phone can't reach the computer._
 
-### Words on phones and the speaker's tablet
+### Words on phones
 
-Two more pages use the same Wi-Fi and the same address as the remote control, if the church turned them on:
-
-- **Words on phones** (**Settings → During the service**): anyone on the church's Wi-Fi can follow the words on the sanctuary screen in large print on their own phone, with no PIN. Show the QR code from Settings, or print it for the pews. The page can't change anything.
-- **The speaker's tablet** (**Settings → Speaker view**): shows the speaker the slide that is live, the next slide, a clock and the operator's messages. Scan its QR code from Settings with the tablet; no PIN is needed, and the tablet remembers it. Setting it up is in [section 22 of Installing and setting up](INSTALL-AND-SETUP.md#22-speaker-view).
+If the church turned it on (**Settings → During the service**), anyone on the church's Wi-Fi can follow the words on the sanctuary screen in large print on their own phone, with no PIN. Show the QR code from Settings, or save it as a picture with **Save QR code picture…** to print it for the pews or put it in the bulletin. The page can't change anything.
 
 ---
 
@@ -667,4 +665,4 @@ After the service:
    _Choose where to save the report._
 2. Click **Open the report page**, describe what happened and what you were doing, and attach the report file.
 
-The report holds the app's version, the computer's system and the app's own messages. It holds no songs, schedules or names.
+The report holds the app's version, the computer's system and the app's own messages. It holds no songs, schedules or names, unless you tick **Add today's service log to the report** (shown when the church keeps a service log): then it also lists what went live today, with the times and notes, but not the church's name. GitHub issues are public, so read the file before you attach it.

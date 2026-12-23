@@ -109,13 +109,13 @@
   position: absolute;
   font-size: 48px;
   font-weight: 600;
-  opacity: 0.85;
 }
 
+/* Sizes are set from the words' size when drawn (0.10.0); these are the
+   fallbacks. Both take the words' color. */
 .slide-footer {
   position: absolute;
   font-size: 44px;
-  opacity: 0.9;
 }
 
 /* Six places for the hymn number and the Bible reference. The bottom ones
@@ -292,6 +292,12 @@ img.default-slide-logo.placed {
 }
 .free-layer.free-text > .free-text {
   flex: 1;
+}
+/* Rich text: one block per line; a bullet hangs in front of its line.
+   An empty line keeps a full line's height on every browser, so lines
+   spaced apart on the screen are spaced the same on a phone or tablet. */
+.rich-line {
+  min-height: 1.2em;
 }
 /* Rich text: one block per line; a bullet hangs in front of its line. */
 .rich-bullet::before {

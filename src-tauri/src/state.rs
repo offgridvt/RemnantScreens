@@ -282,7 +282,7 @@ mod tests {
             }),
             words_on_phones: true,
             speaker: crate::speaker::SpeakerSettings {
-                tablet_on: true,
+                screen_on: true,
                 ..Default::default()
             },
             last_version: Some("0.10.0".into()),

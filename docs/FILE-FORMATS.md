@@ -469,7 +469,7 @@ Kept on each computer, not in the library, because each computer has different s
   "crashReports": false,
   "remote": { "on": true, "pin": "934973", "port": 8484 },
   "wordsOnPhones": false,
-  "speaker": { "screenOn": false, "display": null, "tabletOn": false, "key": "", "showNext": true, "clock24h": false },
+  "speaker": { "screenOn": false, "display": null, "showNext": true, "clock24h": false },
   "lastVersion": "0.10.0",
   "studioSize": { "width": 1440, "height": 900 }
 }
@@ -479,7 +479,7 @@ Kept on each computer, not in the library, because each computer has different s
 
 `computerId` is made once, at random, and marks this computer's open markers (see above). `remote` is the remote control (Settings → Remote control): off until the operator turns it on, the six-digit PIN made at random the first time (New PIN makes another and signs every phone out), and the port of its web page (8484 unless changed; 1024 or above). It is kept on the computer, not in the library, so only the computer at church serves it. `crashReports` is the operator's answer to "Send crash reports?" on this computer; it is missing until they answer.
 
-`wordsOnPhones` (since 0.10.0) serves the words page to phones on the church's network, with no PIN, on the remote control's port (Settings → During the service). `speaker` (since 0.10.0) is Settings → Speaker view: `screenOn` shows the speaker view on a third display (`display`, saved like `sanctuaryDisplay`, never the sanctuary display), `tabletOn` serves it to a tablet on the remote control's port, signed in by `key` (made at random when the tablet is first turned on; New key makes another), `showNext` shows the next slide and `clock24h` a 24-hour clock. Both are kept on the computer, like the remote, so only the computer at church serves them.
+`wordsOnPhones` (since 0.10.0) serves the words page to phones on the church's network, with no PIN, on the remote control's port (Settings → During the service). `speaker` (since 0.10.0) is Settings → Speaker view: `screenOn` shows the speaker view on a third display (`display`, saved like `sanctuaryDisplay`, never the sanctuary display); `showNext` (the next slide) and `clock24h` (a 24-hour clock) apply to it and to the remote control's speaker layout. Both are kept on the computer, like the remote, so only the computer at church serves them. (The first 0.10.0 test build also wrote `tabletOn` and `key` for a separate tablet page, since folded into the remote; they are ignored.)
 
 `sanctuaryDisplay` records the display's name, position and size in physical pixels. When the app starts, it looks for a connected display matching name, position and size; then name and size; then name; then position and size. The first unique match wins.
 

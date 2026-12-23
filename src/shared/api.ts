@@ -417,20 +417,18 @@ export interface CheckReport {
 export interface SpeakerSettings {
   screenOn: boolean;
   display: SavedDisplay | null;
-  tabletOn: boolean;
-  key: string;
   showNext: boolean;
   clock24h: boolean;
 }
 
 export interface SpeakerInfo {
   settings: SpeakerSettings;
-  address: string | null;
-  error: string | null;
   showing: boolean;
+  /** The remote control is on, so its speaker layout can be used. */
+  remoteOn: boolean;
 }
 
-/** What the speaker window and tablet page show. */
+/** What the speaker window shows. */
 export interface SpeakerView {
   live: LiveView;
   message: string;
@@ -1002,11 +1000,10 @@ export const api = {
   getSpeakerView: () => invoke<SpeakerView>("get_speaker_view"),
   getSpeaker: () => invoke<SpeakerInfo>("get_speaker"),
   setSpeaker: (settings: SpeakerSettings) => invoke<SpeakerInfo>("set_speaker", { settings }),
-  newSpeakerKey: () => invoke<SpeakerInfo>("new_speaker_key"),
-  speakerQr: () => invoke<string>("speaker_qr"),
   setSpeakerMessage: (message: string) => invoke<void>("set_speaker_message", { message }),
   setWordsOnPhones: (on: boolean) => invoke<string | null>("set_words_on_phones", { on }),
   getWordsOnPhones: () => invoke<WordsInfo>("get_words_on_phones"),
+  saveWordsQr: (path: string) => invoke<void>("save_words_qr", { path }),
   wordsQr: () => invoke<string>("words_qr"),
   getLook: () => invoke<Look>("get_look"),
   saveLook: (look: Look) => invoke<Look>("save_look", { look }),
@@ -1037,7 +1034,8 @@ export const api = {
   closePack: () => invoke<void>("close_pack"),
   /** Quits after the question about the pack's changes was answered. */
   quitApp: () => invoke<void>("quit_app"),
-  saveProblemReport: (path: string) => invoke<void>("save_problem_report", { path }),
+  /** `serviceLog` adds today's service log at the end (the operator ticks it). */
+  saveProblemReport: (path: string, serviceLog = false) => invoke<void>("save_problem_report", { path, serviceLog }),
   /** Asks GitHub for a newer version; null when this is the newest or GitHub can't be reached. */
   checkForUpdate: () => invoke<NewVersion | null>("check_for_update"),
   /** Opens the download page of the newer version found by the last check. */

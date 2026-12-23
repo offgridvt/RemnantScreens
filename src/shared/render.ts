@@ -243,9 +243,16 @@ function textLayer(content: Extract<OutputContent, { kind: "text" }>): HTMLEleme
   const layer = el("div", "slide-layer slide-foreground");
   const look = content.textLook;
   let body: HTMLElement | null = null;
+  // The song's title, the hymn number and the Bible reference follow the
+  // size of the words (0.10.0) and their color (the layer's), so they
+  // change with Text formatting like the words do.
+  const textSize = Math.max(content.size, MIN_CHOSEN_PX);
+  const small = `${Math.max(MIN_TEXT_PX, Math.round(textSize * 0.65))}px`;
   if (content.heading) {
     const heading = el("div", "slide-heading", content.heading.text);
-    heading.style.fontSize = `${Math.max(content.heading.size, MIN_CHOSEN_PX)}px`;
+    // No larger than the size the title was fitted at, so it keeps to the
+    // room the slide left for it.
+    heading.style.fontSize = `${Math.max(Math.min(content.heading.size, textSize), MIN_CHOSEN_PX)}px`;
     heading.style.textAlign = look?.align ?? "center";
     layer.append(heading);
   }
@@ -266,12 +273,18 @@ function textLayer(content: Extract<OutputContent, { kind: "text" }>): HTMLEleme
     }
     layer.append(body);
   }
-  if (content.corner) layer.append(el("div", `slide-corner ${spotClass(look?.cornerSpot ?? "topRight")}`, content.corner));
+  if (content.corner) {
+    const corner = el("div", `slide-corner ${spotClass(look?.cornerSpot ?? "topRight")}`, content.corner);
+    corner.style.fontSize = small;
+    layer.append(corner);
+  }
   if (content.footer) {
     const spot = look?.footerSpot ?? "bottomCenter";
     // A Bible version's copyright line sits under the reference (0.10.0).
     const lift = content.credit && spot.startsWith("bottom") ? " above-credit" : "";
-    layer.append(el("div", `slide-footer ${spotClass(spot)}${lift}`, content.footer));
+    const footer = el("div", `slide-footer ${spotClass(spot)}${lift}`, content.footer);
+    footer.style.fontSize = small;
+    layer.append(footer);
   }
   if (content.credit) layer.append(el("div", "slide-credit", content.credit));
   applyTextLook(layer, body, look);

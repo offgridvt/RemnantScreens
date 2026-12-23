@@ -98,19 +98,15 @@ pub fn build_presentation(
         presentation.set_credit(credit_line(&song.credits, &license), placement);
     }
     // A version from API.Bible carries its copyright line, placed as
-    // Settings says (0.10.0).
+    // Settings says (0.10.0). A part can't hide it, as a song's credit can:
+    // the publisher's terms ask for it.
     if let ItemRef::Passage {
         reference,
         bible: Some(bible),
     } = item
     {
         if let Ok(shown) = crate::bible::passage_for(src, reference, Some(bible), false) {
-            let placement = if options.is_some_and(|o| o.hide_credit) {
-                CreditPlacement::Off
-            } else {
-                look.bible_credit_placement
-            };
-            presentation.set_credit(shown.copyright, placement);
+            presentation.set_credit(shown.copyright, look.bible_credit_placement);
         }
     }
     Ok(presentation)

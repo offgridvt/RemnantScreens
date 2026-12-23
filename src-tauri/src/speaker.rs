@@ -1,13 +1,10 @@
 //! The speaker view (0.10.0): what the person speaking sees. It shows the
 //! slide on the screen now, the next slide, a plain clock and a message bar
-//! that only the speaker sees, sent from the studio window. It is off until
-//! turned on in Settings → Speaker view, on a third display (a window like
-//! the sanctuary output), on a tablet (a page served by the same small web
-//! server as the remote control), or both.
-//!
-//! The tablet page needs no PIN; its address carries a random key instead,
-//! shown as a QR code in Settings, so only someone who was given it can open
-//! it. Changing the key takes the page off every tablet that had it.
+//! that only the speaker sees, sent from the studio window. On a phone or
+//! tablet it is the remote control's speaker layout (signed in with the
+//! remote's PIN, see `remote.rs`); here it is also a window on a third
+//! display, off until turned on in Settings → Speaker view. Whether the
+//! next slide shows and the clock's kind are set here for both.
 
 use remnant_core::displays::{find_saved, DisplayInfo, SavedDisplay};
 use serde::{Deserialize, Serialize};
@@ -30,10 +27,6 @@ pub struct SpeakerSettings {
     pub screen_on: bool,
     /// Which display (never the sanctuary display or the studio's).
     pub display: Option<SavedDisplay>,
-    /// Serve the speaker view to a tablet.
-    pub tablet_on: bool,
-    /// The random key in the tablet page's address.
-    pub key: String,
     /// Show the next slide under the current one.
     pub show_next: bool,
     /// A 24-hour clock rather than AM and PM.
@@ -45,15 +38,13 @@ impl Default for SpeakerSettings {
         SpeakerSettings {
             screen_on: false,
             display: None,
-            tablet_on: false,
-            key: String::new(),
             show_next: true,
             clock_24h: false,
         }
     }
 }
 
-/// What the speaker window and the tablet page show.
+/// What the speaker window shows.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpeakerView {
@@ -86,30 +77,19 @@ pub async fn get_speaker_view(state: State<'_, AppState>) -> Result<SpeakerView,
 #[serde(rename_all = "camelCase")]
 pub struct SpeakerInfo {
     pub settings: SpeakerSettings,
-    /// The tablet page's address with its key, once the server is running.
-    pub address: Option<String>,
-    /// Why the tablet page isn't running, in words.
-    pub error: Option<String>,
     /// Whether the speaker window is showing now.
     pub showing: bool,
+    /// Whether the remote control is on, so a phone or tablet can show the
+    /// speaker layout.
+    pub remote_on: bool,
 }
 
 fn info(app: &AppHandle, settings: &SpeakerSettings) -> SpeakerInfo {
-    let remote = app.state::<AppState>().lock().computer.remote.clone();
-    let server = crate::remote::server_info(&remote);
-    let address = (settings.tablet_on && !settings.key.is_empty())
-        .then(|| {
-            server
-                .address
-                .as_ref()
-                .map(|a| format!("{a}/speaker#key={}", settings.key))
-        })
-        .flatten();
+    let remote_on = app.state::<AppState>().lock().computer.remote.on;
     SpeakerInfo {
         settings: settings.clone(),
-        address,
-        error: settings.tablet_on.then_some(server.error).flatten(),
         showing: is_showing(app),
+        remote_on,
     }
 }
 
@@ -122,13 +102,13 @@ pub async fn get_speaker(
     Ok(info(&app, &settings))
 }
 
-/// Saves Settings → Speaker view and opens, moves or closes the window and
-/// the tablet page to match.
+/// Saves Settings → Speaker view and opens, moves or closes the window to
+/// match.
 #[tauri::command]
 pub async fn set_speaker(
     app: AppHandle,
     state: State<'_, AppState>,
-    mut settings: SpeakerSettings,
+    settings: SpeakerSettings,
 ) -> Result<SpeakerInfo, String> {
     {
         let mut inner = state.lock();
@@ -145,48 +125,17 @@ pub async fn set_speaker(
                 );
             }
         }
-        if settings.tablet_on && settings.key.len() < 16 {
-            settings.key = crate::remote::random_hex();
-        }
-        if settings.key.is_empty() {
-            settings.key = inner.computer.speaker.key.clone();
-        }
         inner.computer.speaker = settings.clone();
+        // The remote's speaker layout follows the next-slide and clock
+        // settings at once.
+        crate::live::refresh_studio(&app, &inner);
         state.save_computer_settings(&inner)?;
     }
-    crate::remote::refresh_server(&app);
     if !settings.screen_on {
         close_window(&app);
     }
     let _ = app.emit_to(STUDIO, output_window::DISPLAYS_CHANGED, ());
     Ok(info(&app, &settings))
-}
-
-/// Makes a new key for the tablet page; tablets that had the old one have
-/// to scan the new QR code.
-#[tauri::command]
-pub async fn new_speaker_key(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<SpeakerInfo, String> {
-    let settings = {
-        let mut inner = state.lock();
-        inner.computer.speaker.key = crate::remote::random_hex();
-        let settings = inner.computer.speaker.clone();
-        state.save_computer_settings(&inner)?;
-        settings
-    };
-    Ok(info(&app, &settings))
-}
-
-/// The QR code that opens the speaker page on a tablet, as an SVG picture.
-#[tauri::command]
-pub async fn speaker_qr(app: AppHandle, state: State<'_, AppState>) -> Result<String, String> {
-    let settings = state.lock().computer.speaker.clone();
-    let address = info(&app, &settings)
-        .address
-        .ok_or("Turn on the tablet page first. The QR code needs its address.")?;
-    crate::remote::qr_svg_for(&address)
 }
 
 /// Sends a message to the speaker (an empty one takes it away).
@@ -204,19 +153,6 @@ pub async fn set_speaker_message(
     }
     let _ = app.emit_to(SPEAKER, SPEAKER_MESSAGE, &message);
     Ok(())
-}
-
-/// True when the tablet page key matches.
-pub fn tablet_key_ok(inner: &crate::state::Inner, key: &str) -> bool {
-    let s = &inner.computer.speaker;
-    s.tablet_on
-        && s.key.len() >= 16
-        && s.key.len() == key.len()
-        && s.key
-            .bytes()
-            .zip(key.bytes())
-            .fold(0u8, |d, (a, b)| d | (a ^ b))
-            == 0
 }
 
 // ---------- the speaker window ----------
