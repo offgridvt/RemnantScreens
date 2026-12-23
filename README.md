@@ -96,7 +96,7 @@ _The remote on a phone: what is on the screen, Previous and Next, and the order 
 - **On a tablet on its side**, the order of service is on the left, as in the studio window.
 - **Protected by a PIN**, off until turned on, and only on the local network.
 - **Words on phones**, if the church turns it on: anyone on the church Wi-Fi can follow the words on the screen in large print on their own phone. It shows only the words and can't change anything.
-- **Speaker view** on the remote: one tap hides the order of service and shows the speaker a clock and short messages from the operator that only the speaker sees, with Previous and Next. It can also show on a third screen.
+- **For the speaker:** one tap hides the remote's order of service, leaving the slides, Previous and Next and a clock on one screen of a tablet, and short messages from the operator show at the top. A speaker view can also show on a third screen.
 
 ## Prepare at home, run at church
 

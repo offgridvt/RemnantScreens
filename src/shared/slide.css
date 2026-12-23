@@ -10,6 +10,9 @@
 }
 
 .stage {
+  /* Phones and tablets mustn't enlarge the slide's words on their own. */
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
   position: absolute;
   top: 0;
   left: 0;

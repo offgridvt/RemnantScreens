@@ -113,8 +113,8 @@ function draw() {
       "p",
       { class: "hint" },
       info?.remoteOn
-        ? "Open the remote control on the speaker's phone or tablet (Settings → Remote control: scan its QR code, or enter the PIN) and tap Speaker view at the top. It hides the order of service and shows the slide, the next slide, Previous and Next, the clock and your messages."
-        : "Turn on the remote control (Settings → Remote control), then open it on the speaker's phone or tablet and tap Speaker view at the top. It hides the order of service and shows the slide, the next slide, Previous and Next, the clock and your messages.",
+        ? "Open the remote control on the speaker's phone or tablet (Settings → Remote control: scan its QR code, or enter the PIN) and tap Hide order of service at the top. The slide, the next slide, Previous and Next and the clock then fit a tablet on its side, and your messages show in red at the top."
+        : "Turn on the remote control (Settings → Remote control), then open it on the speaker's phone or tablet and tap Hide order of service at the top. The slide, the next slide, Previous and Next and the clock then fit a tablet on its side, and your messages show in red at the top.",
     ),
     h("h3", {}, "Speaker screen"),
     check("Show the speaker view on a third display", s.screenOn, (x, on) => (x.screenOn = on)),

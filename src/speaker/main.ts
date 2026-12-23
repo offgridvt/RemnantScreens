@@ -4,7 +4,7 @@
 //
 // It runs in the app's speaker window on a third display, where what is
 // live arrives as events from the app. On a phone or tablet the speaker
-// view is the remote control's speaker layout instead (src/remote).
+// view is the remote control with its order of service hidden (src/remote).
 
 import type { LiveView, ScreenShape, SpeakerView } from "../shared/api";
 import { plainText, Stage } from "../shared/render";

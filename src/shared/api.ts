@@ -424,7 +424,7 @@ export interface SpeakerSettings {
 export interface SpeakerInfo {
   settings: SpeakerSettings;
   showing: boolean;
-  /** The remote control is on, so its speaker layout can be used. */
+  /** The remote control is on, so its order of service can be hidden for the speaker. */
   remoteOn: boolean;
 }
 

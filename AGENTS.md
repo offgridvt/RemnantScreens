@@ -20,7 +20,7 @@ The full product spec is [docs/PLAN.md](docs/PLAN.md). Statements in the plan ar
 | `src/output/` | The sanctuary output page. It only draws what it is sent. |
 | `src/remote/` | The remote control page for a phone or tablet (`remote.html`). |
 | `src/words/` | The words-on-phones page (`words.html`), served by the remote's server. |
-| `src/speaker/` | The speaker view in a window on a third display (`speaker.html`); on a phone or tablet it is the remote's speaker layout. |
+| `src/speaker/` | The speaker view in a window on a third display (`speaker.html`); on a phone or tablet it is the remote with its order of service hidden. |
 | `src/shared/` | Code both pages use: typed command wrappers (`api.ts`) and the slide renderer (`render.ts`, `slide.css`). |
 | `content/kjv/` | The built-in KJV text (`kjv.tsv`), the red letter marks (`kjv-red.tsv`) and where they came from (`SOURCE.md`). |
 | `tools/kjv/` | The scripts that regenerate `kjv.tsv` and `kjv-red.tsv`. |

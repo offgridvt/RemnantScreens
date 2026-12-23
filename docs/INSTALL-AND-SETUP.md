@@ -266,7 +266,7 @@ Save the phone's page as a bookmark or to the home screen for next week. The add
 
 **Keep the address the same.** Most routers give a computer an address that can change now and then, without notice, and a bookmark or printed QR code then stops working. In the router's settings, give the church computer a fixed address: the setting is usually called *DHCP reservation*, *address reservation*, or a *fixed* or *static IP address*, and asks for the computer's name or its MAC address. Whoever looks after the church's network can do this once.
 
-**Speaker view** (0.10.0): tap **Speaker view** at the top of the remote for a layout for the person speaking. It hides the order of service and shows the slide on the screen, the next slide, Previous and Next, a clock and the operator's messages (see [section 22](#22-speaker-view)). Tap **Remote** to go back. The phone remembers which one it had. It still needs the PIN.
+**For the person speaking** (0.10.0): tap **Hide order of service** at the top of the remote. The slide on the screen, Previous and Next, the next slide and a clock then fit an iPad on its side with no scrolling (see [section 22](#22-speaker-view)). **Show order of service** brings it back, and the phone remembers which it had. It still needs the PIN. Messages from the operator show in red at the top either way.
 
 Keep the PIN within the team. **New PIN** makes a new one and signs out every phone. Phones that know the PIN can only move through the service; they can't change the library.
 
@@ -461,12 +461,12 @@ These are off until you turn them on. The first three are in the library, so eve
 
 The speaker view shows the person speaking the slide on the screen now, the next slide, a plain clock (no countdown) and a message that only they see. There are two ways to show it, and a church can use either or both:
 
-- **On a phone or tablet:** turn on the remote control ([section 12](#12-remote-control-from-a-phone-or-tablet)), open it on the speaker's phone or tablet with the PIN or QR code, and tap **Speaker view** at the top. It hides the order of service and adds the clock and the messages; Previous and Next still move the slides.
+- **On a phone or tablet:** turn on the remote control ([section 12](#12-remote-control-from-a-phone-or-tablet)), open it on the speaker's phone or tablet with the PIN or QR code, and tap **Hide order of service** at the top. The slide on the screen, the next slide, Previous and Next and the clock then fit the screen of a tablet on its side; the operator's messages show in red at the top, with the order of service shown or hidden.
 - **On a third display:** in **Settings → Speaker view**, tick **Show the speaker view on a third display**, then click **Use for speaker** next to the display in front of the speaker. It needs a display of its own: not the sanctuary display, and not the one the studio window is on. Like the sanctuary output, it comes back by itself when its display is plugged in again.
 
 Under **What it shows** in Settings → Speaker view: whether the next slide shows, and a 12-hour or 24-hour clock. These are kept on this computer.
 
-While the remote control or the third display is on, a box at the bottom of the Live column takes a message: type it and press Enter or **Send**, and it shows in large letters in the speaker view until you click **Clear**. Only the speaker sees it: not the sanctuary screen, the remote's own layout or words on phones.
+While the remote control or the third display is on, a box at the bottom of the Live column takes a message: type it and press Enter or **Send**, and it shows in large white letters on red at the top of the remote, and in the speaker view on a third display, until you click **Clear**. It doesn't show on the sanctuary screen or the words page.
 
 ## 23. A 16:10 or 4:3 screen
 
