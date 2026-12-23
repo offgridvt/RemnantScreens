@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/remnant-core", "src-tauri"]
 
 [workspace.package]
-version = "0.10.0-rc.1"
+version = "0.10.0-rc.2"
 edition = "2021"
 rust-version = "1.94"
 repository = "https://github.com/offgridvt/RemnantScreens"

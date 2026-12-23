@@ -470,6 +470,7 @@ Kept on each computer, not in the library, because each computer has different s
   "remote": { "on": true, "pin": "934973", "port": 8484 },
   "wordsOnPhones": false,
   "speaker": { "screenOn": false, "display": null, "tabletOn": false, "key": "", "showNext": true, "clock24h": false },
+  "lastVersion": "0.10.0",
   "studioSize": { "width": 1440, "height": 900 }
 }
 ```
@@ -481,6 +482,16 @@ Kept on each computer, not in the library, because each computer has different s
 `wordsOnPhones` (since 0.10.0) serves the words page to phones on the church's network, with no PIN, on the remote control's port (Settings → During the service). `speaker` (since 0.10.0) is Settings → Speaker view: `screenOn` shows the speaker view on a third display (`display`, saved like `sanctuaryDisplay`, never the sanctuary display), `tabletOn` serves it to a tablet on the remote control's port, signed in by `key` (made at random when the tablet is first turned on; New key makes another), `showNext` shows the next slide and `clock24h` a 24-hour clock. Both are kept on the computer, like the remote, so only the computer at church serves them.
 
 `sanctuaryDisplay` records the display's name, position and size in physical pixels. When the app starts, it looks for a connected display matching name, position and size; then name and size; then name; then position and size. The first unique match wins.
+
+`lastVersion` (since 0.10.0) is the newest app version that has used the library on this computer. When a later version starts (`0.10.0` is later than `0.10.0-rc.2`, which is later than `0.10.0-rc.1`), it saves a backup of the library before anything else and then writes its own version here.
+
+## Automatic backups (`library-backups/`, since 0.10.0)
+
+In the app's data folder (macOS: `~/Library/Application Support/org.remnantscreens.app/library-backups/`; Windows: `%APPDATA%\org.remnantscreens.app\library-backups\`; Linux: `~/.local/share/org.remnantscreens.app/library-backups/`). Each is a zip laid out like a manual backup (one `RemnantScreens Library` folder), named `RemnantScreens Library before <version> (<YYYY-MM-DD>).zip`, holding every library file except hidden files, open markers, files still in the cloud, and pictures, videos, sounds, PDFs and fonts. The newest three are kept; other files in the folder are left alone.
+
+## After a surprise close (`running.json`, since 0.10.0)
+
+Beside `computer-settings.json`, while the app runs: `{"schedule": "2026-12-26.rsched", "item": {"kind": "hymn", "number": 73}, "entry": "b8d4fa6bb882f517", "slide": 1}`, or `"pack": "<path of the pack file>"` in place of `schedule`. `item`, `entry` and `slide` are what is on the sanctuary screen (left out for the default slide and during rehearsal mode). It is written on its own thread when something changes and deleted when the app quits normally. If it is there when the app starts, the app opens the schedule again (a pack is only named in the status bar), the studio picks `item` at `slide`, and the file is deleted at once, so a problem in it can't stop every start.
 
 ## Bible usage reports (`bible-usage.json`, since 0.10.0)
 

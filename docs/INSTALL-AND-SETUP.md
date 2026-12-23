@@ -374,7 +374,7 @@ A little after RemnantScreens opens, it checks whether a newer version is out. I
 - **Mac:** download the new `.dmg`, drag RemnantScreens to Applications and choose **Replace**. Then allow it once with **Open Anyway**, as in step 3.
 - **Windows:** download and run the new `-setup.exe`. Click **More info → Run anyway** if Windows asks.
 
-The library and settings stay as they are.
+The library and settings stay as they are. Even so, the first time the new version opens the library on a computer, it saves a backup of it first, by itself: the settings, schedules, hymns, songs and slides, without pictures, videos and fonts, which an update never changes. The last three are kept on that computer (Mac: `~/Library/Application Support/org.remnantscreens.app/library-backups`; Windows: `%APPDATA%\org.remnantscreens.app\library-backups`). **Settings → Library → Show backups folder** opens the folder. To bring one back, see [SOP 8 of the volunteer guide](VOLUNTEER-GUIDE.md#bring-a-backup-back); because it has no pictures or videos, copy back only the files you need, or ask on GitHub Discussions first.
 
 ## 19. Checklist
 

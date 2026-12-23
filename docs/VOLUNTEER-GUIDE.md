@@ -501,6 +501,8 @@ If the status bar names files that couldn't be read, they are probably still in 
 
 Keep two or three recent backups, and delete older ones.
 
+**Automatic backups.** When a new version of RemnantScreens first opens the library on a computer, it saves a backup by itself, before anything else. It holds the settings, schedules, hymns, songs and slides, but not the pictures, videos and fonts (an update never changes those), so it doesn't replace your own backups. The last three are kept on that computer: **Settings → Library → Show backups folder** opens them.
+
 ### Bring a backup back
 
 Do this only if the library is lost or damaged, or to set up a computer from a backup.
@@ -636,6 +638,7 @@ When the church reports its song use to CCLI:
 | Go live doesn't change the sanctuary screen | Rehearsal mode may be on (a bar across the top says so). Click **Stop rehearsal**. |
 | The words are too small or the wrong color | **Settings → Slide template formats → Slide styles**, then the kind of slide, then **Text formatting** (after the service). |
 | RemnantScreens stops responding | Quit it and open it again. The library, the schedule and the sanctuary screen are remembered. Turn the output on again. |
+| RemnantScreens closed by itself, or the computer restarted, during the service | Open it again. The sanctuary screen shows the default slide, the schedule opens again, and what was on the screen is picked, with a message in the status bar. Press **Enter** or click **Go live** to show it again. |
 | A message says *Close the pack first* | A pack is open. Click **Close pack** at the top of the Order of service panel to go back to the library's schedules. |
 | A pack won't open and says it needs a newer version | It was made with a newer RemnantScreens. Update this computer (see [Installing and setting up](INSTALL-AND-SETUP.md#18-updating-to-a-new-version)). |
 | A freeform or announcement page says *The picture … is missing* | The picture was deleted from the Media tab or the library. Click **Choose another…** on the page and pick a picture from the Media tab or the computer. |

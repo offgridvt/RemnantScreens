@@ -18,10 +18,14 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 - **Speaker view** (off until turned on in the new **Settings → Speaker view** page). The slide on the screen, the next slide and a clock, on a third screen, on a tablet (a web page like the remote, signed in by its QR code), or both. A box under Live and Next sends the speaker a short message that only the speaker sees. There is no countdown.
 - **16:10 and 4:3 screens.** **Settings → Sanctuary screen** has a screen shape: 16:9 (as before), 16:10 or 4:3. Slides fill the screen with no black bars; words are fitted to the narrower screen, and freeform pages, templates and the default slide's layout move in proportion. Nothing in an existing library changes, and it still shows as before on a 16:9 screen.
 
+- **A backup before an update.** The first time a new version opens the library on a computer, it saves a backup first, without pictures, videos and fonts (an update never changes them), keeping the last three on that computer. **Settings → Library → Show backups folder** opens them. Nothing is asked of the operator.
+- **Picking up after a surprise close.** If RemnantScreens closes without quitting (a crash, a force quit or a power cut), the next start opens the same schedule again and picks what was on the sanctuary screen, slide and all, for the operator to send again with Enter or Go live. The sanctuary screen shows the default slide meanwhile, as always.
+
 ### Changed
 
 - **Undo no longer says how many changes it keeps.** Settings → Slide template formats no longer says "Puts back the last 5 changes on this page", and the guides don't give a number.
 - **The Bible slides' footer names the version**, such as *Psalm 23 (KJV)*.
+- **Two engine functions only the tests use** (`song_slides` and `Bible::total_verses`) are now built for the tests only, the last of the unused code a December review found. Nothing changes in the app.
 - Newer versions of the libraries and build tools the app is made with (the Rust libraries for zip files, the remote control's QR code and PIN; Vite 8 and TypeScript 7 for the web UI; the GitHub build actions). Nothing should look or work differently.
 
 ## 0.9.0 - 2026-12-20
