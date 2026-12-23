@@ -1896,10 +1896,14 @@ textarea {
   flex-wrap: nowrap;
   align-items: stretch;
 }
+/* The search box takes all the width the version box (when there is
+   one) and Look up leave. */
 .bible-search .search {
-  flex: 1 1 14em;
+  flex: 1 1 auto;
   min-width: 8em;
-  max-width: 26em;
+}
+.bible-search .btn {
+  flex: 0 0 auto;
 }
 .bible-version {
   flex: 0 0 auto;
