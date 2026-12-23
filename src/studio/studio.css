@@ -1950,6 +1950,10 @@ textarea {
   display: flex;
   justify-content: flex-end;
 }
+/* With Keep a service log off, there is no Note button. */
+.note-area[hidden] {
+  display: none;
+}
 /* The note box floats above the button and covers nothing else. */
 .note-pop {
   position: absolute;
