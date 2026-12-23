@@ -202,7 +202,9 @@ If the church turned on rehearsal mode (in **Settings → During the service**),
    _A YouTube video just put live: the Live preview shows a box, and the controls are under it. The slider and the time show once the video is playing._
 
 7. **Notes:** if the church keeps a service log (**Settings → Service log**), each part that goes live is written down with the time. To note something about the slide that is live, such as *verse 3 came up late*, click **Note** at the bottom of the Live and Next column, or press **N**. A small box opens; type the note and press Enter. Esc closes it without saving. The service keeps running while it is open.
-8. **Speaker view:** if the speaker uses the remote's **Speaker view** on a phone or tablet, or the church shows a speaker view on a third screen, a box under the Live and Next column sends the speaker a short message, such as *5 minutes*. Type it and press Enter or **Send**; only the speaker sees it. **Clear** takes it away.
+8. **Message for the speaker:** while the remote control is on (or the church shows a speaker view on a third screen), a box under the Live and Next column sends the speaker a short message, such as *5 minutes*. Type it and press Enter or **Send**: it shows in white on red at the top of the remote, and under the box the app says what the speaker sees. It never goes on the sanctuary screen. **Clear** takes it away.
+
+   ![The Live and Next column with a message for the speaker typed in the box at the bottom, Send and Clear beside it, and the Note button under it](images/volunteer-guide/sop3-speaker-message.png)
 
 Stay calm if something goes wrong: press **D** and the screen shows the default slide while you sort it out.
 
@@ -295,7 +297,7 @@ Only add songs the church has the right to show (for example under its CCLI lice
 
 In the Order of service, a Bible part shows its version. Click the part and the Bible tab opens with the box set to that version; pick another version in the box to change that part, and its slides are fetched again. A passage needs the internet the first time it is looked up in a version. After that it is kept in the library and updated by itself, so the service doesn't need the internet. If a passage can't be fetched, its slides show the King James Version and the status bar says why.
 
-   ![The Bible tab with John 3:16-18 looked up: the book list, chapter 3 and verses 16 to 18 marked, and the passage below](images/volunteer-guide/sop5-bible-lookup.png)
+   ![The Bible tab with John 3:16 looked up in the NKJV: the version box beside the search, the book list, chapter 3 and verse 16 marked, and the passage below](images/volunteer-guide/sop5-bible-lookup.png)
 
    _John 3:16-18 looked up. The book, chapter and verses are marked in the lists above the passage._
 
@@ -481,7 +483,7 @@ The library holds everything: hymns, songs, schedules, templates, pictures, vide
 
 1. Click **Settings → Library**, and **Back up library…** under **Back up**.
 
-   ![Settings, Library, with the Library folder and Back up sections and the Back up library button](images/volunteer-guide/sop8-backup.png)
+   ![Settings, Library, with the Back up section and its Back up library button, and Before an update with the newest automatic backup and Show backups folder](images/volunteer-guide/sop8-backup.png)
 
    _**Back up library…** in **Settings → Library**. The library folder's location is hidden in this picture._
 2. Choose where to save it: a USB drive, or a folder that is **not** inside the library folder. The file name already has today's date.

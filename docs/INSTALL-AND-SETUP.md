@@ -440,6 +440,8 @@ The King James Version is built into RemnantScreens and needs nothing. To show o
 4. Choose the **Default version**. The Bible tab starts on it each time the app opens, and Auto fill uses it for the Scripture reading. **KJV** keeps the built-in King James Version as the default.
 5. Click the **Bible** tab. A box to the right of the search shows the version. Look up a passage in each version you ticked and check it.
 
+![Settings, Bible, with a key saved (its ending hidden here), Save and test, Test and Remove key, and the NASB 1995, NIV and NKJV ticked under Versions in the Bible tab](images/install-guide/settings-bible.png)
+
 Each slide shows the version after the reference, such as *John 3:16 (NKJV)*. A version from API.Bible also carries its publisher's copyright line, on the first slide, the last slide or every slide, as **Settings → Slide template formats → Bible passages** says. Unlike a song's credit line, it can't be hidden on one part: the publisher asks for it on its text.
 
 **Without internet.** A passage is saved in the library when it is looked up, and the app fetches the passages in an open schedule by itself when the computer is online, so they show with no internet during the service. API.Bible asks that saved text be fetched again at least every 30 days; the app does that by itself whenever the computer is online. If a passage's saved text is more than 30 days old and can't be fetched again (no internet), or was never saved on this computer, the slides show the KJV instead and the studio window says so. Open the schedule on an online computer during the week, or run the [Sabbath morning check](#21-sabbath-morning-check-rehearsal-mode-service-log-and-words-on-phones), to be sure.
@@ -456,6 +458,12 @@ These are off until you turn them on. The first three are in the library, so eve
 - **Rehearsal mode** (Settings → During the service): a **Rehearsal** button at the far left of the toolbar. While it is on, a bar across the top says so, and Go live, Next and Previous show only in the studio window; the sanctuary screen keeps what it shows, and nothing goes in the service log. **Stop rehearsal** puts the default slide on the sanctuary screen. The app always opens with rehearsal mode off.
 - **Service log** (Settings → Service log): each time something goes live (except the default slide) the log notes the time and what it was. The **Note** button at the bottom of Live and Next (or the **N** key) opens a small box to note something about the slide that is live, such as *Verse 3 words were late*; press Enter to save it. With the service log off, the Note button isn't there and N does nothing. The log is kept in the library, one day each, so it can be read on another computer later in the week: choose the day under Settings → Service log, or **Save as text…**.
 - **Words on phones** (Settings → During the service): the words of the slide on the sanctuary screen, in large print, on any phone on the church's Wi-Fi, with no PIN. Tick it, then share the address, **Show QR code**, or **Save QR code picture…** to put the code on a slide, in the bulletin or on the pews. The code holds no PIN. The page only shows words; it can't change anything. It uses the remote control's port ([section 12](#12-remote-control-from-a-phone-or-tablet)), whether or not the remote is on, and the same network advice applies.
+
+![Settings, During the service, with Sabbath morning check, Rehearsal mode and Words on phones ticked, and the words page's address with Show QR code and Save QR code picture](images/install-guide/settings-during-service.png)
+
+![Settings, Service log, with Keep a service log ticked and today's log: the time and what went live, such as 2 Kings 20:19 in four versions and hymn 6](images/install-guide/settings-service-log.png)
+
+![The words page on a phone: hymn 313 Just as I Am with its first verse in large print, and A− and A+ at the top](images/install-guide/words-on-phone.png)
 
 ## 22. Speaker view
 
