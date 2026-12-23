@@ -31,7 +31,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts talk to each 
 
 ## Setup, build, run and test
 
-You need Rust (stable, 1.94 or newer; `rustup update` gets it) and Node.js 20 or newer. CI always uses the newest stable Rust, whose clippy can add new lints, so run `rustup update` before clippy to see what CI will see.
+You need Rust (stable, 1.94 or newer; `rustup update` gets it) and Node.js 20.19 or newer (Vite 8 needs it; CI uses Node 22). CI always uses the newest stable Rust, whose clippy can add new lints, so run `rustup update` before clippy to see what CI will see.
 
 - **macOS:** install the Xcode command line tools (`xcode-select --install`).
 - **Windows:** install the Visual Studio C++ build tools and WebView2 (already present on Windows 10/11).

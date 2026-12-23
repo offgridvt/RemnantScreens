@@ -8,6 +8,8 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+- Newer versions of the libraries and build tools the app is made with (the Rust libraries for zip files, the remote control's QR code and PIN; Vite 8 and TypeScript 7 for the web UI; the GitHub build actions). Nothing should look or work differently.
+
 ## 0.9.0 - 2026-12-20
 
 Undo in the slide editors, and the first release under the GNU GPL v3. It also brings the changes made as 0.8.1 and 0.8.2, which weren't released on their own: licenses and credits in the app, a simpler YouTube Live preview and steadier YouTube controls, and fewer file reads when moving through the service.

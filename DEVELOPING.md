@@ -6,7 +6,7 @@ RemnantScreens is a Tauri 2 app: the engine is a Rust crate (`crates/remnant-cor
 
 ## Build from source
 
-You need Rust (stable) and Node.js 20 or newer, plus the platform tools listed in [AGENTS.md](AGENTS.md#setup-build-run-and-test).
+You need Rust (stable) and Node.js 20.19 or newer, plus the platform tools listed in [AGENTS.md](AGENTS.md#setup-build-run-and-test).
 
 ```sh
 npm ci
