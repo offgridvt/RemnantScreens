@@ -29,7 +29,9 @@ const larger = el("button", "size", "A+");
 smaller.setAttribute("aria-label", "Smaller words");
 larger.setAttribute("aria-label", "Larger words");
 const bar = el("header", "bar");
-bar.append(title, smaller, larger);
+// The reference sits with the words, so it grows with A+ and A− and has
+// their color (0.10.0); the bar keeps only the size buttons.
+bar.append(el("span", "spacer"), smaller, larger);
 app.append(bar, words, status);
 
 let size = Number(localStorage.getItem(SIZE_STORE) ?? "") || 30;
@@ -52,7 +54,7 @@ function draw(s: WordsState) {
     words.replaceChildren(el("p", "empty", "No words on the screen right now."));
     return;
   }
-  words.replaceChildren(...s.lines.map((line) => el("p", "line", line || " ")));
+  words.replaceChildren(...(s.title ? [title] : []), ...s.lines.map((line) => el("p", "line", line || "\u00a0")));
   window.scrollTo({ top: 0 });
 }
 

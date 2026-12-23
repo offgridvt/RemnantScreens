@@ -106,7 +106,7 @@ pub fn build_presentation(
     } = item
     {
         if let Ok(shown) = crate::bible::passage_for(src, reference, Some(bible), false) {
-            presentation.set_credit(shown.copyright, look.bible_credit_placement);
+            presentation.set_bible_credit(shown.copyright, look.bible_credit_placement);
         }
     }
     Ok(presentation)

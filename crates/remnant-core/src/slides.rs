@@ -117,6 +117,27 @@ impl Presentation {
             }
         }
     }
+
+    /// A Bible version's copyright line on the first, the last or every
+    /// slide (0.10.0); never left off.
+    pub fn set_bible_credit(
+        &mut self,
+        credit: Option<String>,
+        placement: crate::look::BibleCreditPlacement,
+    ) {
+        use crate::look::BibleCreditPlacement as P;
+        let last = self.slides.len().saturating_sub(1);
+        for (i, slide) in self.slides.iter_mut().enumerate() {
+            if let OutputContent::Text { credit: c, .. } = &mut slide.content {
+                let here = match placement {
+                    P::First => i == 0,
+                    P::Last => i == last,
+                    P::Every => true,
+                };
+                *c = if here { credit.clone() } else { None };
+            }
+        }
+    }
 }
 
 /// The default slide in the standard layout. `logo` and `font` are full

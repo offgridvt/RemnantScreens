@@ -786,7 +786,7 @@ export interface Look {
   /** The special music slide's format (0.8.0), laid out the same way. */
   specialMusicLook: SermonLook;
   /** Where a Bible version's copyright line goes (0.10.0). */
-  bibleCreditPlacement?: CreditPlacement;
+  bibleCreditPlacement?: BibleCreditPlacement;
   /** The screen's shape (0.10.0); missing is 16:9. */
   screenShape?: ScreenShape;
 }
@@ -802,6 +802,8 @@ export interface SongImport {
   failed: { file: string; problem: string }[];
 }
 
+/** Where a Bible version's copyright line goes; it can't be turned off (0.10.0). */
+export type BibleCreditPlacement = "first" | "last" | "every";
 export type CreditPlacement = "first" | "last" | "off";
 
 /** One song in the CCLI usage report. */

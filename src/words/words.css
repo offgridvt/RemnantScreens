@@ -31,11 +31,16 @@ body {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
-.title {
+.spacer {
   flex: 1;
-  margin: 0;
-  color: var(--muted);
-  font-size: 15px;
+}
+/* The reference: in the words' color, a little smaller than the words,
+   so it grows and shrinks with A+ and A−. */
+.title {
+  margin: 0 0 0.5em;
+  color: var(--text);
+  font-size: 0.75em;
+  font-weight: 700;
 }
 .size {
   font: inherit;

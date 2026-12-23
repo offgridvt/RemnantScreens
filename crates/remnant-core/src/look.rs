@@ -367,6 +367,30 @@ pub enum CreditPlacement {
     Off,
 }
 
+/// Which slides of a passage from API.Bible carry the version's copyright
+/// line (0.10.0). Unlike a song's credit it can't be turned off: the
+/// publishers ask for it. Read from text, so a value an earlier test build
+/// wrote ("off") reads as the first slide.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", from = "String")]
+pub enum BibleCreditPlacement {
+    #[default]
+    First,
+    Last,
+    /// On every slide of the passage.
+    Every,
+}
+
+impl From<String> for BibleCreditPlacement {
+    fn from(value: String) -> Self {
+        match value.as_str() {
+            "last" => BibleCreditPlacement::Last,
+            "every" => BibleCreditPlacement::Every,
+            _ => BibleCreditPlacement::First,
+        }
+    }
+}
+
 /// The shape of the church's screens (0.10.0). Slides are drawn on a stage
 /// 1080 px high and as wide as the shape needs; text sizes stay in stage
 /// pixels, so 30 pt is still 40 px. Pages and templates are laid out on the
@@ -696,7 +720,7 @@ pub struct Look {
     pub special_music_look: SermonLook,
     /// Where a Bible version's copyright line goes (0.10.0). The built-in
     /// KJV needs none.
-    pub bible_credit_placement: CreditPlacement,
+    pub bible_credit_placement: BibleCreditPlacement,
     /// The shape of the church's screens (0.10.0); 16:9 unless changed.
     #[serde(skip_serializing_if = "ScreenShape::is_wide")]
     pub screen_shape: ScreenShape,
@@ -719,7 +743,7 @@ impl Default for Look {
             sermon_look: SermonLook::default(),
             offering_look: SermonLook::default(),
             special_music_look: SermonLook::default(),
-            bible_credit_placement: CreditPlacement::default(),
+            bible_credit_placement: BibleCreditPlacement::default(),
             screen_shape: ScreenShape::default(),
         }
     }
@@ -947,6 +971,17 @@ pub fn is_font(path: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bible_credit_placement_is_never_off() {
+        let read = |json: &str| serde_json::from_str::<BibleCreditPlacement>(json).unwrap();
+        assert_eq!(read("\"first\""), BibleCreditPlacement::First);
+        assert_eq!(read("\"last\""), BibleCreditPlacement::Last);
+        assert_eq!(read("\"every\""), BibleCreditPlacement::Every);
+        // A test build could write "off"; it reads as the first slide.
+        assert_eq!(read("\"off\""), BibleCreditPlacement::First);
+        assert_eq!(serde_json::to_string(&BibleCreditPlacement::Every).unwrap(), "\"every\"");
+    }
+
     use super::*;
 
     #[test]
