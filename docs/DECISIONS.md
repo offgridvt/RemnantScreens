@@ -422,3 +422,12 @@ Choices made while building: Undo keeps whole copies of how things were before e
 - **Picking up after a surprise close.** What is open and live is written to a small file on the computer after each change (on its own thread) and deleted on a normal quit, so its presence at start means the app didn't quit. The schedule opens again and what was on the screen is picked, not sent: the sanctuary screen keeps the default slide until the operator presses Enter or Go live, so nothing appears on the screen that no one sent (core rule 2). The file is deleted as soon as it is read, so a schedule that makes the app close can't do it at every start. A pack isn't opened again by itself (its unpacked copy is cleared at start, and its changes since the last save are gone); the status bar names it. During rehearsal mode nothing is noted as live.
 - **The review's cleanups.** 0.8.2 did nearly all of them (the YouTube changes, files kept in memory for Next, one thread for a window resize, the remote's server waiting without waking, one shared drag and resize helper, and most of the unused code). The last two functions only tests used are now built for the tests only.
 
+## 2026-12-25: Fixes from a code review, pinned actions and the README's About section
+
+**Who:** the maintainer asked for one pull request with fixes from a code review, and chose to pin the workflows' actions and to keep the README's About section as it is.
+
+- **Plain file names before a path is built.** Making a schedule from a template and renaming a schedule now check the file name with the engine's own checks (`schedule::template_path`, `schedule::schedule_path`) before anything is read, like opening a schedule already did.
+- **A cap on what a pack unpacks.** 50,000 files and 16 GiB in all. A service's pack holds a few hundred files at most, and 16 GiB leaves room for several long videos while stopping a zip that would unpack to far more than any disk holds. The bytes are counted as they are written, not taken from what the zip says, and a refused pack's folder is removed.
+- **Actions pinned to commits.** GitHub's security guide advises pinning third-party actions to a full commit SHA, since a version tag can be moved to other code. Each pin keeps its version in a comment and Dependabot keeps them current.
+- **The README's About section** gives the maintainer's first name and the first church's denomination and region (no town, surname or contact details). The maintainer chose to keep it, so AGENTS.md rules 9 and 10 name it as the one exception.
+

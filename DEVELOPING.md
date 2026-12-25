@@ -55,6 +55,7 @@ Before a Dependabot pull request can merge:
 - **Remake the license notices.** Any change to `Cargo.lock` or the web libraries makes CI's notices check fail until `THIRD-PARTY-NOTICES.txt` is remade with [tools/licenses](tools/licenses/README.md) and pushed to the same branch.
 - **Keep Tauri's two halves together.** The `tauri` Rust crates and the `@tauri-apps` npm packages must be on the same major and minor version, or the app won't build. They come in different pull requests (Rust and web UI), so when Tauri moves, put both updates in one pull request and merge them together.
 - **Expect a Mac build.** A pull request that changes the libraries or a workflow builds the Mac app like any other, on the project's own Mac when it is running.
+- **Actions are pinned to commits.** Each `uses:` line in `.github/workflows/` names a full commit SHA with its version in a comment (`actions/checkout@<sha> # v7.0.1`). Dependabot updates the SHA and the comment together. When adding an action by hand, pin it the same way. `dtolnay/rust-toolchain` is pinned to a commit of its `stable` branch, which has no version tags, so Dependabot can't move it; update it by hand now and then with `git ls-remote https://github.com/dtolnay/rust-toolchain refs/heads/stable`.
 - **Big version jumps** (a new major version of Tauri, Vite or pdf.js, say) can need code changes. If one stops the monthly pull request from building, take it out into a change of its own.
 
 Updates ship with the next release, like any other change; Dependabot pull requests don't change the version number.

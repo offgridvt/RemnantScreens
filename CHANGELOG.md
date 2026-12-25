@@ -8,6 +8,17 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+### Fixed
+
+- A new schedule is made only from a plain template file name inside the library's Templates folder, and renaming a schedule checks its file name before anything is read, so a name with a folder in it (such as `../x`) can't reach a file outside the library.
+- Opening a pack stops, and removes what it unpacked, if the pack would unpack more than 50,000 files or 16 GiB in all, so a damaged or crafted pack can't fill the disk. Real service packs, videos included, are far smaller.
+- The message for a wrong look-up address in Settings now says it may start with https:// or http://, as the app has always allowed.
+
+### Changed
+
+- The workflows' actions are pinned to exact commits (with their version beside each), so a moved version tag can't change what runs in CI or a release. Dependabot keeps the pins up to date.
+- Docs: the known issues no longer say media can't be deleted in the app (it can, since 0.3.0); only songs can't yet. AGENTS.md names the README's About section as the one place with the maintainer's first name and the first church's denomination and region. Neutral wording in the CI workflow's comments.
+
 ## 0.10.0 - 2026-12-23
 
 ### Added
