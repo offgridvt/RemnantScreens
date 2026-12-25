@@ -368,8 +368,9 @@ pub fn clear_item(schedule: &mut Schedule, item: &ItemRef) -> bool {
 }
 
 /// Checks that `file` is a plain template file name (no folders, not
-/// hidden) and returns its full path inside `dir`.
-fn template_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
+/// hidden) and returns its full path inside `dir`. Use it before joining a
+/// name that came from the web UI onto the templates folder.
+pub fn template_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
     let plain = !file.contains(['/', '\\'])
         && !file.starts_with('.')
         && Path::new(file)
@@ -485,7 +486,7 @@ pub fn rename_schedule(
 
 /// Checks that `file` is a plain schedule file name (no folders, not
 /// hidden) and returns its full path inside `dir`.
-fn schedule_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
+pub fn schedule_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
     let plain = !file.contains(['/', '\\'])
         && !file.starts_with('.')
         && Path::new(file)
@@ -882,6 +883,47 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[test]
+    fn plain_name_checks_refuse_paths_outside_the_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let inner = tmp.path().join("Templates");
+        fs::create_dir(&inner).unwrap();
+        // Files that do exist one folder up must still be refused.
+        fs::write(tmp.path().join("x"), "{}").unwrap();
+        fs::write(tmp.path().join("x.rstemplate"), "{}").unwrap();
+        fs::write(tmp.path().join("x.rsched"), "{}").unwrap();
+        for bad in [
+            "../x",
+            "../x.rstemplate",
+            "..\\x.rstemplate",
+            "/etc/x.rstemplate",
+            ".x.rstemplate",
+            "x.rsched",
+        ] {
+            assert!(
+                matches!(
+                    template_path(&inner, bad),
+                    Err(ScheduleError::NotATemplateFile(_))
+                ),
+                "{bad}"
+            );
+        }
+        for bad in ["../x", "../x.rsched", "..\\x.rsched", "x.rstemplate"] {
+            assert!(
+                matches!(
+                    schedule_path(&inner, bad),
+                    Err(ScheduleError::NotAScheduleFile(_))
+                ),
+                "{bad}"
+            );
+        }
+        fs::write(inner.join("Sabbath.rstemplate"), "{}").unwrap();
+        assert_eq!(
+            template_path(&inner, "Sabbath.rstemplate").unwrap(),
+            inner.join("Sabbath.rstemplate")
+        );
     }
 
     #[test]

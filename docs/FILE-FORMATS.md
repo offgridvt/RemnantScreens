@@ -455,7 +455,7 @@ bible/<version>/<passage>.json passages from API.Bible that the schedule uses (s
 - The backgrounds, logo and fonts that the look and the schedule's slides use go in too. A guest-slide folder goes in page by page. Pictures, videos and sounds are stored as they are; other files are compressed.
 - No computer settings, passwords, PINs, the remote's settings, the API.Bible key, the service log or the CCLI usage log go in. A YouTube item is only its link.
 - Files a schedule uses but the library doesn't have are left out and named in the status bar.
-- On opening, only plain relative paths are unpacked (no `..`, no absolute paths); anything else is skipped. The pack is unpacked into `open-packs/` in the app's local data folder and run from there. Save writes the pack file again from that folder (through `name.rspack.part`, renamed when complete); Save as writes a new one.
+- On opening, only plain relative paths are unpacked (no `..`, no absolute paths); anything else is skipped. Since the version after 0.10.0, a pack that would unpack more than 50,000 files or 16 GiB in all is refused, and what was unpacked is removed. The pack is unpacked into `open-packs/` in the app's local data folder and run from there. Save writes the pack file again from that folder (through `name.rspack.part`, renamed when complete); Save as writes a new one.
 
 ## Computer settings (`computer-settings.json`)
 

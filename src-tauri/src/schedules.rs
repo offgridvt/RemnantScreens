@@ -214,8 +214,11 @@ pub async fn new_schedule(
     let library = library(&inner)?;
     let mut schedule = match &template {
         Some(file) => {
-            let t =
-                Schedule::load(&library.templates_dir().join(file)).map_err(|e| e.to_string())?;
+            // Only a plain template file name inside the templates folder,
+            // never a path elsewhere.
+            let path =
+                sched::template_path(&library.templates_dir(), file).map_err(|e| e.to_string())?;
+            let t = Schedule::load(&path).map_err(|e| e.to_string())?;
             Schedule::from_template(&t, file, &date)
         }
         None => Schedule::new("Sabbath", date.as_str()),
@@ -434,7 +437,10 @@ pub async fn rename_schedule(
 ) -> Result<ScheduleSummary, String> {
     let mut inner = state.lock();
     let dir = library(&inner)?.schedules_dir();
-    if let Some(other) = sync::other_computer(&inner, &dir.join(&file)) {
+    // Only a plain schedule file name inside the schedules folder, checked
+    // before anything is read from the path.
+    let path = sched::schedule_path(&dir, &file).map_err(|e| e.to_string())?;
+    if let Some(other) = sync::other_computer(&inner, &path) {
         return Err(format!(
             "This schedule is open on {} (since {}). Close it there first, then rename it.",
             other.computer_name, other.opened_at
