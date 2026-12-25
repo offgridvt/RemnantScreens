@@ -73,7 +73,7 @@ pub struct ChurchSettings {
 /// or `http://`, name a site, and hold no spaces. Gives it trimmed.
 pub fn check_web_address(address: &str) -> Result<String, String> {
     const PROBLEM: &str =
-        "The look-up address must be a web address that starts with https://, with no spaces.";
+        "The look-up address must be a web address that starts with https:// or http://, with no spaces.";
     let address = address.trim();
     let lower = address.to_ascii_lowercase();
     let rest = lower

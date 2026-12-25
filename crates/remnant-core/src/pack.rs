@@ -286,10 +286,42 @@ fn safe_relative(path: &str) -> bool {
     !path.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
+/// The most files one pack may unpack. A service's pack holds far fewer;
+/// the cap only stops a crafted zip.
+pub const MAX_PACK_FILES: usize = 50_000;
+/// The most bytes one pack may unpack, all files together (16 GiB). Room
+/// for a service with long videos, while a crafted zip that would unpack
+/// to far more can't fill the disk.
+pub const MAX_PACK_BYTES: u64 = 16 * 1024 * 1024 * 1024;
+
+/// How much one pack may unpack (see [`MAX_PACK_FILES`] and
+/// [`MAX_PACK_BYTES`]).
+#[derive(Debug, Clone, Copy)]
+struct UnpackLimits {
+    files: usize,
+    bytes: u64,
+}
+
+const TOO_BIG: &str =
+    "This pack is too big to open: it would unpack more files or data than any service needs.";
+
 /// Unpacks the pack at `pack` into `dest`, which is emptied first, and
 /// returns what `pack.json` says. Only plain files at plain paths inside
-/// `dest` are unpacked; anything else in the zip is left out.
+/// `dest` are unpacked; anything else in the zip is left out. A pack that
+/// would unpack more than [`MAX_PACK_FILES`] files or [`MAX_PACK_BYTES`]
+/// bytes is refused, and what was unpacked is removed.
 pub fn open_pack(pack: &Path, dest: &Path) -> Result<PackInfo, String> {
+    open_pack_within(
+        pack,
+        dest,
+        UnpackLimits {
+            files: MAX_PACK_FILES,
+            bytes: MAX_PACK_BYTES,
+        },
+    )
+}
+
+fn open_pack_within(pack: &Path, dest: &Path, limits: UnpackLimits) -> Result<PackInfo, String> {
     let not_a_pack = || "That file is not a RemnantScreens pack.".to_string();
     let file = File::open(pack).map_err(|e| format!("Couldn't open the pack: {e}"))?;
     let mut zip = ZipArchive::new(file).map_err(|_| not_a_pack())?;
@@ -315,8 +347,32 @@ pub fn open_pack(pack: &Path, dest: &Path) -> Result<PackInfo, String> {
         fs::remove_dir_all(dest).map_err(|e| format!("Couldn't clear the pack folder: {e}"))?;
     }
     fs::create_dir_all(dest).map_err(|e| format!("Couldn't make the pack folder: {e}"))?;
+    if let Err(e) = unpack_files(&mut zip, dest, limits) {
+        // Don't leave a half-unpacked (or overfull) folder behind.
+        let _ = fs::remove_dir_all(dest);
+        return Err(e);
+    }
+    if !dest.join(LIBRARY_FILE).is_file() || !dest.join("schedules").join(&info.schedule).is_file()
+    {
+        return Err(not_a_pack());
+    }
+    Ok(info)
+}
+
+/// Unpacks the plain files of `zip` into `dest`, within `limits`. The
+/// bytes are counted as they are written, so a zip whose entries claim to
+/// be smaller than they are is still stopped.
+fn unpack_files(
+    zip: &mut ZipArchive<File>,
+    dest: &Path,
+    limits: UnpackLimits,
+) -> Result<(), String> {
+    let not_a_pack = || "That file is not a RemnantScreens pack.".to_string();
+    let unpack_error = |e: io::Error| format!("Couldn't unpack the pack: {e}");
+    let mut files = 0usize;
+    let mut bytes = 0u64;
     for i in 0..zip.len() {
-        let mut entry = zip.by_index(i).map_err(|_| not_a_pack())?;
+        let entry = zip.by_index(i).map_err(|_| not_a_pack())?;
         if !entry.is_file() || entry.name().is_ok_and(|n| n == PACK_INFO) {
             continue;
         }
@@ -326,19 +382,24 @@ pub fn open_pack(pack: &Path, dest: &Path) -> Result<PackInfo, String> {
         if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
             continue;
         }
+        files += 1;
+        let room = limits.bytes - bytes;
+        if files > limits.files || entry.size() > room {
+            return Err(TOO_BIG.into());
+        }
         let out: PathBuf = dest.join(&rel);
         if let Some(dir) = out.parent() {
-            fs::create_dir_all(dir).map_err(|e| format!("Couldn't unpack the pack: {e}"))?;
+            fs::create_dir_all(dir).map_err(unpack_error)?;
         }
-        let mut target =
-            File::create(&out).map_err(|e| format!("Couldn't unpack the pack: {e}"))?;
-        io::copy(&mut entry, &mut target).map_err(|e| format!("Couldn't unpack the pack: {e}"))?;
+        let mut target = File::create(&out).map_err(unpack_error)?;
+        // One byte past the room left shows the entry is bigger than it said.
+        let written = io::copy(&mut entry.take(room + 1), &mut target).map_err(unpack_error)?;
+        if written > room {
+            return Err(TOO_BIG.into());
+        }
+        bytes += written;
     }
-    if !dest.join(LIBRARY_FILE).is_file() || !dest.join("schedules").join(&info.schedule).is_file()
-    {
-        return Err(not_a_pack());
-    }
-    Ok(info)
+    Ok(())
 }
 
 /// Copies the file at `rel` from the library folder `from` into the pack
@@ -633,6 +694,63 @@ mod tests {
         open_pack(&pack, &work).unwrap();
         assert!(!tmp.path().join("escape.txt").exists());
         assert!(work.join("schedules/s.rsched").is_file());
+    }
+
+    /// A pack zip with a valid `pack.json`, the files a pack needs, and
+    /// `extra` more files of `size` bytes each.
+    fn crafted_pack(path: &Path, extra: usize, size: usize) {
+        let mut zip = ZipWriter::new(File::create(path).unwrap());
+        let info = PackInfo {
+            kind: PACK_KIND.into(),
+            format: PACK_FORMAT,
+            schedule: "s.rsched".into(),
+            app_version: "0.4.0".into(),
+        };
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        zip.start_file(PACK_INFO, options).unwrap();
+        zip.write_all(serde_json::to_string(&info).unwrap().as_bytes())
+            .unwrap();
+        for name in ["library.json", "schedules/s.rsched"] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(b"{}").unwrap();
+        }
+        let filler = vec![0u8; size];
+        for i in 0..extra {
+            zip.start_file(format!("media/{i}.bin"), options).unwrap();
+            zip.write_all(&filler).unwrap();
+        }
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn a_pack_that_unpacks_too_much_is_refused_and_cleared() {
+        let tmp = tempfile::tempdir().unwrap();
+        let pack = tmp.path().join("big.rspack");
+        // Four files of 1,000 zero bytes: tiny in the zip, 4,004 bytes out.
+        crafted_pack(&pack, 4, 1000);
+        let work = tmp.path().join("open");
+        let roomy = UnpackLimits {
+            files: 10,
+            bytes: 10_000,
+        };
+        open_pack_within(&pack, &work, roomy).unwrap();
+        assert!(work.join("media/3.bin").is_file());
+
+        let few_bytes = UnpackLimits {
+            files: 10,
+            bytes: 2_500,
+        };
+        let err = open_pack_within(&pack, &work, few_bytes).unwrap_err();
+        assert!(err.contains("too big"), "{err}");
+        assert!(!work.exists(), "a refused pack leaves nothing behind");
+
+        let few_files = UnpackLimits {
+            files: 3,
+            bytes: 10_000,
+        };
+        let err = open_pack_within(&pack, &work, few_files).unwrap_err();
+        assert!(err.contains("too big"), "{err}");
+        assert!(!work.exists());
     }
 
     #[test]
