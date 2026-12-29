@@ -15,7 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::items::ItemRef;
-use crate::library::{read_json, safe_file_name, write_json, LibraryError};
+use crate::library::{is_plain_file_name, read_json, safe_file_name, write_json, LibraryError};
 use crate::look::TextStyle;
 use crate::output::Transition;
 
@@ -367,12 +367,11 @@ pub fn clear_item(schedule: &mut Schedule, item: &ItemRef) -> bool {
     any
 }
 
-/// Checks that `file` is a plain template file name (no folders, not
-/// hidden) and returns its full path inside `dir`. Use it before joining a
+/// Checks that `file` is a plain template file name (no folders or drive,
+/// not hidden) and returns its full path inside `dir`. Use it before joining a
 /// name that came from the web UI onto the templates folder.
 pub fn template_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
-    let plain = !file.contains(['/', '\\'])
-        && !file.starts_with('.')
+    let plain = is_plain_file_name(file)
         && Path::new(file)
             .extension()
             .is_some_and(|e| e == TEMPLATE_EXTENSION);
@@ -484,11 +483,10 @@ pub fn rename_schedule(
     Ok(summary(&path, &schedule))
 }
 
-/// Checks that `file` is a plain schedule file name (no folders, not
-/// hidden) and returns its full path inside `dir`.
+/// Checks that `file` is a plain schedule file name (no folders or drive,
+/// not hidden) and returns its full path inside `dir`.
 pub fn schedule_path(dir: &Path, file: &str) -> Result<PathBuf, ScheduleError> {
-    let plain = !file.contains(['/', '\\'])
-        && !file.starts_with('.')
+    let plain = is_plain_file_name(file)
         && Path::new(file)
             .extension()
             .is_some_and(|e| e == SCHEDULE_EXTENSION);
@@ -901,6 +899,9 @@ mod tests {
             "/etc/x.rstemplate",
             ".x.rstemplate",
             "x.rsched",
+            // A drive-relative name, which on Windows points outside the
+            // folder it is joined onto.
+            "C:x.rstemplate",
         ] {
             assert!(
                 matches!(
@@ -910,7 +911,13 @@ mod tests {
                 "{bad}"
             );
         }
-        for bad in ["../x", "../x.rsched", "..\\x.rsched", "x.rstemplate"] {
+        for bad in [
+            "../x",
+            "../x.rsched",
+            "..\\x.rsched",
+            "x.rstemplate",
+            "C:x.rsched",
+        ] {
             assert!(
                 matches!(
                     schedule_path(&inner, bad),

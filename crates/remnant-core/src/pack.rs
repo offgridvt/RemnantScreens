@@ -302,6 +302,11 @@ struct UnpackLimits {
     bytes: u64,
 }
 
+/// The most bytes `pack.json` may hold (1 MiB). A real one is a few
+/// hundred bytes; the cap stops a crafted pack from making the app read a
+/// huge file into memory before the unpack limits start counting.
+pub const MAX_PACK_INFO_BYTES: u64 = 1024 * 1024;
+
 const TOO_BIG: &str =
     "This pack is too big to open: it would unpack more files or data than any service needs.";
 
@@ -309,7 +314,9 @@ const TOO_BIG: &str =
 /// returns what `pack.json` says. Only plain files at plain paths inside
 /// `dest` are unpacked; anything else in the zip is left out. A pack that
 /// would unpack more than [`MAX_PACK_FILES`] files or [`MAX_PACK_BYTES`]
-/// bytes is refused, and what was unpacked is removed.
+/// bytes, or that lacks its library or schedule, is refused, and what was
+/// unpacked is removed. A `pack.json` over [`MAX_PACK_INFO_BYTES`] is
+/// refused before anything is unpacked.
 pub fn open_pack(pack: &Path, dest: &Path) -> Result<PackInfo, String> {
     open_pack_within(
         pack,
@@ -326,9 +333,17 @@ fn open_pack_within(pack: &Path, dest: &Path, limits: UnpackLimits) -> Result<Pa
     let file = File::open(pack).map_err(|e| format!("Couldn't open the pack: {e}"))?;
     let mut zip = ZipArchive::new(file).map_err(|_| not_a_pack())?;
     let info: PackInfo = {
-        let mut entry = zip.by_name(PACK_INFO).map_err(|_| not_a_pack())?;
+        let entry = zip.by_name(PACK_INFO).map_err(|_| not_a_pack())?;
+        // One byte past the cap shows the file is too big, whatever size
+        // the zip claims for it.
         let mut text = String::new();
-        entry.read_to_string(&mut text).map_err(|_| not_a_pack())?;
+        entry
+            .take(MAX_PACK_INFO_BYTES + 1)
+            .read_to_string(&mut text)
+            .map_err(|_| not_a_pack())?;
+        if text.len() as u64 > MAX_PACK_INFO_BYTES {
+            return Err(not_a_pack());
+        }
         serde_json::from_str(&text).map_err(|_| not_a_pack())?
     };
     if info.kind != PACK_KIND {
@@ -354,6 +369,8 @@ fn open_pack_within(pack: &Path, dest: &Path, limits: UnpackLimits) -> Result<Pa
     }
     if !dest.join(LIBRARY_FILE).is_file() || !dest.join("schedules").join(&info.schedule).is_file()
     {
+        // Not a pack after all, so don't leave its files behind either.
+        let _ = fs::remove_dir_all(dest);
         return Err(not_a_pack());
     }
     Ok(info)
@@ -699,6 +716,19 @@ mod tests {
     /// A pack zip with a valid `pack.json`, the files a pack needs, and
     /// `extra` more files of `size` bytes each.
     fn crafted_pack(path: &Path, extra: usize, size: usize) {
+        crafted_pack_with(
+            path,
+            "",
+            &["library.json", "schedules/s.rsched"],
+            extra,
+            size,
+        );
+    }
+
+    /// Like [`crafted_pack`], with `padding` added to the end of
+    /// `pack.json` (it stays valid JSON when it is only spaces) and
+    /// `needed` as the files a pack needs.
+    fn crafted_pack_with(path: &Path, padding: &str, needed: &[&str], extra: usize, size: usize) {
         let mut zip = ZipWriter::new(File::create(path).unwrap());
         let info = PackInfo {
             kind: PACK_KIND.into(),
@@ -710,8 +740,9 @@ mod tests {
         zip.start_file(PACK_INFO, options).unwrap();
         zip.write_all(serde_json::to_string(&info).unwrap().as_bytes())
             .unwrap();
-        for name in ["library.json", "schedules/s.rsched"] {
-            zip.start_file(name, options).unwrap();
+        zip.write_all(padding.as_bytes()).unwrap();
+        for name in needed {
+            zip.start_file(*name, options).unwrap();
             zip.write_all(b"{}").unwrap();
         }
         let filler = vec![0u8; size];
@@ -720,6 +751,53 @@ mod tests {
             zip.write_all(&filler).unwrap();
         }
         zip.finish().unwrap();
+    }
+
+    #[test]
+    fn a_pack_with_a_huge_info_file_is_refused_before_unpacking() {
+        let tmp = tempfile::tempdir().unwrap();
+        let work = tmp.path().join("open");
+
+        // Just under the cap still opens.
+        let pack = tmp.path().join("ok.rspack");
+        let room = MAX_PACK_INFO_BYTES as usize - 200;
+        crafted_pack_with(
+            &pack,
+            &" ".repeat(room),
+            &["library.json", "schedules/s.rsched"],
+            1,
+            10,
+        );
+        open_pack(&pack, &work).unwrap();
+        assert!(work.join("media/0.bin").is_file());
+        fs::remove_dir_all(&work).unwrap();
+
+        // Past the cap is refused, and nothing is unpacked.
+        let pack = tmp.path().join("huge.rspack");
+        let over = MAX_PACK_INFO_BYTES as usize + 1;
+        crafted_pack_with(
+            &pack,
+            &" ".repeat(over),
+            &["library.json", "schedules/s.rsched"],
+            1,
+            10,
+        );
+        let err = open_pack(&pack, &work).unwrap_err();
+        assert!(err.contains("not a RemnantScreens pack"), "{err}");
+        assert!(!work.exists(), "nothing is unpacked");
+    }
+
+    #[test]
+    fn a_pack_missing_its_library_or_schedule_leaves_nothing_behind() {
+        let tmp = tempfile::tempdir().unwrap();
+        let work = tmp.path().join("open");
+        for needed in [["library.json"], ["schedules/s.rsched"]] {
+            let pack = tmp.path().join("missing.rspack");
+            crafted_pack_with(&pack, "", &needed, 2, 10);
+            let err = open_pack(&pack, &work).unwrap_err();
+            assert!(err.contains("not a RemnantScreens pack"), "{err}");
+            assert!(!work.exists(), "{needed:?}: the unpacked files are removed");
+        }
     }
 
     #[test]

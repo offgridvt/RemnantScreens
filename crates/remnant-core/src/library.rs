@@ -20,7 +20,7 @@
 
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -224,6 +224,20 @@ pub fn safe_file_name(name: &str) -> String {
     } else {
         out
     }
+}
+
+/// True when `file` is one plain file name that stays inside whatever
+/// folder it is joined onto, on every system: not empty, no folders, no
+/// drive (such as `C:x` on Windows, which `Path::join` would follow), not
+/// hidden. Check a name that came from the web UI with this before joining
+/// it onto a library folder.
+pub fn is_plain_file_name(file: &str) -> bool {
+    let mut parts = Path::new(file).components();
+    !file.is_empty()
+        && !file.contains(['/', '\\', ':', '\0'])
+        && !file.starts_with('.')
+        && matches!(parts.next(), Some(Component::Normal(_)))
+        && parts.next().is_none()
 }
 
 /// An open library folder.
@@ -655,6 +669,29 @@ mod tests {
         assert_eq!(safe_file_name("???"), "---");
         assert_eq!(safe_file_name(""), "Untitled");
         assert_eq!(safe_file_name(&"x".repeat(200)).len(), 80);
+    }
+
+    #[test]
+    fn plain_file_names_stay_in_their_folder() {
+        for good in ["Sabbath.rsched", "2026-12-19 Sabbath.rstemplate", "a b.txt"] {
+            assert!(is_plain_file_name(good), "{good}");
+        }
+        for bad in [
+            "",
+            ".",
+            "..",
+            ".hidden.rsched",
+            "../x.rsched",
+            "a/b.rsched",
+            "..\\x.rsched",
+            "/etc/x.rsched",
+            "C:x.rstemplate",
+            "C:\\x.rstemplate",
+            "x:y.rsched",
+            "nul\0.rsched",
+        ] {
+            assert!(!is_plain_file_name(bad), "{bad:?}");
+        }
     }
 
     #[test]

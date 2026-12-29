@@ -431,3 +431,10 @@ Choices made while building: Undo keeps whole copies of how things were before e
 - **Actions pinned to commits.** GitHub's security guide advises pinning third-party actions to a full commit SHA, since a version tag can be moved to other code. Each pin keeps its version in a comment and Dependabot keeps them current.
 - **The README's About section** gives the maintainer's first name and the first church's denomination and region (no town, surname or contact details). The maintainer chose to keep it, so AGENTS.md rules 9 and 10 name it as the one exception.
 
+## 2026-12-29: The code review's three follow-ups
+
+**Who:** the maintainer approved the three gaps GitHub's review of the previous fixes found, in one pull request.
+
+- **One plain file name, on every system.** Schedule and template names from the web UI go through `library::is_plain_file_name`: one normal path part, no slash, backslash, colon or NUL, not hidden. The colon rule is what stops a Windows drive-relative name like `C:x.rstemplate`, which `Path::join` would follow out of the folder; on Mac and Linux such a name is one plain part, so the path check alone wouldn't catch it there. Names the app makes come from `safe_file_name`, which never leaves a colon, so no real file is refused.
+- **A cap on `pack.json`.** 1 MiB, read with one byte to spare, so the zip's own claimed size isn't trusted. A real one is a few hundred bytes.
+- **A pack missing its library or schedule is cleared** like any other refused pack.
