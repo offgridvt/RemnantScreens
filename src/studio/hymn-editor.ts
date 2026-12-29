@@ -3,6 +3,10 @@
 // change its title or words (its number stays), add a hymn under a number
 // not in use, or delete one. Only the library's copy changes; importing
 // the hymnal folder again puts the folder's versions back.
+//
+// Settings is drawn again only when the overview changes (so typing in its
+// boxes is never lost), so ctx.changed() doesn't reach this part: like
+// the service log's part, it keeps its own element and redraws it itself.
 
 import { ask } from "@tauri-apps/plugin-dialog";
 import { api, type HymnSummary } from "../shared/api";
@@ -37,7 +41,7 @@ async function find(q: string) {
   const asked = ++searches;
   if (!q.trim()) {
     found = [];
-    ctx.changed();
+    draw();
     return;
   }
   try {
@@ -48,7 +52,7 @@ async function find(q: string) {
     if (asked !== searches) return;
     ctx.fail(e);
   }
-  ctx.changed();
+  draw();
 }
 
 // Made once and kept, so redraws never lose what is being typed.
@@ -72,7 +76,7 @@ const editor = h(
     h(
       "div",
       { class: "row" },
-      h("button", { class: "btn", onclick: () => ((editing = null), ctx.changed()) }, "Cancel"),
+      h("button", { class: "btn", onclick: () => ((editing = null), draw()) }, "Cancel"),
       h("button", { class: "btn primary", onclick: () => void save() }, "Save"),
     ),
   ),
@@ -96,7 +100,7 @@ async function startEditing(number: number | null) {
   numberBox.value = number === null ? "" : String(number);
   numberBox.disabled = number !== null;
   editorTitle.textContent = number === null ? "Add a hymn" : `Edit hymn ${number}`;
-  ctx.changed();
+  draw();
   (number === null ? numberBox : text).focus();
 }
 
@@ -165,9 +169,23 @@ async function afterChange(number: number | null) {
   await ctx.refresh();
 }
 
-/** The Edit hymns part of the Hymnal section. */
-export function hymnEditPart(): HTMLElement {
-  if (editing) return h("div", { class: "hymn-edit" }, editor);
+/** The Edit hymns part: kept, and drawn again by `draw` after each change. */
+const part = h("div", { class: "hymn-edit" });
+const addButton = h("button", { class: "btn", onclick: () => void startEditing(null) }, "Add a hymn");
+const intro = [
+  h("h4", {}, "Edit hymns"),
+  h(
+    "p",
+    { class: "hint" },
+    "Find a hymn by number or title to change its title or words; its number stays the same. Changes are saved in the library only, never in your hymnal folder. Importing the hymnal folder again puts the folder's versions back.",
+  ),
+];
+
+function draw() {
+  if (editing) {
+    if (part.firstChild !== editor) part.replaceChildren(editor);
+    return;
+  }
   results.replaceChildren(
     ...found.map((hm) =>
       h(
@@ -181,17 +199,12 @@ export function hymnEditPart(): HTMLElement {
     ),
   );
   if (query.trim() && found.length === 0) results.append(h("li", { class: "muted" }, "No hymns match."));
-  return h(
-    "div",
-    { class: "hymn-edit" },
-    h("h4", {}, "Edit hymns"),
-    h(
-      "p",
-      { class: "hint" },
-      "Find a hymn by number or title to change its title or words; its number stays the same. Changes are saved in the library only, never in your hymnal folder. Importing the hymnal folder again puts the folder's versions back.",
-    ),
-    search,
-    results,
-    h("button", { class: "btn", onclick: () => void startEditing(null) }, "Add a hymn"),
-  );
+  // Keep the search box in place while typing, so it keeps the focus.
+  if (part.firstChild !== intro[0]) part.replaceChildren(...intro, search, results, addButton);
+}
+
+/** The Edit hymns part of the Hymnal section. */
+export function hymnEditPart(): HTMLElement {
+  draw();
+  return part;
 }
