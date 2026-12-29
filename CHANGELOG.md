@@ -15,6 +15,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 - File names that come from the studio window are checked one way everywhere: schedules, templates, freeform sets, readings, songs, media, the schedule a pack opens and the one picked up after a surprise close. A name must be one plain file name, so names with a folder, a leading dot, a colon or a drive (such as `C:x.rstemplate`, which on Windows could point outside the library's folders) are refused. Names the app makes never have a colon.
 - A pack whose info file (`pack.json`) is over 1 MB is refused before anything is read into memory or unpacked, so a crafted pack can't make the app run out of memory.
 - A pack that unpacks but is missing its library or its schedule now has its unpacked files removed, as other refused packs do, instead of leaving them until the next pack is opened.
+- The service log no longer grows forever: when the app opens, days older than six months are deleted from the library. Save a day as text under Settings → Service log to keep it longer. Only the log's own day files are touched.
 - The message for a wrong look-up address in Settings now says it may start with https:// or http://, as the app has always allowed.
 
 ### Changed

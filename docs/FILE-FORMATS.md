@@ -234,7 +234,7 @@ A passage fetched from API.Bible, kept so the service runs without internet:
 }
 ```
 
-One file per day, in the computer's own time. `live` is something put on the sanctuary screen (not the default slide, and nothing during rehearsal mode); `note` is the operator's note on the slide that was live. `part`, `slide` and `note` are left out when empty; a note is at most 2,000 characters. Settings → Service log reads it and saves it as text.
+One file per day, in the computer's own time. `live` is something put on the sanctuary screen (not the default slide, and nothing during rehearsal mode); `note` is the operator's note on the slide that was live. `part`, `slide` and `note` are left out when empty; a note is at most 2,000 characters. Settings → Service log reads it and saves it as text. Since the version after 0.10.0, a day's file older than six months is deleted when the app opens; only files named `YYYY-MM-DD.json` are touched.
 
 ### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
 
