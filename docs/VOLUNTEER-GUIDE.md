@@ -631,7 +631,8 @@ When the church reports its song use to CCLI:
 | The sanctuary screen shows the same picture as the computer | The screens are mirrored. Set them to extended: see [step 5 of the setup guide](INSTALL-AND-SETUP.md#5-connect-the-sanctuary-screen). |
 | The slide is cut off at the edges | **Settings → Sanctuary screen → Show test picture**, then fix the projector's or TV's picture size. Press Esc afterwards. |
 | The keys or clicker do nothing | Click once on the studio window so it is in front, and click outside any text box. |
-| A hymn isn't in the Hymns tab | Check the number. If it is not in the hymnal files, add it as a song (SOP 4). |
+| A hymn isn't in the Hymns tab | Check the number. If it is not in the hymnal files, add it as a song (SOP 4), or ask whoever looks after the hymnal to add it under **Settings → Library → Hymnal → Add a hymn**. |
+| A hymn has a typo | Under **Settings → Library → Hymnal → Edit hymns**, find the hymn, click **Edit**, fix it and click **Save**. |
 | A picture, video or song is missing in the schedule | Read the warning at the top of the schedule. Click **Download now**, wait, then **Check again**. |
 | A YouTube video doesn't play | It needs the internet. Check the computer's connection, or skip it with Next. If the time under the Live preview says *YouTube hasn't sent the time*, check that the sanctuary output is on. If it says *YouTube can't play on this computer right now*, quit RemnantScreens and open it again. |
 | Something on a freeform or announcement page, or in Slide template formats, was moved or changed by accident | Click **↶ Undo**, or press Ctrl+Z (⌘Z on a Mac) with no text box clicked, before you leave the editor or the Settings page. |

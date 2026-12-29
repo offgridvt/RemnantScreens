@@ -971,6 +971,12 @@ export const api = {
   importHymnal: (path: string) => invoke<ImportReport>("import_hymnal", { path }),
   searchHymns: (query: string) => invoke<HymnSummary[]>("search_hymns", { query }),
   getHymn: (number: number) => invoke<Song>("get_hymn", { number }),
+  /** The text of a hymn's file, for the hymn editor in Settings. */
+  getHymnText: (number: number) => invoke<string>("get_hymn_text", { number }),
+  /** Saves an edited hymn, or adds one with `isNew`; returns its file name. */
+  saveHymn: (number: number, text: string, isNew: boolean) =>
+    invoke<string>("save_hymn", { number, text, new: isNew }),
+  deleteHymn: (number: number) => invoke<void>("delete_hymn", { number }),
   lookupBible: (reference: string) => invoke<Passage>("lookup_bible", { reference }),
   bibleOutline: () => invoke<BookOutline[]>("bible_outline"),
   locateBible: (reference: string) => invoke<BibleSpan>("locate_bible", { reference }),

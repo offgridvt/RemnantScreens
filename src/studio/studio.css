@@ -2081,3 +2081,22 @@ img.qr {
   max-width: 28em;
   box-sizing: border-box;
 }
+
+/* Editing hymns in Settings → Library → Hymnal (hymn-editor.ts). */
+.hymn-edit {
+  margin-top: 16px;
+}
+.hymn-edit .list {
+  margin: 8px 0;
+}
+.hymn-edit .list li.row {
+  align-items: center;
+  gap: 8px;
+}
+.hymn-edit .num {
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+input.hymn-number {
+  width: 8em;
+}

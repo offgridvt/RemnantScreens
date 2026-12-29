@@ -157,6 +157,10 @@ To see how a hymn file is laid out, click **Save sample hymn file…**, save it,
 
 Importing the same folder again later updates the hymns that changed and adds new ones.
 
+**Fixing a hymn in the app.** Under **Edit hymns**, type a hymn's number or title, then click **Edit** beside it. Change the title or the words and click **Save**; the hymn's number can't be changed. The Hymns tab and the order of service show the change at once, with no import. **Add a hymn** makes a new one under a number not in use (type the number, then the hymn in the same layout as a hymn file), and **Delete** takes one out after asking. A schedule that uses a deleted hymn keeps the part, which says the hymn isn't in the hymnal. These changes are made to the library's copy only, never to your hymnal folder.
+
+**Starting over.** Importing the hymnal folder again sets the hymnal back to the folder: it first warns that any hymn edited in the app is replaced by the folder's version and that hymns deleted in the app come back if the folder has them. Hymns added in the app that aren't in the folder stay. Edits replaced this way can't be brought back.
+
 ### Making hymn files
 
 Each hymn is one plain text file, and the hymnal is a folder of them. If the church already has its hymns as text, they usually need only small changes to fit this pattern.

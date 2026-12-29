@@ -4,6 +4,10 @@
 //! (one per hymn, named `NNN - Title.txt`); the files are copied into the
 //! library's `hymnal/` folder as UTF-8 text. Importing the folder again
 //! updates any hymn whose file changed. Import never deletes a hymn.
+//!
+//! A hymn can also be edited, added or deleted in Settings → Library →
+//! Hymnal ([`save_hymn`], [`delete_hymn`]). That changes only the library's
+//! copy; importing the folder again puts the folder's versions back.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -11,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::library::{write_atomic, LibraryError};
+use crate::library::{safe_file_name, write_atomic, LibraryError};
 use crate::song::{decode_text, parse_file_name, parse_song, Song};
 
 /// A hymn file that could not be used, and why.
@@ -164,6 +168,78 @@ pub fn import_folder(source: &Path, hymnal_dir: &Path) -> Result<ImportReport, L
         }
     }
     Ok(report)
+}
+
+/// The file name for a new hymn: `NNN - Title.txt`, the number with at
+/// least three digits.
+pub fn hymn_file_name(number: u32, title: &str) -> String {
+    format!("{number:03} - {}.txt", safe_file_name(title))
+}
+
+fn no_hymn(number: u32) -> String {
+    format!("There is no hymn {number} in the hymnal.")
+}
+
+/// The text of hymn `number`'s file, for the hymn editor.
+pub fn read_hymn_text(hymnal_dir: &Path, number: u32) -> Result<String, String> {
+    let file = file_of_number(hymnal_dir, number).ok_or_else(|| no_hymn(number))?;
+    let bytes = fs::read(hymnal_dir.join(&file)).map_err(|e| format!("{file}: {e}"))?;
+    Ok(decode_text(&bytes))
+}
+
+/// Saves `text` as hymn `number` in `hymnal_dir` and returns its file
+/// name. With `new`, the number must not be in use yet; otherwise the hymn
+/// must be there, and its number stays the same. The file keeps its name
+/// unless the title (the first line) changed; then it is renamed to match,
+/// keeping the number as the old name wrote it (`73` or `073`).
+pub fn save_hymn(hymnal_dir: &Path, number: u32, text: &str, new: bool) -> Result<String, String> {
+    if number == 0 {
+        return Err("A hymn number must be 1 or more.".into());
+    }
+    let song = parse_song(text, None).map_err(|e| format!("The hymn can't be saved: {e}."))?;
+    let old = file_of_number(hymnal_dir, number);
+    let name = match (&old, new) {
+        (Some(_), true) => {
+            return Err(format!(
+                "Hymn {number} is already in the hymnal. Choose another number, or edit that hymn."
+            ))
+        }
+        (None, false) => return Err(no_hymn(number)),
+        (None, true) => hymn_file_name(number, &song.title),
+        (Some(old), false) => {
+            let old_title = fs::read(hymnal_dir.join(old))
+                .ok()
+                .and_then(|b| parse_song(&decode_text(&b), Some(old)).ok())
+                .map(|s| s.title);
+            if old_title.as_deref() == Some(song.title.as_str()) {
+                old.clone()
+            } else {
+                let digits: String = old.chars().take_while(|c| c.is_ascii_digit()).collect();
+                format!("{digits} - {}.txt", safe_file_name(&song.title))
+            }
+        }
+    };
+    let mut body = text.replace("\r\n", "\n");
+    if !body.ends_with('\n') {
+        body.push('\n');
+    }
+    fs::create_dir_all(hymnal_dir).map_err(|e| e.to_string())?;
+    let dest = hymnal_dir.join(&name);
+    write_atomic(&dest, body.as_bytes()).map_err(|e| e.to_string())?;
+    if let Some(old) = old.filter(|o| *o != name) {
+        // The renamed hymn replaces its old file.
+        let _ = fs::remove_file(hymnal_dir.join(old));
+    }
+    Ok(name)
+}
+
+/// Deletes hymn `number`'s file from `hymnal_dir` and returns its name.
+/// Schedules that use it keep the part; it shows that the hymn isn't in
+/// the hymnal until one with that number is added or imported again.
+pub fn delete_hymn(hymnal_dir: &Path, number: u32) -> Result<String, String> {
+    let file = file_of_number(hymnal_dir, number).ok_or_else(|| no_hymn(number))?;
+    fs::remove_file(hymnal_dir.join(&file)).map_err(|e| format!("{file}: {e}"))?;
+    Ok(file)
 }
 
 /// A short entry for lists and search results.
@@ -344,6 +420,88 @@ mod tests {
         );
         assert_eq!(file_of_number(dir, 7), None);
         assert_eq!(file_of_number(&dir.join("missing"), 24), None);
+    }
+
+    const MADE_UP: &str = "Morning Light\nWords: Test Writer\n\nVerse 1\nThe morning light is on the hill\n\nRefrain\nSing, all you fields\n";
+
+    #[test]
+    fn a_hymn_is_added_edited_and_deleted() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("hymnal");
+
+        // Added: a new number, named after its title.
+        let file = save_hymn(&dir, 7, MADE_UP, true).unwrap();
+        assert_eq!(file, "007 - Morning Light.txt");
+        let hymnal = Hymnal::load(&dir).unwrap();
+        assert_eq!(hymnal.get(7).unwrap().title, "Morning Light");
+        assert_eq!(read_hymn_text(&dir, 7).unwrap(), MADE_UP);
+        assert!(save_hymn(&dir, 7, MADE_UP, true)
+            .unwrap_err()
+            .contains("already in the hymnal"));
+        assert!(save_hymn(&dir, 0, MADE_UP, true).is_err());
+        assert!(save_hymn(&dir, 8, "Only a title\n", true).is_err());
+        assert!(save_hymn(&dir, 9, MADE_UP, false)
+            .unwrap_err()
+            .contains("There is no hymn 9"));
+
+        // Edited words: the file keeps its name.
+        let words = MADE_UP.replace("on the hill", "on the hills");
+        assert_eq!(save_hymn(&dir, 7, &words, false).unwrap(), file);
+        assert!(read_hymn_text(&dir, 7).unwrap().contains("on the hills"));
+
+        // Edited title: the file is renamed, the number stays.
+        let retitled = words.replace("Morning Light", "Evening Light");
+        let renamed = save_hymn(&dir, 7, &retitled, false).unwrap();
+        assert_eq!(renamed, "007 - Evening Light.txt");
+        assert!(!dir.join(&file).exists());
+        let hymnal = Hymnal::load(&dir).unwrap();
+        assert_eq!(hymnal.len(), 1);
+        assert_eq!(hymnal.get(7).unwrap().title, "Evening Light");
+
+        // Deleted.
+        assert_eq!(delete_hymn(&dir, 7).unwrap(), renamed);
+        assert!(Hymnal::load(&dir).unwrap().is_empty());
+        assert!(delete_hymn(&dir, 7)
+            .unwrap_err()
+            .contains("There is no hymn 7"));
+        assert!(read_hymn_text(&dir, 7).is_err());
+    }
+
+    #[test]
+    fn a_renamed_hymn_keeps_its_numbers_digits() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        write(dir, "73 - Old Name.txt", "Old Name\n\nVerse 1\nWords\n");
+        let renamed = save_hymn(dir, 73, "New Name\n\nVerse 1\nWords\n", false).unwrap();
+        assert_eq!(renamed, "73 - New Name.txt");
+        assert!(!dir.join("73 - Old Name.txt").exists());
+    }
+
+    #[test]
+    fn importing_again_puts_back_edited_and_deleted_hymns() {
+        let tmp = tempfile::tempdir().unwrap();
+        let source = tmp.path().join("folder");
+        let dir = tmp.path().join("hymnal");
+        fs::create_dir_all(&source).unwrap();
+        write(&source, "007 - Morning Light.txt", MADE_UP);
+        write(&source, "008 - Second.txt", "Second\n\nVerse 1\nWords\n");
+        import_folder(&source, &dir).unwrap();
+
+        let retitled = MADE_UP.replace("Morning Light", "Changed in the app");
+        save_hymn(&dir, 7, &retitled, false).unwrap();
+        delete_hymn(&dir, 8).unwrap();
+        save_hymn(&dir, 9, "Added Here\n\nVerse 1\nWords\n", true).unwrap();
+
+        let report = import_folder(&source, &dir).unwrap();
+        assert_eq!((report.added, report.updated), (1, 1));
+        let hymnal = Hymnal::load(&dir).unwrap();
+        assert_eq!(hymnal.get(7).unwrap().title, "Morning Light");
+        assert_eq!(hymnal.file_of(7), Some("007 - Morning Light.txt"));
+        assert!(hymnal.get(8).is_some(), "a deleted hymn comes back");
+        assert!(hymnal.get(9).is_some(), "a hymn added in the app stays");
+        assert_eq!(hymnal.len(), 3);
+        // The folder itself is never changed by the app.
+        assert!(!source.join("009 - Added Here.txt").exists());
     }
 
     // Made-up hymns written for these tests (no copyrighted text).

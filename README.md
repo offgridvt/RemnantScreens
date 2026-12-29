@@ -58,7 +58,7 @@ _Type a reference, or browse book, chapter and verse._
 
 ## Your hymnal and songs
 
-- **The church's own hymnal.** Bring it in from a folder of plain text files, one per hymn: [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files) shows the pattern, step by step. Find a hymn by number or title. No hymns ship with the app, so each church uses the hymnal it is entitled to use.
+- **The church's own hymnal.** Bring it in from a folder of plain text files, one per hymn: [Making hymn files](docs/INSTALL-AND-SETUP.md#making-hymn-files) shows the pattern, step by step. Find a hymn by number or title. Fix a typo, add or delete a hymn in Settings; importing the folder again sets the hymnal back. No hymns ship with the app, so each church uses the hymnal it is entitled to use.
 - **Songs not in the hymnal** are typed in or brought in from files, and work just like hymns.
 - **Song credits and CCLI.** A small credit line shows the words and music credits, the copyright and the church's CCLI license number. Each song with a CCLI number is noted when it is used, and the **CCLI usage report** saves the list as a spreadsheet for CCLI's reporting site. Nothing is sent anywhere.
 

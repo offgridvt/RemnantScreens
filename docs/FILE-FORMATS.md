@@ -11,6 +11,7 @@ One hymn or song per plain-text file. The same format is used for the church's h
 - The number is the hymn number. Leading zeros are fine. A hyphen or an en dash separates number and title.
 - Hymnal files must have a number. A file without one is reported and skipped.
 - If the title inside the file differs from the file name (ignoring case and punctuation), the import keeps the title from the file and reports a warning.
+- Since the version after 0.10.0, a hymn can be edited, added or deleted in Settings → Library → Hymnal. The app writes the file in `hymnal/` in the same format. A new hymn is named `NNN - Title.txt` with at least three digits; when an edit changes the title, the file is renamed to match, keeping the number as its old name wrote it. Importing the folder again replaces edited hymns by number and brings back deleted ones; it never deletes a hymn.
 
 **Contents:**
 
@@ -62,7 +63,7 @@ RemnantScreens Library/
     bible.json        the church's API.Bible key and versions (Settings → Bible, since 0.10.0)
     features.json     which opt-in features are on (since 0.10.0)
     fonts/            the church's fonts (.ttf, .otf, .woff, .woff2); only these show in the app's font lists
-  hymnal/             imported hymn files, one per hymn
+  hymnal/             imported hymn files, one per hymn (also edited or added in Settings)
   songs/              added songs, one .txt file per song (same format as hymn files)
   templates/          weekly order-of-service templates (.rstemplate)
   schedules/          one file per service (.rsched), and a .open marker while one is open

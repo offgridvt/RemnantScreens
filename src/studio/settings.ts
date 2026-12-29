@@ -1,5 +1,6 @@
 // The Settings tab, in ten pages with a menu down the left:
 //   Library: the library folder, church name and CCLI number, the hymnal
+//     (import, and editing hymns in hymn-editor.ts)
 //   Sanctuary screen: which display, the screen's shape, and the test picture
 //   Slide template formats: the default slide, a group per slide style (its
 //     background, text formatting, credits, transition), the announcement
@@ -14,11 +15,12 @@
 //   Speaker view: a third display, a tablet, or both (speaker-settings.ts)
 //   Help and updates: the user guides, updates, crash reports and reporting a problem
 
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api, type AutoBackups, type DisplayView, type ImportReport, type ScreenShape } from "../shared/api";
 import { ctx } from "./context";
 import { h, isoDate } from "./dom";
 import { searchHymns } from "./hymns";
+import { hymnEditPart } from "./hymn-editor";
 import { ccliSection } from "./ccli";
 import { forgetLookUndo, lookSection } from "./look";
 import { remoteSection } from "./remote-settings";
@@ -186,6 +188,15 @@ async function chooseLibrary() {
 }
 
 async function importHymnal() {
+  // Importing again is how a hymnal changed in the app is set back, so say
+  // what it replaces first.
+  if ((ctx.overview?.library?.hymnCount ?? 0) > 0) {
+    const sure = await ask(
+      "Importing the hymnal folder replaces any hymn edited here with the folder's version, and brings back hymns deleted here if the folder has them. Hymns added here that aren't in the folder stay. Your edits can't be brought back.",
+      { title: "Import the hymnal folder?", kind: "warning", okLabel: "Choose folder…", cancelLabel: "Cancel" },
+    );
+    if (!sure) return;
+  }
   const path = await open({ directory: true, title: "Choose the folder of hymn text files" });
   if (typeof path !== "string") return;
   try {
@@ -321,6 +332,7 @@ export function settingsTab(): HTMLElement {
             h("button", { class: "btn primary", onclick: () => void importHymnal() }, "Import hymnal folder…"),
             h("button", { class: "btn", onclick: () => void saveSampleHymn() }, "Save sample hymn file…"),
           ),
+          hymnEditPart(),
           problems.length > 0 &&
             h(
               "div",
