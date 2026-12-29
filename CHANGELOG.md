@@ -24,6 +24,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ### Changed
 
+- AGENTS.md and CONTRIBUTING.md now say how test builds are numbered: the next version with `-rc.1`, `-rc.2` and so on, the clean number only when the maintainer is ready to publish, and a pushed version tag never reused.
 - AGENTS.md has an 11th core rule: every network call has a time limit (usually 15 seconds), runs off the main thread, never holds the app's shared state while it waits, and ends with a plain message to the operator if it fails. It writes down how the app's network calls are already built, so new code can't freeze the studio window.
 - The workflows' actions are pinned to exact commits (with their version beside each), so a moved version tag can't change what runs in CI or a release. Dependabot keeps the pins up to date.
 - Docs: the known issues no longer say media can't be deleted in the app (it can, since 0.3.0); only songs can't yet. AGENTS.md names the README's About section as the one place with the maintainer's first name and the first church's denomination and region. Neutral wording in the CI workflow's comments.
