@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::fit::{self, TextBox};
-use crate::library::{read_json, safe_file_name, write_json, LibraryError};
+use crate::library::{is_plain_file_name, read_json, safe_file_name, write_json, LibraryError};
 use crate::output::{OutputContent, SlideLine};
 use crate::schedule::unused_path;
 use crate::slides::{Presentation, Slide, BIBLE_PREFERRED_SIZE};
@@ -574,10 +574,7 @@ pub fn writing_slides(writing: &Writing, area: &TextBox) -> Presentation {
 
 /// The path of passage `file` in `dir`; only a plain `.rsegw` name.
 pub fn writing_path(dir: &Path, file: &str) -> Result<PathBuf, WritingError> {
-    let bad = file.contains('/')
-        || file.contains('\\')
-        || file.starts_with('.')
-        || !file.ends_with(&format!(".{EXTENSION}"));
+    let bad = !is_plain_file_name(file) || !file.ends_with(&format!(".{EXTENSION}"));
     if bad {
         return Err(WritingError::NotAWritingFile(file.to_string()));
     }
@@ -890,6 +887,15 @@ mod tests {
             from_pasted(COPIED, "", 0, &[]).unwrap()
         )
         .is_err());
+        for bad in ["../x.rsegw", "C:x.rsegw", "a\\x.rsegw", ".x.rsegw"] {
+            assert!(
+                matches!(
+                    writing_path(&dir, bad),
+                    Err(WritingError::NotAWritingFile(_))
+                ),
+                "{bad}"
+            );
+        }
         delete(&dir, &made.file).unwrap();
         assert!(matches!(
             delete(&dir, &made.file),

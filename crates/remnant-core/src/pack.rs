@@ -25,7 +25,7 @@ use crate::announcements;
 use crate::freeform::{self, FreeformSet};
 use crate::hymnal::{self, Hymnal};
 use crate::items::ItemRef;
-use crate::library::LIBRARY_FILE;
+use crate::library::{is_plain_file_name, LIBRARY_FILE};
 use crate::look::Look;
 use crate::schedule::Schedule;
 use crate::sermon;
@@ -355,7 +355,7 @@ fn open_pack_within(pack: &Path, dest: &Path, limits: UnpackLimits) -> Result<Pa
                 .into(),
         );
     }
-    if !safe_relative(&info.schedule) || info.schedule.contains('/') {
+    if !is_plain_file_name(&info.schedule) {
         return Err(not_a_pack());
     }
     if dest.exists() {
@@ -729,11 +729,24 @@ mod tests {
     /// `pack.json` (it stays valid JSON when it is only spaces) and
     /// `needed` as the files a pack needs.
     fn crafted_pack_with(path: &Path, padding: &str, needed: &[&str], extra: usize, size: usize) {
+        crafted_pack_named(path, "s.rsched", padding, needed, extra, size);
+    }
+
+    /// Like [`crafted_pack_with`], with `schedule` as the schedule's name
+    /// in `pack.json`.
+    fn crafted_pack_named(
+        path: &Path,
+        schedule: &str,
+        padding: &str,
+        needed: &[&str],
+        extra: usize,
+        size: usize,
+    ) {
         let mut zip = ZipWriter::new(File::create(path).unwrap());
         let info = PackInfo {
             kind: PACK_KIND.into(),
             format: PACK_FORMAT,
-            schedule: "s.rsched".into(),
+            schedule: schedule.into(),
             app_version: "0.4.0".into(),
         };
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -785,6 +798,19 @@ mod tests {
         let err = open_pack(&pack, &work).unwrap_err();
         assert!(err.contains("not a RemnantScreens pack"), "{err}");
         assert!(!work.exists(), "nothing is unpacked");
+    }
+
+    #[test]
+    fn a_pack_whose_schedule_name_is_not_plain_is_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let work = tmp.path().join("open");
+        for name in ["C:s.rsched", "../s.rsched", "a\\s.rsched", ".s.rsched"] {
+            let pack = tmp.path().join("named.rspack");
+            crafted_pack_named(&pack, name, "", &["library.json"], 0, 0);
+            let err = open_pack(&pack, &work).unwrap_err();
+            assert!(err.contains("not a RemnantScreens pack"), "{name}: {err}");
+            assert!(!work.exists(), "{name}");
+        }
     }
 
     #[test]

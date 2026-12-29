@@ -12,7 +12,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 - A new schedule is made only from a plain template file name inside the library's Templates folder, and renaming a schedule checks its file name before anything is read, so a name with a folder in it (such as `../x`) can't reach a file outside the library.
 - Opening a pack stops, and removes what it unpacked, if the pack would unpack more than 50,000 files or 16 GiB in all, so a damaged or crafted pack can't fill the disk. Real service packs, videos included, are far smaller.
-- Schedule and template file names are also refused when they hold a colon or a drive (such as `C:x.rstemplate`), which on Windows could point outside the library's folders. Names the app makes never have one.
+- File names that come from the studio window are checked one way everywhere: schedules, templates, freeform sets, readings, songs, media, the schedule a pack opens and the one picked up after a surprise close. A name must be one plain file name, so names with a folder, a leading dot, a colon or a drive (such as `C:x.rstemplate`, which on Windows could point outside the library's folders) are refused. Names the app makes never have a colon.
 - A pack whose info file (`pack.json`) is over 1 MB is refused before anything is read into memory or unpacked, so a crafted pack can't make the app run out of memory.
 - A pack that unpacks but is missing its library or its schedule now has its unpacked files removed, as other refused packs do, instead of leaving them until the next pack is opened.
 - The message for a wrong look-up address in Settings now says it may start with https:// or http://, as the app has always allowed.

@@ -11,7 +11,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::hymnal::{normalize_words, text_files, FileProblem};
-use crate::library::{safe_file_name, write_atomic, LibraryError};
+use crate::library::{is_plain_file_name, safe_file_name, write_atomic, LibraryError};
 use crate::schedule::unused_path;
 use crate::song::{decode_text, parse_song, Song, SongError};
 
@@ -166,8 +166,7 @@ pub fn save_song(songs_dir: &Path, file: Option<&str>, text: &str) -> Result<Str
     }
     let name = match file {
         Some(f) => {
-            if f.contains(['/', '\\']) || f.starts_with('.') || !f.to_lowercase().ends_with(".txt")
-            {
+            if !is_plain_file_name(f) || !f.to_lowercase().ends_with(".txt") {
                 return Err("That is not a song file name.".into());
             }
             f.to_string()
@@ -188,7 +187,7 @@ pub fn save_song(songs_dir: &Path, file: Option<&str>, text: &str) -> Result<Str
 
 /// The text of a song file, for editing.
 pub fn read_song_text(songs_dir: &Path, file: &str) -> Result<String, String> {
-    if file.contains(['/', '\\']) || file.starts_with('.') {
+    if !is_plain_file_name(file) {
         return Err("That is not a song file name.".into());
     }
     let bytes = fs::read(songs_dir.join(file)).map_err(|e| e.to_string())?;
@@ -273,6 +272,8 @@ mod tests {
 
         assert!(save_song(&dir, None, "Only a title\n").is_err());
         assert!(save_song(&dir, Some("../x.txt"), SPECIAL).is_err());
+        assert!(save_song(&dir, Some("C:x.txt"), SPECIAL).is_err());
         assert!(read_song_text(&dir, "../library.json").is_err());
+        assert!(read_song_text(&dir, "C:x.txt").is_err());
     }
 }

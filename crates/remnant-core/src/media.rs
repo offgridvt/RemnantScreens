@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::library::{safe_file_name, write_atomic, LibraryError};
+use crate::library::{is_plain_file_name, safe_file_name, write_atomic, LibraryError};
 use crate::output::OutputContent;
 use crate::slides::{Presentation, Slide};
 
@@ -382,7 +382,7 @@ pub fn delete_media(media_dir: &Path, path: &str) -> Result<(), String> {
     let name = entry
         .path
         .strip_prefix("media/")
-        .filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && !n.starts_with('.'))
+        .filter(|n| is_plain_file_name(n))
         .ok_or_else(|| format!("\"{path}\" is not in the media folder."))?;
     let full = media_dir.join(name);
     let result = if entry.kind == MediaKind::Deck {
@@ -427,6 +427,11 @@ mod tests {
         ] {
             assert!(delete_media(&media, bad).is_err(), "{bad}");
         }
+        // A drive-style name is refused even when the Media tab lists it
+        // (such a name can be made on a Mac or Linux by hand).
+        fs::write(media.join("C:Baptism.mp4"), b"").unwrap();
+        assert!(delete_media(&media, "media/C:Baptism.mp4").is_err());
+        assert!(media.join("C:Baptism.mp4").exists());
         assert!(media.join("notes.txt").exists());
         assert!(tmp.path().join("library.json").exists());
     }
