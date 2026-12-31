@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use remnant_core::hymnal::FileProblem;
 use remnant_core::items::ItemRef;
-use remnant_core::library::Library;
+use remnant_core::library::{is_plain_file_name, Library};
 use remnant_core::media::{self, MediaEntry};
 use remnant_core::output::OutputContent;
 use remnant_core::schedule;
@@ -145,7 +145,7 @@ pub async fn read_youtube_link(state: State<'_, AppState>, path: String) -> Resu
     let inner = state.lock();
     let name = path
         .strip_prefix("media/")
-        .filter(|n| !n.is_empty() && !n.contains(['/', '\\']) && *n != "..")
+        .filter(|n| is_plain_file_name(n))
         .ok_or_else(|| "That isn't a saved YouTube link.".to_string())?;
     let full = library(&inner)?.media_dir().join(name);
     if !media::is_youtube_file(&full) {

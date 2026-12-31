@@ -5,13 +5,13 @@ use std::path::PathBuf;
 
 use remnant_core::bible::{Bible, BookOutline, Passage, Span};
 use remnant_core::displays::{describe, find_saved, suggest, SavedDisplay};
-use remnant_core::hymnal::{import_folder, HymnSummary, Hymnal, ImportReport};
+use remnant_core::hymnal::{self, import_folder, HymnSummary, Hymnal, ImportReport};
 use remnant_core::library::{ChurchSettings, Library, OpenOutcome};
 use remnant_core::song::Song;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-use crate::live::{live_view, LiveView};
+use crate::live::{live_view, refresh_studio, LiveView};
 use crate::output_window;
 use crate::state::{load_library, AppState};
 
@@ -292,6 +292,69 @@ pub async fn import_hymnal(
     .map_err(|e| e.to_string())?;
     state.lock().hymnal = hymnal;
     Ok(report)
+}
+
+fn hymnal_dir(state: &State<'_, AppState>) -> Result<PathBuf, String> {
+    Ok(state
+        .lock()
+        .library
+        .as_ref()
+        .ok_or("Choose a library folder first.")?
+        .hymnal_dir())
+}
+
+/// The text of a hymn's file, for the hymn editor in Settings → Library.
+#[tauri::command]
+pub async fn get_hymn_text(state: State<'_, AppState>, number: u32) -> Result<String, String> {
+    let dir = hymnal_dir(&state)?;
+    tauri::async_runtime::spawn_blocking(move || hymnal::read_hymn_text(&dir, number))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Saves a hymn edited or added in Settings → Library (`new` for an added
+/// one) and loads the hymnal again, so the Hymns tab shows it at once.
+/// Only the library's copy changes. Returns the file name.
+#[tauri::command]
+pub async fn save_hymn(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    number: u32,
+    text: String,
+    new: bool,
+) -> Result<String, String> {
+    let dir = hymnal_dir(&state)?;
+    let (file, loaded) = tauri::async_runtime::spawn_blocking(move || {
+        let file = hymnal::save_hymn(&dir, number, &text, new)?;
+        Ok::<_, String>((file, Hymnal::load(&dir).map_err(|e| e.to_string())?))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let mut inner = state.lock();
+    inner.hymnal = loaded;
+    refresh_studio(&app, &inner);
+    Ok(file)
+}
+
+/// Deletes a hymn from the library's hymnal (Settings → Library). Schedules
+/// that use it keep the part, which says the hymn isn't in the hymnal.
+#[tauri::command]
+pub async fn delete_hymn(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    number: u32,
+) -> Result<(), String> {
+    let dir = hymnal_dir(&state)?;
+    let loaded = tauri::async_runtime::spawn_blocking(move || {
+        hymnal::delete_hymn(&dir, number)?;
+        Hymnal::load(&dir).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let mut inner = state.lock();
+    inner.hymnal = loaded;
+    refresh_studio(&app, &inner);
+    Ok(())
 }
 
 #[tauri::command]

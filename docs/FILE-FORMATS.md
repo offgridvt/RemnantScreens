@@ -11,6 +11,7 @@ One hymn or song per plain-text file. The same format is used for the church's h
 - The number is the hymn number. Leading zeros are fine. A hyphen or an en dash separates number and title.
 - Hymnal files must have a number. A file without one is reported and skipped.
 - If the title inside the file differs from the file name (ignoring case and punctuation), the import keeps the title from the file and reports a warning.
+- Since the version after 0.10.0, a hymn can be edited, added or deleted in Settings → Library → Hymnal. The app writes the file in `hymnal/` in the same format. A new hymn is named `NNN - Title.txt` with at least three digits; when an edit changes the title, the file is renamed to match, keeping the number as its old name wrote it. Importing the folder again replaces edited hymns by number and brings back deleted ones; it never deletes a hymn.
 
 **Contents:**
 
@@ -62,7 +63,7 @@ RemnantScreens Library/
     bible.json        the church's API.Bible key and versions (Settings → Bible, since 0.10.0)
     features.json     which opt-in features are on (since 0.10.0)
     fonts/            the church's fonts (.ttf, .otf, .woff, .woff2); only these show in the app's font lists
-  hymnal/             imported hymn files, one per hymn
+  hymnal/             imported hymn files, one per hymn (also edited or added in Settings)
   songs/              added songs, one .txt file per song (same format as hymn files)
   templates/          weekly order-of-service templates (.rstemplate)
   schedules/          one file per service (.rsched), and a .open marker while one is open
@@ -234,7 +235,7 @@ A passage fetched from API.Bible, kept so the service runs without internet:
 }
 ```
 
-One file per day, in the computer's own time. `live` is something put on the sanctuary screen (not the default slide, and nothing during rehearsal mode); `note` is the operator's note on the slide that was live. `part`, `slide` and `note` are left out when empty; a note is at most 2,000 characters. Settings → Service log reads it and saves it as text.
+One file per day, in the computer's own time. `live` is something put on the sanctuary screen (not the default slide, and nothing during rehearsal mode); `note` is the operator's note on the slide that was live. `part`, `slide` and `note` are left out when empty; a note is at most 2,000 characters. Settings → Service log reads it and saves it as text. Since the version after 0.10.0, a day's file older than six months is deleted when the app opens; only files named `YYYY-MM-DD.json` are touched.
 
 ### Schedules (`schedules/*.rsched`) and templates (`templates/*.rstemplate`)
 
@@ -455,7 +456,7 @@ bible/<version>/<passage>.json passages from API.Bible that the schedule uses (s
 - The backgrounds, logo and fonts that the look and the schedule's slides use go in too. A guest-slide folder goes in page by page. Pictures, videos and sounds are stored as they are; other files are compressed.
 - No computer settings, passwords, PINs, the remote's settings, the API.Bible key, the service log or the CCLI usage log go in. A YouTube item is only its link.
 - Files a schedule uses but the library doesn't have are left out and named in the status bar.
-- On opening, only plain relative paths are unpacked (no `..`, no absolute paths); anything else is skipped. Since the version after 0.10.0, a pack that would unpack more than 50,000 files or 16 GiB in all is refused, and what was unpacked is removed. The pack is unpacked into `open-packs/` in the app's local data folder and run from there. Save writes the pack file again from that folder (through `name.rspack.part`, renamed when complete); Save as writes a new one.
+- On opening, only plain relative paths are unpacked (no `..`, no absolute paths); anything else is skipped. Since the version after 0.10.0, a pack that would unpack more than 50,000 files or 16 GiB in all, or that lacks its `library.json` or its schedule, is refused, and what was unpacked is removed; a `pack.json` over 1 MiB is refused before anything is unpacked. The pack is unpacked into `open-packs/` in the app's local data folder and run from there. Save writes the pack file again from that folder (through `name.rspack.part`, renamed when complete); Save as writes a new one.
 
 ## Computer settings (`computer-settings.json`)
 

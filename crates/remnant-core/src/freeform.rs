@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::library::{safe_file_name, write_atomic, LibraryError};
+use crate::library::{is_plain_file_name, safe_file_name, write_atomic, LibraryError};
 use crate::look::{
     safe_color, Align, BackgroundTone, BoxPlace, DefaultLayout, FontChoice, TextPlace, TextShadow,
     Vertical, MAX_TEXT_SIZE, MIN_CHOSEN_SIZE,
@@ -987,10 +987,7 @@ pub fn sets_using(dir: &Path, path: &str) -> Vec<String> {
 /// The path of set `file` in `dir`, refusing names that try to leave the
 /// folder or aren't freeform files.
 pub fn set_path(dir: &Path, file: &str) -> Result<PathBuf, FreeformError> {
-    let bad = file.contains('/')
-        || file.contains('\\')
-        || file.starts_with('.')
-        || !file.ends_with(&format!(".{EXTENSION}"));
+    let bad = !is_plain_file_name(file) || !file.ends_with(&format!(".{EXTENSION}"));
     if bad {
         return Err(FreeformError::NotAFreeformFile(file.to_string()));
     }
@@ -1360,6 +1357,12 @@ mod tests {
         assert_eq!(titles, ["Baptism", "Child dedication"]);
         delete(&dir, &made.file).unwrap();
         assert_eq!(list(&dir).len(), 1);
+        for bad in ["../x.rsfree", "C:x.rsfree", "a\\x.rsfree", ".x.rsfree"] {
+            assert!(
+                matches!(set_path(&dir, bad), Err(FreeformError::NotAFreeformFile(_))),
+                "{bad}"
+            );
+        }
         assert!(matches!(
             delete(&dir, "../x.rsfree"),
             Err(FreeformError::NotAFreeformFile(_))

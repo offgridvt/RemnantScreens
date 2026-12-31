@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use remnant_core::items::ItemRef;
-use remnant_core::library::Library;
+use remnant_core::library::{is_plain_file_name, Library};
 use remnant_core::schedule::{
     self as sched, list, new_id, starter_template, unused_path, EntryOptions, Schedule,
     ScheduleSummary,
@@ -272,7 +272,7 @@ pub async fn open_schedule(
         library.schedules_dir()
     };
     // Only a plain file name inside the folder, never a path elsewhere.
-    if file.contains('/') || file.contains('\\') || file.starts_with('.') {
+    if !is_plain_file_name(&file) {
         return Err("That is not a schedule file.".into());
     }
     let schedule = Schedule::load(&dir.join(&file)).map_err(|e| e.to_string())?;
@@ -295,7 +295,7 @@ pub async fn open_schedule(
 /// Opens a week's schedule again as the app starts, after it closed by
 /// surprise (see `recovery`). False when it can't be opened.
 pub fn reopen(inner: &mut Inner, file: &str) -> bool {
-    if inner.pack.is_some() || file.contains('/') || file.contains('\\') || file.starts_with('.') {
+    if inner.pack.is_some() || !is_plain_file_name(file) {
         return false;
     }
     let Some(library) = inner.library.as_ref() else {

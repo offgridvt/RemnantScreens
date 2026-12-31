@@ -53,6 +53,26 @@ fn today_and_now() -> (String, String) {
     )
 }
 
+/// Deletes the service log's days older than six months
+/// (`service_log::KEEP_MONTHS`), as the app opens. It runs on a thread of
+/// its own, so opening never waits for a library in the cloud; a file that
+/// can't be deleted is left and never stops the app.
+pub fn remove_old_log_days(root: std::path::PathBuf) {
+    let (today, _) = today_and_now();
+    let _ = std::thread::Builder::new()
+        .name("service-log-cleanup".into())
+        .spawn(move || {
+            let _turn = LOG_WRITES.lock().unwrap_or_else(|e| e.into_inner());
+            let removed = service_log::remove_old_days(&root, &today);
+            if removed > 0 {
+                crate::log::info(&format!(
+                    "deleted {removed} service log day(s) older than {} months",
+                    service_log::KEEP_MONTHS
+                ));
+            }
+        });
+}
+
 /// What is live now, as a line of the log (without its kind and time).
 fn live_entry(inner: &Inner) -> Option<LogEntry> {
     let live = inner.live.item.as_ref()?;

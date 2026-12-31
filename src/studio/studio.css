@@ -1948,7 +1948,11 @@ textarea {
 .note-area {
   position: relative;
   display: flex;
-  justify-content: flex-end;
+}
+/* The button runs the full width of the column (the maintainer's choice). */
+.note-button {
+  flex: 1;
+  width: 100%;
 }
 /* With Keep a service log off, there is no Note button. */
 .note-area[hidden] {
@@ -2080,4 +2084,23 @@ img.qr {
   width: 100%;
   max-width: 28em;
   box-sizing: border-box;
+}
+
+/* Editing hymns in Settings → Library → Hymnal (hymn-editor.ts). */
+.hymn-edit {
+  margin-top: 16px;
+}
+.hymn-edit .list {
+  margin: 8px 0;
+}
+.hymn-edit .list li.row {
+  align-items: center;
+  gap: 8px;
+}
+.hymn-edit .num {
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+input.hymn-number {
+  width: 8em;
 }

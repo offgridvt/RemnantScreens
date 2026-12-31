@@ -8,14 +8,27 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.10.1 - 2026-12-31
+
+### Added
+
+- **Editing the hymnal in Settings.** Under **Settings → Library → Hymnal → Edit hymns**, find a hymn by number or title and click **Edit** to change its title or words (its number stays the same), or **Delete** it. **Add a hymn** makes a new one under a number not in use. The Hymns tab and the order of service show a change at once, with no import. Only the library's copy changes, never the hymnal folder. Importing the folder again now warns first that it replaces hymns edited in the app and brings back deleted ones, so it can be used to start over; hymns added in the app stay. Nothing changes in the Hymns tab.
+
 ### Fixed
 
 - A new schedule is made only from a plain template file name inside the library's Templates folder, and renaming a schedule checks its file name before anything is read, so a name with a folder in it (such as `../x`) can't reach a file outside the library.
 - Opening a pack stops, and removes what it unpacked, if the pack would unpack more than 50,000 files or 16 GiB in all, so a damaged or crafted pack can't fill the disk. Real service packs, videos included, are far smaller.
+- File names that come from the studio window are checked one way everywhere: schedules, templates, freeform sets, readings, songs, media, the schedule a pack opens and the one picked up after a surprise close. A name must be one plain file name, so names with a folder, a leading dot, a colon or a drive (such as `C:x.rstemplate`, which on Windows could point outside the library's folders) are refused. Names the app makes never have a colon.
+- A pack whose info file (`pack.json`) is over 1 MB is refused before anything is read into memory or unpacked, so a crafted pack can't make the app run out of memory.
+- A pack that unpacks but is missing its library or its schedule now has its unpacked files removed, as other refused packs do, instead of leaving them until the next pack is opened.
+- The service log no longer grows forever: when the app opens, days older than six months are deleted from the library. Save a day as text under Settings → Service log to keep it longer. Only the log's own day files are touched.
 - The message for a wrong look-up address in Settings now says it may start with https:// or http://, as the app has always allowed.
 
 ### Changed
 
+- The service log's Note button now reads **Add service log note** and runs the full width of the Live and Next column. The N key and the button's hiding while the log is off are as before.
+- AGENTS.md and CONTRIBUTING.md now say how test builds are numbered: the next version with `-rc.1`, `-rc.2` and so on, the clean number only when the maintainer is ready to publish, and a pushed version tag never reused.
+- AGENTS.md has an 11th core rule: every network call has a time limit (usually 15 seconds), runs off the main thread, never holds the app's shared state while it waits, and ends with a plain message to the operator if it fails. It writes down how the app's network calls are already built, so new code can't freeze the studio window.
 - The workflows' actions are pinned to exact commits (with their version beside each), so a moved version tag can't change what runs in CI or a release. Dependabot keeps the pins up to date.
 - Docs: the known issues no longer say media can't be deleted in the app (it can, since 0.3.0); only songs can't yet. AGENTS.md names the README's About section as the one place with the maintainer's first name and the first church's denomination and region. Neutral wording in the CI workflow's comments.
 

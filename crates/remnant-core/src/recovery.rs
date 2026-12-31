@@ -14,7 +14,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::items::ItemRef;
-use crate::library::write_atomic;
+use crate::library::{is_plain_file_name, write_atomic};
 
 /// What was open and live, as last written while the app ran.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,9 +56,7 @@ pub fn take(path: &Path) -> Option<Running> {
     let _ = fs::remove_file(path);
     let running: Running = serde_json::from_str(&raw).ok()?;
     // A schedule name is only a plain file name inside `schedules/`.
-    let schedule = running
-        .schedule
-        .filter(|f| !f.contains('/') && !f.contains('\\') && !f.starts_with('.'));
+    let schedule = running.schedule.filter(|f| is_plain_file_name(f));
     Some(Running {
         schedule,
         ..running
@@ -122,6 +120,8 @@ mod tests {
         let dir = temp();
         let path = dir.join("running.json");
         write(&path, r#"{"schedule":"../x.rsched","slide":0}"#);
+        assert_eq!(take(&path), Some(Running::default()));
+        write(&path, r#"{"schedule":"C:x.rsched","slide":0}"#);
         assert_eq!(take(&path), Some(Running::default()));
         write(&path, "not json");
         assert_eq!(take(&path), None);

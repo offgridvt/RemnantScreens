@@ -79,6 +79,7 @@ pub fn run() {
                             }
                         }
                         appearance::allow_library_files(app.handle(), library.root());
+                        features::remove_old_log_days(library.root().to_path_buf());
                         load_library(&mut inner, library);
                     }
                 }
@@ -140,6 +141,9 @@ pub fn run() {
             commands::import_hymnal,
             commands::search_hymns,
             commands::get_hymn,
+            commands::get_hymn_text,
+            commands::save_hymn,
+            commands::delete_hymn,
             commands::lookup_bible,
             commands::bible_outline,
             commands::locate_bible,

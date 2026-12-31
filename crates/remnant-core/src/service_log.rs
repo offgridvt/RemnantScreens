@@ -188,6 +188,54 @@ pub fn days(library_root: &Path) -> Vec<String> {
     out
 }
 
+/// How long a day's log is kept, in months (the maintainer's choice,
+/// 2026-12-29). Older days are deleted when the app opens.
+pub const KEEP_MONTHS: u32 = 6;
+
+/// The oldest day still kept on `today` (`YYYY-MM-DD`): the same day
+/// [`KEEP_MONTHS`] months earlier. `None` when `today` isn't a date. On a
+/// day the earlier month lacks (August 31 gives February 31) the dates
+/// still compare as text, so February's last day goes and March 1 stays.
+pub fn oldest_kept(today: &str) -> Option<String> {
+    if !is_date(today) {
+        return None;
+    }
+    let year: u32 = today[..4].parse().ok()?;
+    let month: u32 = today[5..7].parse().ok()?;
+    if !(1..=12).contains(&month) || year == 0 {
+        return None;
+    }
+    let (year, month) = if month > KEEP_MONTHS {
+        (year, month - KEEP_MONTHS)
+    } else {
+        (year - 1, month + 12 - KEEP_MONTHS)
+    };
+    Some(format!("{year:04}-{month:02}-{}", &today[8..]))
+}
+
+/// Deletes the days older than [`KEEP_MONTHS`] months before `today`.
+/// Only files named as a day's log (`YYYY-MM-DD.json`) are touched;
+/// anything else in the folder stays. A file that can't be deleted is
+/// skipped. Returns how many were deleted.
+pub fn remove_old_days(library_root: &Path, today: &str) -> usize {
+    let Some(oldest) = oldest_kept(today) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for date in days(library_root) {
+        if date.as_str() >= oldest.as_str() {
+            continue;
+        }
+        let Some(path) = day_path(library_root, &date) else {
+            continue;
+        };
+        if path.is_file() && std::fs::remove_file(&path).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -221,6 +269,36 @@ mod tests {
         assert_eq!(log.entries[1].note, "Verse 3 words were late");
         assert!(day_path(root, "../x").is_none());
         assert!(append(root, "nope", live("1", "x")).is_err());
+    }
+
+    #[test]
+    fn days_older_than_six_months_are_deleted() {
+        assert_eq!(oldest_kept("2027-06-30").unwrap(), "2026-12-30");
+        assert_eq!(oldest_kept("2027-03-15").unwrap(), "2026-09-15");
+        assert_eq!(oldest_kept("2026-07-01").unwrap(), "2026-01-01");
+        assert!(oldest_kept("not a date").is_none());
+        assert!(oldest_kept("2027-13-01").is_none());
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        for date in ["2026-06-01", "2026-12-29", "2026-12-30", "2027-06-29"] {
+            append(root, date, live("09:00:00", "73 Holy, Holy, Holy")).unwrap();
+        }
+        let dir = log_dir(root);
+        // Other files in the folder are never touched.
+        std::fs::write(dir.join("notes.txt"), "keep").unwrap();
+        std::fs::write(dir.join("2020-01-01.txt"), "keep").unwrap();
+        std::fs::create_dir(dir.join("2020-01-02.json")).unwrap();
+
+        assert_eq!(remove_old_days(root, "2027-06-30"), 2);
+        assert_eq!(days(root), ["2027-06-29", "2026-12-30", "2020-01-02"]);
+        assert!(dir.join("notes.txt").is_file());
+        assert!(dir.join("2020-01-01.txt").is_file());
+        assert!(dir.join("2020-01-02.json").is_dir());
+        assert_eq!(remove_old_days(root, "2027-06-30"), 0);
+        assert_eq!(remove_old_days(root, "nonsense"), 0);
+        // A library with no log folder is fine.
+        assert_eq!(remove_old_days(&root.join("none"), "2027-06-30"), 0);
     }
 
     #[test]
