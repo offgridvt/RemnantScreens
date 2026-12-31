@@ -201,7 +201,7 @@ If the church turned on rehearsal mode (in **Settings → During the service**),
 
    _A YouTube video just put live: the Live preview shows a box, and the controls are under it. The slider and the time show once the video is playing._
 
-7. **Notes:** if the church keeps a service log (**Settings → Service log**), each part that goes live is written down with the time. To note something about the slide that is live, such as *verse 3 came up late*, click **Note** at the bottom of the Live and Next column, or press **N**. A small box opens; type the note and press Enter. Esc closes it without saving. The service keeps running while it is open.
+7. **Notes:** if the church keeps a service log (**Settings → Service log**), each part that goes live is written down with the time. To note something about the slide that is live, such as *verse 3 came up late*, click **Add service log note** across the bottom of the Live and Next column, or press **N**. A small box opens; type the note and press Enter. Esc closes it without saving. The service keeps running while it is open.
 8. **Message for the speaker:** while the remote control is on (or the church shows a speaker view on a third screen), a box under the Live and Next column sends the speaker a short message, such as *5 minutes*. Type it and press Enter or **Send**: it shows in white on red at the top of the remote, and under the box the app says what the speaker sees. It never goes on the sanctuary screen. **Clear** takes it away.
 
    ![The Live and Next column with a message for the speaker typed in the box at the bottom, Send and Clear beside it, and the Note button under it](images/volunteer-guide/sop3-speaker-message.png)

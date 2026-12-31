@@ -258,12 +258,13 @@ async function saveNote() {
   }
 }
 
-/** The Note button and its little box, at the bottom of the Live column. */
+/** The Add service log note button (the full width of the Live column, the
+ * maintainer's choice) and its little box, at the bottom of that column. */
 export const noteArea = h(
   "div",
   { class: "note-area", hidden: true },
   notePop,
-  h("button", { class: "btn small note-button", title: "Add a note to the service log about the slide that is live (N)", onclick: () => (notePop.hidden ? openNote() : closeNote()) }, "Note"),
+  h("button", { class: "btn note-button", title: "Add a note to the service log about the slide that is live (N)", onclick: () => (notePop.hidden ? openNote() : closeNote()) }, "Add service log note"),
 );
 
 export function drawNote() {

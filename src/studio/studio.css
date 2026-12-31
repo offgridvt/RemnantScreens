@@ -1948,7 +1948,11 @@ textarea {
 .note-area {
   position: relative;
   display: flex;
-  justify-content: flex-end;
+}
+/* The button runs the full width of the column (the maintainer's choice). */
+.note-button {
+  flex: 1;
+  width: 100%;
 }
 /* With Keep a service log off, there is no Note button. */
 .note-area[hidden] {

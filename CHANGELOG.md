@@ -24,6 +24,7 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ### Changed
 
+- The service log's Note button now reads **Add service log note** and runs the full width of the Live and Next column. The N key and the button's hiding while the log is off are as before.
 - AGENTS.md and CONTRIBUTING.md now say how test builds are numbered: the next version with `-rc.1`, `-rc.2` and so on, the clean number only when the maintainer is ready to publish, and a pushed version tag never reused.
 - AGENTS.md has an 11th core rule: every network call has a time limit (usually 15 seconds), runs off the main thread, never holds the app's shared state while it waits, and ends with a plain message to the operator if it fails. It writes down how the app's network calls are already built, so new code can't freeze the studio window.
 - The workflows' actions are pinned to exact commits (with their version beside each), so a moved version tag can't change what runs in CI or a release. Dependabot keeps the pins up to date.
