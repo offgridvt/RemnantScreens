@@ -8,6 +8,8 @@ Version numbers are **major.minor.fix**: the last number goes up for a release t
 
 ## Unreleased
 
+## 0.10.1 - 2026-12-31
+
 ### Added
 
 - **Editing the hymnal in Settings.** Under **Settings → Library → Hymnal → Edit hymns**, find a hymn by number or title and click **Edit** to change its title or words (its number stays the same), or **Delete** it. **Add a hymn** makes a new one under a number not in use. The Hymns tab and the order of service show a change at once, with no import. Only the library's copy changes, never the hymnal folder. Importing the folder again now warns first that it replaces hymns edited in the app and brings back deleted ones, so it can be used to start over; hymns added in the app stay. Nothing changes in the Hymns tab.
